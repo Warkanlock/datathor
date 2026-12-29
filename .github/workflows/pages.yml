@@ -3,7 +3,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: [site/**, wiki/**, examples/**, src/**, tools/qa/publish_docs.py, tools/qa/check_landing.py, tests/site/**, tests/test_public_docs.py, tests/test_landing_client.py, tests/test_snippets.py, pyproject.toml, uv.lock, LICENSE, .github/workflows/pages.yml]
+    paths: [site/**, wiki/**, examples/**, src/**, tools/qa/publish_docs.py, tools/qa/check_landing.py, tests/site/**, tests/test_public_docs.py, tests/test_response_spec.py, tests/test_landing_client.py, tests/test_snippets.py, pyproject.toml, uv.lock, LICENSE, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions: {}
@@ -34,7 +34,7 @@ jobs:
           node --test tests/site/*.test.cjs
           shellcheck --version
           uv run --locked ruff check site/tasks.py
-          uv run --locked pytest -q tests/test_snippets.py tests/test_public_docs.py tests/test_landing_client.py tests/test_wiki_pages.py tests/client/test_task_sync.py
+          uv run --locked pytest -q tests/test_snippets.py tests/test_public_docs.py tests/test_response_spec.py tests/test_landing_client.py tests/test_wiki_pages.py tests/client/test_task_sync.py
           uv run --locked python tools/qa/publish_docs.py site public
           unzip -q public/retry.zip -d "$RUNNER_TEMP/retry"
           uv run --locked python "$RUNNER_TEMP/retry/retry.py"

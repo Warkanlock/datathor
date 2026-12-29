@@ -203,7 +203,7 @@
     spec.endpoints?.forEach((route, i) => checkEndpoint(route, `endpoints.${i}`, entities, report));
   }
 
-  window.lintSpec = function (text) {
+  function readJSON(text, validate) {
     const issues = [];
     const offsets = new Map();
     const lines = [0, ...Array.from(text.matchAll(/\r\n?|\n/g), match => match.index + match[0].length)];
@@ -232,7 +232,10 @@
       return {value: null, issues};
     }
     if (issues.some(issue => issue.level === "error")) return {value, issues};
-    checkSpec(value, report);
+    if (validate) validate(value, report);
     return {value, issues};
-  };
+  }
+
+  window.parseSampleJSON = text => readJSON(text);
+  window.lintSpec = text => readJSON(text, checkSpec);
 })();

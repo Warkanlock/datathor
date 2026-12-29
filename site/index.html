@@ -27,6 +27,9 @@
   <link rel="stylesheet" href="./tester.css?v={{TESTER_VERSION}}">
   <script defer src="./common.js"></script>
   <script defer src="./site.js?v={{SCRIPT_VERSION}}"></script>
+  <script defer src="./spec-lint.js?v={{LINT_VERSION}}"></script>
+  <script defer src="./response-spec.js?v={{INFER_VERSION}}"></script>
+  <script defer src="./response-builder.js?v={{BUILDER_VERSION}}"></script>
 </head>
 <body class="landing">
   <a class="skip" href="#main">Skip to content</a>
@@ -122,54 +125,73 @@
       </figure>
     </section>
 
-    <section class="wrap block split" id="how" aria-labelledby="how-title">
-      <div>
-        <h2 class="heading-2" id="how-title">Only have the API docs?</h2>
-        <p class="body-7">Your client needs <code>GET /datasets</code>. The provider has published the response format, but the endpoint isn’t live yet.</p>
-        <ol class="process">
-          <li>List the response fields and their types in JSON.</li>
-          <li>Run <code>datathor import</code> to draft the spec. Add the route and fill in skipped fields like <code>tags</code>.</li>
-          <li>Serve the spec locally and point your client at the mock.</li>
-        </ol>
-        <a class="text-link button-md" href="./guides/Import-an-Artifact.html">Follow the import guide <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a>
+    <section class="wrap block" id="how" aria-labelledby="how-title">
+      <h2 class="heading-2" id="how-title">Only have the API docs?</h2>
+      <div id="spec-builder" hidden>
+        <div class="builder-intro">
+          <p class="body-7">Paste a JSON response to generate a spec for your local API.</p>
+          <p class="caption-1" id="sample-privacy">Your JSON stays in this tab.</p>
+        </div>
+        <div class="workbench">
+          <div class="builder-settings">
+            <label class="endpoint-input title-4"><span class="mono">GET</span>
+              <span class="sr-only">Endpoint path</span>
+              <input id="mock-path" value="/datasets" placeholder="/v1/tasks" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="builder-error">
+            </label>
+            <label class="title-4">Records
+              <input id="mock-count" type="number" value="10" min="1" max="1000" inputmode="numeric" autocomplete="off" aria-describedby="builder-error">
+            </label>
+            <label class="title-4" id="record-source" hidden>Read from
+              <select id="record-path" aria-describedby="builder-error"></select>
+            </label>
+          </div>
+          <div class="builder-panes">
+            <div class="builder-input">
+              <div class="pane-bar">
+                <label class="title-3" for="sample-response">Sample response</label>
+                <button type="button" class="button-sm" id="format-response">Format</button>
+                <button type="button" class="button-sm" id="reset-response">Clear</button>
+              </div>
+              <textarea id="sample-response" aria-describedby="sample-privacy builder-error" placeholder="Paste a JSON object or array" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off">{{CATALOG_SAMPLE}}</textarea>
+            </div>
+            <div class="builder-output">
+              <div class="pane-bar">
+                <span class="title-3" id="spec-title"><svg class="icon" aria-hidden="true"><use href="./icons.svg#brackets-curly"></use></svg>spec.json</span>
+                <button id="copy-spec" type="button" class="button-sm" aria-label="Copy spec" aria-live="polite"><svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg><span>Copy</span></button>
+              </div>
+              <pre tabindex="0" id="spec-preview" aria-labelledby="spec-title"><code class="language-json"></code></pre>
+              <p id="preview-placeholder" class="caption-1" hidden>Paste a response to see the spec.</p>
+            </div>
+          </div>
+          <div class="builder-actions">
+            <div class="builder-feedback caption-1" aria-live="polite" aria-atomic="true">
+              <p id="builder-error" hidden></p>
+              <p id="spec-summary"></p>
+              <ul id="spec-notes" hidden></ul>
+            </div>
+            <button type="button" class="button-md" id="download-spec" disabled>
+              <svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg>Download spec.json
+            </button>
+          </div>
+        </div>
+        <div class="run-spec">
+          <div>
+            <h3 class="heading-6">Run it from the download folder</h3>
+            <a class="text-link button-sm" href="./guides/Write-a-Spec.html">Edit routes and fields <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a>
+          </div>
+          <div class="shell">
+            <pre id="run-code"><code>uvx datathor serve spec.json</code></pre>
+            <button id="copy-run" type="button" class="button-sm" aria-label="Copy serve command" aria-live="polite" hidden>
+              <svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg><span>Copy</span>
+            </button>
+          </div>
+        </div>
       </div>
-      <figure class="catalog" aria-labelledby="catalog-title">
-        <figcaption id="catalog-title" class="title-3">
-          <code><b>GET</b> /datasets</code>
-          <a class="button-sm" href="./catalog.json" download aria-label="Download catalog.json"><svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg><span>Download </span>catalog.json</a>
-        </figcaption>
-        <div class="selector" role="radiogroup" aria-label="Dataset example">
-          <label><input type="radio" name="catalog" aria-controls="documented">API docs</label>
-          <label><input type="radio" name="catalog" aria-controls="fields">Spec</label>
-          <label><input type="radio" name="catalog" aria-controls="record" checked>Response</label>
-        </div>
-        <div class="catalog-screen">
-          <div id="documented">
-            <div class="catalog-label caption-1">Fields in <code>items[]</code></div>
-            <dl class="caption-2">
-              <dt>key</dt><dd>Unique string</dd>
-              <dt>rows</dt><dd>Integer</dd>
-              <dt>available</dt><dd>Boolean</dd>
-              <dt>created_at</dt><dd>UTC timestamp</dd>
-              <dt>tags</dt><dd>One to three strings</dd>
-            </dl>
-          </div>
-          <div id="fields">
-            <div class="catalog-label caption-1">Generators <code>entities[0].fields</code></div>
-            <pre><code class="language-json">{{CATALOG_FIELDS}}</code></pre>
-          </div>
-          <div id="record">
-            <div class="catalog-label caption-1">First of 10 datasets <code>items[0]</code></div>
-            <pre><code class="language-json">{{CATALOG_ITEM}}</code></pre>
-          </div>
-        </div>
-        <div class="shell">
-          <pre id="catalog-code"><code>uvx datathor serve catalog.json</code></pre>
-          <button id="copy-catalog" type="button" class="button-sm" aria-live="polite" hidden>
-            <svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg><span>Copy</span>
-          </button>
-        </div>
-      </figure>
+      <div id="catalog-fallback">
+        <p>Enable JavaScript to turn a sample response into a spec in this tab.</p>
+        <p><a href="./catalog.json" download>Download catalog.json</a> or <a href="./guides/Import-an-Artifact.html">follow the import guide</a>.</p>
+        <pre><code>uvx datathor serve catalog.json</code></pre>
+      </div>
     </section>
 
     <section class="wrap block split" id="uses" aria-labelledby="uses-title">
@@ -267,11 +289,11 @@
       <dl class="questions">
         <div>
           <dt class="heading-6">What if the API only exists in the docs?</dt>
-          <dd>Map the documented fields to a local route. The <a href="#how">catalog example</a> includes a complete spec you can download and run.</dd>
+          <dd>Paste a sample response into <a href="#how">Docs to API</a>. Choose a route and record count, download the spec and serve it locally.</dd>
         </div>
         <div>
           <dt class="heading-6">Can I import an OpenAPI spec or a URL?</dt>
-          <dd>Datathor reads a local JSON field list. It cannot import OpenAPI directly or fetch a docs page. You can write the list by hand or use the <a href="./guides/Import-an-Artifact.html#prepare-the-input-file">example prompt</a>.</dd>
+          <dd>Datathor cannot import OpenAPI directly or fetch a docs page. Paste an example response here or <a href="./guides/Import-an-Artifact.html">import a field list with the CLI</a>.</dd>
         </div>
         <div>
           <dt class="heading-6">Can I use my existing client?</dt>

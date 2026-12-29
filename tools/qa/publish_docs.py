@@ -22,6 +22,8 @@ PUBLIC_FILES = (
     "guides.js",
     "examples.js",
     "spec-lint.js",
+    "response-spec.js",
+    "response-builder.js",
     "site.js",
     "playground-data.js",
     "playground.js",
@@ -296,7 +298,7 @@ def json_attribute(value: object) -> str:
     return html.escape(json.dumps(value, separators=(",", ":")), quote=False).replace("'", "&#39;")
 
 
-def stage_catalog(output: Path) -> dict[str, str]:
+def stage_catalog(output: Path) -> str:
     """Use the import guide's completed spec for the download and its preview."""
     from markdown_it import MarkdownIt
 
@@ -311,11 +313,7 @@ def stage_catalog(output: Path) -> dict[str, str]:
     (output / "catalog.json").write_text(catalog, encoding="utf-8")
     item = generate(spec, seed=0).of("dataset")[0]
 
-    def preview(fields: dict[str, object]) -> str:
-        lines = [f"  {json.dumps(key)}: {json.dumps(value)}" for key, value in fields.items()]
-        return highlight_code("{\n" + ",\n".join(lines) + "\n}", "json")
-
-    return {"{{CATALOG_FIELDS}}": preview(document["entities"][0]["fields"]), "{{CATALOG_ITEM}}": preview(item)}
+    return html.escape(json.dumps({"items": [item]}, indent=2), quote=False)
 
 
 def stage_site(output: Path) -> None:
@@ -350,7 +348,10 @@ def stage_site(output: Path) -> None:
             f"<small>{low:.2f} to {high:.2f} ms</small></div>"
         )
     replacements = {
-        **stage_catalog(output),
+        "{{CATALOG_SAMPLE}}": stage_catalog(output),
+        "{{LINT_VERSION}}": asset_version("spec-lint.js"),
+        "{{INFER_VERSION}}": asset_version("response-spec.js"),
+        "{{BUILDER_VERSION}}": asset_version("response-builder.js"),
         "{{VERSION}}": __version__,
         "{{STYLE_VERSION}}": asset_version("style.css"),
         "{{TESTER_VERSION}}": asset_version("tester.css"),

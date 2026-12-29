@@ -32,27 +32,54 @@ def check_replay(page: Page) -> None:
         expect(count).to_have_text(f"{20 if code == 200 else 10} of 28 tasks")
 
 
-def check_catalog(page: Page) -> None:
-    catalog = page.locator(".catalog")
-    expect(catalog.locator("#record")).to_contain_text("dataset-0001")
-    catalog.get_by_role("radio", name="API docs").check()
-    expect(catalog.locator("#documented")).to_be_visible()
-    expect(catalog.locator("#record")).to_be_hidden()
-    page.keyboard.press("ArrowRight")
-    expect(catalog.locator("#fields")).to_be_visible()
-    expect(catalog.locator("#fields")).to_contain_text("iso_datetime")
-    page.keyboard.press("ArrowRight")
-    expect(catalog.locator("#record")).to_be_visible()
+def check_builder(page: Page) -> None:
+    builder = page.locator("#spec-builder")
+    sample = builder.get_by_label("Sample response")
+    preview = builder.locator("#spec-preview")
+    download = builder.get_by_role("button", name="Download spec.json")
+    copy = builder.get_by_role("button", name="Copy spec")
+    expect(preview).to_contain_text("iso_datetime")
+    sample.fill('{"data":[{"id":5,"email":"one@example.org"}],"other":[{"id":2}]}')
+    builder.get_by_label("Endpoint path").fill("/v1/people")
+    builder.get_by_label("Records", exact=True).fill("12")
+    builder.get_by_role("button", name="Format").click()
+    source = builder.get_by_label("Read from")
+    source.select_option("other")
+    expect(preview).not_to_contain_text("email")
+    source.select_option("data")
+    expect(preview).to_contain_text("email")
+    expect(preview).not_to_contain_text("one@example.org")
+    copy.click()
+    expect(copy).to_have_text("Copied")
+    if page.evaluate("window.copied") != preview.text_content():
+        raise ValueError("The spec button must copy the displayed JSON")
     with page.expect_download() as event:
-        catalog.get_by_role("link", name="catalog.json").click()
-    download = event.value
-    spec = json.loads(download.path().read_text(encoding="utf-8"))
-    if download.suggested_filename != "catalog.json" or spec["endpoints"][0]["path"] != "/datasets":
-        raise ValueError("The download must serve the route in the example")
+        download.click()
+    file = event.value
+    spec = json.loads(file.path().read_text(encoding="utf-8"))
+    if file.suggested_filename != "spec.json" or spec != json.loads(preview.text_content()):
+        raise ValueError("The download must contain the displayed spec")
+    route = spec["endpoints"][0]
+    if route["path"] != "/v1/people" or route["envelope"]["items"] != "data" or spec["entities"][0]["count"] != 12:
+        raise ValueError("The download must use the selected route, collection and record count")
+    sample.fill('{"id":1,}')
+    expect(builder.locator("#builder-error")).to_contain_text("trailing comma")
+    expect(download).to_be_disabled()
+    expect(copy).to_be_disabled()
+    expect(preview).to_be_empty()
+    sample.fill('{"id":1}')
+    expect(download).to_be_enabled()
+    expect(preview).to_contain_text("/v1/people/{id}")
+    builder.get_by_role("button", name="Clear").click()
+    expect(download).to_be_disabled()
+    builder.get_by_role("button", name="Use example").click()
+    expect(preview).to_contain_text("/datasets")
+    expect(download).to_be_enabled()
 
 
 def check_landing(page: Page) -> None:
-    check_catalog(page)
+    page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: {writeText: text => {window.copied = text;}}})")
+    check_builder(page)
     comparison = page.locator(".comparison")
     expect(comparison.locator(".records b")).to_have_text(["8", "9", "10", "10", "12", "13"])
     expect(comparison.get_by_role("status")).to_contain_text("Task 11 is missing")
@@ -69,11 +96,10 @@ def check_landing(page: Page) -> None:
         page.locator(".menu").click()
     page.locator(".mast").get_by_role("link", name="Start a mock API").click()
     expect(page.locator("#start")).to_be_in_viewport()
-    page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: {writeText: text => {window.copied = text;}}})")
-    page.locator("#copy-catalog").click()
-    expect(page.locator("#copy-catalog")).to_have_text("Copied")
-    if page.evaluate("window.copied") != "uvx datathor serve catalog.json":
-        raise ValueError("The catalog button must copy the command for the downloaded spec")
+    page.locator("#copy-run").click()
+    expect(page.locator("#copy-run")).to_have_text("Copied")
+    if page.evaluate("window.copied") != "uvx datathor serve spec.json":
+        raise ValueError("The serve button must copy the command for the downloaded spec")
     page.locator("#copy").click()
     expect(page.locator("#copy")).to_have_text("Copied")
     if page.evaluate("window.copied") != "uvx datathor serve":
@@ -277,7 +303,11 @@ def main() -> None:
         fallback.goto(args.url)
         link = fallback.get_by_role("figure", name="Interactive task sync replay").get_by_role("link", name="See an example")
         expect(link).to_have_attribute("href", "./guides/Test-a-Task-Sync.html")
-        check_catalog(fallback)
+        expect(fallback.locator("#spec-builder")).to_be_hidden()
+        with fallback.expect_download() as event:
+            fallback.get_by_role("link", name="Download catalog.json").click()
+        if event.value.suggested_filename != "catalog.json" or json.loads(event.value.path().read_text(encoding="utf-8"))["endpoints"][0]["path"] != "/datasets":
+            raise ValueError("The example must work without JavaScript")
         expect(fallback.locator("#start-code")).to_have_text("uvx datathor serve")
         expect(fallback.locator(".verdict")).to_contain_text("Task 11 is missing")
         fallback.goto(walkthrough)

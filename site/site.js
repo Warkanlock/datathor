@@ -175,16 +175,34 @@ function bindTester() {
   render();
 }
 
+function showJSON(preview, source) {
+  const tokens = document.createDocumentFragment();
+  let offset = 0;
+  for (const match of source.matchAll(/"(?:\\.|[^"\\])*"|-?\d+(?:\.\d+)?|true|false|null/g)) {
+    const value = match[0];
+    const span = document.createElement("span");
+    span.className = source[match.index + value.length] === ":" ? "property" : value.startsWith('"') ? "string" : "literal";
+    span.textContent = value;
+    tokens.append(source.slice(offset, match.index), span);
+    offset = match.index + value.length;
+  }
+  tokens.append(source.slice(offset));
+  preview.replaceChildren(tokens);
+  preview.scrollTop = 0;
+}
+
 function bindClipboard(copy, current) {
   const feedback = copy.querySelector("span");
   const icon = copy.querySelector("use");
   let timer;
   function reset() {
+    if (feedback.textContent === "Copy") return;
     clearTimeout(timer);
     feedback.textContent = "Copy";
     icon.setAttribute("href", "./icons.svg#copy");
   }
   copy.closest(".case")?.addEventListener("change", reset);
+  copy.closest("#spec-builder")?.addEventListener("input", reset);
   copy.hidden = false;
   copy.addEventListener("click", async () => {
     const code = current();
@@ -310,7 +328,6 @@ if (terminal) {
   bindWalkthrough();
 } else {
   bindClipboard(byId("copy"), () => byId("start-code").querySelector("code"));
-  bindClipboard(byId("copy-catalog"), () => byId("catalog-code").querySelector("code"));
   revealSections();
   const tester = document.querySelector(".tester");
   if (!tester.dataset.scenarios.startsWith("{{")) {

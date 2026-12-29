@@ -43,19 +43,7 @@
 
   function renderJSON(response) {
     const source = JSON.stringify(response, null, 2);
-    const tokens = document.createDocumentFragment();
-    let offset = 0;
-    for (const match of source.matchAll(/"(?:\\.|[^"\\])*"|-?\d+|null/g)) {
-      const value = match[0];
-      const span = document.createElement("span");
-      span.className = source[match.index + value.length] === ":" ? "property" : value.startsWith('"') ? "string" : "literal";
-      span.textContent = value;
-      tokens.append(source.slice(offset, match.index), span);
-      offset = match.index + value.length;
-    }
-    tokens.append(source.slice(offset));
-    preview.replaceChildren(tokens);
-    preview.scrollTop = 0;
+    showJSON(preview, source);
     clearTimeout(copyTimer);
     copy.querySelector("span").textContent = "Copy JSON";
   }
