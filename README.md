@@ -6,7 +6,7 @@
 
 **Mock the API. Choose when it fails.**
 
-[Interactive guide](https://blog.ignaciobrasca.com/datathor/) · [Quickstart](#quickstart) · [Examples](https://github.com/Warkanlock/datathor/tree/main/examples) · [Documentation](https://blog.ignaciobrasca.com/datathor/guides/) · [Benchmarks](https://github.com/Warkanlock/datathor/blob/main/docs/benchmarks.md)
+[Interactive guide](https://blog.ignaciobrasca.com/datathor/) · [Quickstart](https://blog.ignaciobrasca.com/datathor/#start) · [Examples](https://github.com/Warkanlock/datathor/tree/main/examples) · [Documentation](https://blog.ignaciobrasca.com/datathor/guides/) · [Benchmarks](https://github.com/Warkanlock/datathor/blob/main/docs/benchmarks.md)
 
 </div>
 

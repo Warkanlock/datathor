@@ -1,6 +1,6 @@
 [project]
 name = "datathor"
-version = "0.4.1"
+version = "0.4.2"
 description = "Test pagination and retries against a local mock API. Define routes in JSON, generate seeded data with the Python CLI and trigger rate limits from the web UI."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2
+
+- Start the demo with `uvx datathor serve --seed 42`. Install the CLI with `uv tool install datathor`.
+- Open the examples and guides directly from the PyPI project description.
+- The CLI, API and dashboard keep the same behavior as 0.4.1.
+
 ## 0.4.1
 
 - Read the HTTP status and elapsed time beside **Response** and **cURL**. The dashboard shows page controls only for paginated responses.

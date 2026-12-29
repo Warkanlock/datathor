@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi.testclient import TestClient
+from markdown_it import MarkdownIt
 from typer.testing import CliRunner
 
 from datathor.cli import app
@@ -219,6 +220,13 @@ def test_the_dashboard_matches_the_downloaded_client(tmp_path: Path) -> None:
         assert (int.from_bytes(image[16:20]), int.from_bytes(image[20:24])) == (960, 555)
 
 
+def test_readme_links_and_images_resolve_outside_github() -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    html = MarkdownIt().render(readme)
+    for target in re.findall(r'(?:href|src)="([^"]+)"', html):
+        assert urlsplit(target).hostname, target
+
+
 def test_public_install_commands_use_pypi(tmp_path: Path) -> None:
     from datathor import __version__ as version
 
@@ -237,6 +245,8 @@ def test_public_install_commands_use_pypi(tmp_path: Path) -> None:
         assert '<span class="nb">uvx</span>' in snippets[0]
         commands = [unescape(re.sub(r"<[^>]+>", "", snippet)) for snippet in snippets]
         assert commands[0] == launch
+        if page == "guides/Install-and-Run.html":
+            assert f"<code>uvx datathor=={version} serve --seed 42</code>" in html
         if page == "index.html":
             assert f"<code>{install}</code>" in html
         else:
