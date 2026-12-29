@@ -14,7 +14,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory "$preview/site"
 ```
 
 Open `http://127.0.0.1:8080` in your browser. Retry the failed request and fetch the last page.
-Check each command tab. Run the downloaded `tasks.py` script with the quickstart server running. Stop the preview with Ctrl+C.
+Open the walkthrough and check each command tab. Run the downloaded `tasks.py` script with the quickstart server running. Stop the preview with Ctrl+C.
 
 ## Refresh the playground
 
@@ -27,7 +27,7 @@ uv run --locked python tools/qa/publish_docs.py playground site/playground-data.
 uv run --locked pytest -q tests/test_public_docs.py
 ```
 
-If the first page changes, update the matching `data-collection` table body in `site/index.html` for visitors with JavaScript disabled.
+If the first page changes, update the matching `data-collection` table body in `site/walkthrough.html` for visitors with JavaScript disabled.
 The tests compare both tables with the first page, check every page and cursor against the API and verify that each task points to a project.
 
 ## Refresh the dashboard screenshots

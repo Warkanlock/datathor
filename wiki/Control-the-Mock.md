@@ -9,7 +9,9 @@ Keep the default host `127.0.0.1` and use a separate server per test job.
 
 ## Send a request
 
-The dashboard opens on **Endpoints**. The route list and input fields come from the running spec.
+The dashboard opens on **Endpoints**. Search by path, entity name or HTTP method.
+If the search finds no matches, clear it to see all routes.
+If the spec has no endpoints, open **Records** to inspect the generated data.
 
 1. Select a route on the left. In the demo, choose `GET /api/v1/tasks`. For a route with a path parameter, enter an ID from **Records**.
 2. Set **Page size** if the route supports it. The dashboard starts with up to three rows. Use **Query string** for filters defined by your spec.

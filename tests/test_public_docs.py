@@ -272,6 +272,8 @@ def test_public_install_commands_use_pypi(tmp_path: Path) -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert f"]({project})" in readme
     assert [line for line in readme.splitlines() if line.startswith(("uvx ", "uv tool install "))] == [launch, install]
+    walkthrough = (tmp_path / "walkthrough.html").read_text(encoding="utf-8")
+    assert f'href="https://github.com/Warkanlock/datathor/releases/tag/v{version}"' in walkthrough
     for page in ("index.html", "guides/index.html", "guides/Install-and-Run.html"):
         html = (tmp_path / page).read_text(encoding="utf-8")
         assert f'href="{project}"' in html

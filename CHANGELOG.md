@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.4
+
+- The dashboard distinguishes an empty search from a spec with no endpoints. It points you to **Records** when the spec has no routes.
+- **Endpoints** and **Faults** show shorter messages when a request fails or no faults remain.
+- The [walkthrough](https://blog.ignaciobrasca.com/datathor/walkthrough.html#examples) shows the updated dashboard beside the Python client.
+- The CLI, API and JSON spec format stay the same as in 0.4.3.
+
 ## 0.4.3
 
 - Follow the new guide to turn documented response fields into a local mock server with `datathor import`.

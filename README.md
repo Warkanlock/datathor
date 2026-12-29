@@ -6,7 +6,7 @@
 
 **Build your integration without the live API.**
 
-[Interactive guide](https://blog.ignaciobrasca.com/datathor/) · [Quickstart](https://blog.ignaciobrasca.com/datathor/#start) · [Examples](https://github.com/Warkanlock/datathor/tree/main/examples) · [Documentation](https://blog.ignaciobrasca.com/datathor/guides/) · [Benchmarks](https://github.com/Warkanlock/datathor/blob/main/docs/benchmarks.md)
+[Interactive guide](https://blog.ignaciobrasca.com/datathor/) · [Quickstart](https://blog.ignaciobrasca.com/datathor/walkthrough.html#start) · [Examples](https://github.com/Warkanlock/datathor/tree/main/examples) · [Documentation](https://blog.ignaciobrasca.com/datathor/guides/) · [Benchmarks](https://github.com/Warkanlock/datathor/blob/main/docs/benchmarks.md)
 
 </div>
 
@@ -28,9 +28,10 @@ API        http://127.0.0.1:9999/api/v1
 Dashboard  http://127.0.0.1:9999/_datathor
 ```
 
-Once the server starts, open the **Dashboard** URL printed in your terminal. In **Endpoints**, select `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**.
+Once the server starts, open the **Dashboard** URL printed in your terminal.
+In [**Endpoints**](https://blog.ignaciobrasca.com/datathor/guides/Control-the-Mock.html#send-a-request), select `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**.
 The first page starts with `task-0001`. Choose **Next page** to see `task-0004`.
-[Follow the same request from a Python client](https://blog.ignaciobrasca.com/datathor/#examples).
+[Follow the same request from a Python client](https://blog.ignaciobrasca.com/datathor/walkthrough.html#examples).
 
 The demo holds 200 tasks and 25 projects in memory. Keep the default loopback address.
 Anyone who can reach the dashboard can read the records and schedule faults.

@@ -298,6 +298,8 @@ def json_attribute(value: object) -> str:
 
 def stage_site(output: Path) -> None:
     """Build the guide, its assets and the downloadable example."""
+    from datathor import __version__
+
     stage_guides(output / "guides")
     for name in PUBLIC_FILES:
         shutil.copyfile(ROOT / "site" / name, output / name)
@@ -326,6 +328,7 @@ def stage_site(output: Path) -> None:
             f"<small>{low:.2f} to {high:.2f} ms</small></div>"
         )
     replacements = {
+        "{{VERSION}}": __version__,
         "{{STYLE_VERSION}}": asset_version("style.css"),
         "{{TESTER_VERSION}}": asset_version("tester.css"),
         "{{SCRIPT_VERSION}}": asset_version("site.js"),
