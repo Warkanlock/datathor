@@ -38,7 +38,7 @@ Get a token and request the same page three times. A failed authentication check
 TOKEN=$(curl -fsS localhost:9999/oauth/token \
   -H 'Content-Type: application/json' -d '{"grant_type":"client_credentials"}' \
   | jq -er '.access_token')
-for attempt in 1 2 3; do
+for _ in 1 2 3; do
   curl -sS 'localhost:9999/api/v1/tasks?page-size=2' -H "Authorization: Bearer $TOKEN" \
     -o /dev/null -w '%{http_code}\n'
   sleep 1

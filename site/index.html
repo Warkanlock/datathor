@@ -38,6 +38,19 @@
     <button class="menu" aria-label="Open menu" aria-controls="nav" aria-expanded="false" hidden><span></span><span></span></button>
   </header>
   <main id="main" tabindex="-1">
+    <svg class="harness" aria-hidden="true" fill="none">
+      <defs><path id="to-shell"/><path id="to-replay"/></defs>
+      <g stroke-linecap="round">
+        <use href="#to-shell" stroke="#b33611" stroke-width="15"/>
+        <use href="#to-shell" stroke="#f56324" stroke-width="13" x="-1" y="-1"/>
+        <use href="#to-shell" stroke="#ff8e53" stroke-width="7" x="-2" y="-2"/>
+        <use href="#to-shell" stroke="#ffb389" stroke-width="2" x="-3" y="-3"/>
+        <use href="#to-replay" stroke="#151514" stroke-width="15"/>
+        <use href="#to-replay" stroke="#30302e" stroke-width="13" x="-1" y="-1"/>
+        <use href="#to-replay" stroke="#4d4d4b" stroke-width="7" x="-2" y="-2"/>
+        <use href="#to-replay" stroke="#646461" stroke-width="2" x="-3" y="-3"/>
+      </g>
+    </svg>
     <section class="hero wrap" aria-labelledby="headline">
       <div class="pitch">
         <a class="version caption-1" href="https://github.com/Warkanlock/datathor/releases/tag/v0.3.0"><i></i> v0.3.0 <span>Release notes</span> <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
@@ -66,11 +79,15 @@
             <g fill="#2e2e2b" stroke="#161615" stroke-width="2">
               <rect x="348" y="13" width="24" height="48" rx="5"/>
               <rect x="343" y="37" width="34" height="28" rx="5"/>
-              <rect x="460" y="308" width="50" height="24" rx="5"/>
-              <rect x="450" y="302" width="36" height="36" rx="5"/>
             </g>
-            <path d="M349 19h22m-22 6h22m-22 6h22M492 309v22m6-22v22m6-22v22" fill="none" stroke="#151515" stroke-width="3"/>
-            <path d="M353 16v20m-5 4v10M467 307h16m4 5h20" stroke="#73716b" stroke-width="3"/>
+            <path d="M349 19h22m-22 6h22m-22 6h22" fill="none" stroke="#151515" stroke-width="3"/>
+            <path d="M353 16v20m-5 4v10" stroke="#73716b" stroke-width="3"/>
+            <g class="plug" fill="#2e2e2b" stroke="#161615" stroke-width="2">
+              <rect id="output-jack" x="460" y="308" width="50" height="24" rx="5"/>
+              <rect x="450" y="302" width="36" height="36" rx="5"/>
+              <path d="M492 309v22m6-22v22m6-22v22" fill="none" stroke-width="3"/>
+              <path d="M467 307h16m4 5h20" stroke="#73716b" stroke-width="3"/>
+            </g>
           </svg>
           <div class="case">
             <div class="plate">
@@ -151,32 +168,55 @@
       </div>
     </section>
 
-    <section class="wrap block" id="start" aria-labelledby="start-title">
-      <p class="kicker caption-3 mono">02 / Quickstart</p>
-      <h2 id="start-title" class="heading-2">Start a local API</h2>
-      <div class="steps">
-        <div>
-          <p>Use Python 3.11 or newer and <a href="https://docs.astral.sh/uv/">uv</a>. Start in an empty directory.</p>
-          <div class="steps-list" hidden role="group" aria-label="Quickstart commands">
-            <button data-code="start-code" aria-pressed="true" class="title-3"><span class="mono caption-3">1</span> Start the server <svg class="icon" aria-hidden="true"><use href="./icons.svg#caret-right"></use></svg></button>
-            <button data-code="read-code" aria-pressed="false" class="title-3"><span class="mono caption-3">2</span> Read tasks <svg class="icon" aria-hidden="true"><use href="./icons.svg#caret-right"></use></svg></button>
-            <button data-code="fault-code" aria-pressed="false" class="title-3"><span class="mono caption-3">3</span> Add a rate limit <svg class="icon" aria-hidden="true"><use href="./icons.svg#caret-right"></use></svg></button>
+    <section class="wrap block split" id="start" aria-labelledby="start-title">
+      <div>
+        <p class="kicker caption-3 mono">02 / Quickstart</p>
+        <h2 id="start-title" class="heading-2">Start a local API.</h2>
+        <p>Run the server in one terminal. In another, read two tasks and trigger a rate limit.</p>
+        <p>Use Python 3.11 or newer, <a href="https://docs.astral.sh/uv/">uv</a>, curl and jq.</p>
+        <a class="text-link button-sm" href="http://127.0.0.1:9999/_datathor">Open the local web UI <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
+      </div>
+      <div class="console">
+        <span class="port out" aria-hidden="true"></span>
+        <span class="port in" aria-hidden="true"></span>
+        <div class="terminal case">
+          <div class="plate">
+            <span class="title-3"><svg class="icon" aria-hidden="true"><use href="./icons.svg#lightning"></use></svg> datathor</span>
+            <span class="vents" aria-hidden="true"></span>
+            <span class="caption-3 mono">Bash</span>
           </div>
-          <p class="caption-2">Once the server starts, open the <a href="http://127.0.0.1:9999/_datathor">web UI</a> to inspect 200 tasks and 25 projects.</p>
-        </div>
-        <div class="terminal">
-          <div class="bar mono caption-2" hidden><span id="shell">Terminal 1</span><button class="button-sm" id="copy" aria-live="polite" hidden><svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg> <span>Copy commands</span></button></div>
-          <pre id="start-code"><code>uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.3.0/datathor-0.3.0-py3-none-any.whl
+          <div class="display mono" aria-live="polite">
+            <div class="command" id="serve-step">
+              <p class="prompt"><b>Terminal 1</b> Start in an empty directory.</p>
+              <pre id="start-code"><code>uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.3.0/datathor-0.3.0-py3-none-any.whl
 datathor init --name demo --out demo.json
 datathor validate demo.json --strict
 datathor serve demo.json --seed 42</code></pre>
-          <pre id="read-code"><code>TOKEN=$(curl -fsS -X POST http://127.0.0.1:9999/oauth/token | jq -r .access_token)
-curl -i 'http://127.0.0.1:9999/api/v1/tasks?page-size=2' \
+            </div>
+            <div class="command" id="read-step">
+              <p class="prompt"><b>Terminal 2</b> Leave the server running.</p>
+              <pre id="read-code"><code>TOKEN=$(curl -fsS -X POST http://127.0.0.1:9999/oauth/token \
+  | jq -r .access_token)
+curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=2' \
   -H "Authorization: Bearer $TOKEN"</code></pre>
-          <pre id="fault-code"><code>curl -fsS http://127.0.0.1:9999/_datathor/api/faults \
+            </div>
+            <div class="command" id="fault-step">
+              <p class="prompt"><b>Terminal 2</b> Run this, then read again for a 429.</p>
+              <pre id="fault-code"><code>curl -fsS http://127.0.0.1:9999/_datathor/api/faults \
   -H 'Content-Type: application/json' \
   -d '{"path":"/tasks","status":429,"retry_after":1,"times":1}'</code></pre>
-          <p class="tip caption-2" id="tip" hidden aria-live="polite">Leave the server running. Send requests from a second terminal.</p>
+            </div>
+          </div>
+          <div class="command-keys">
+            <div class="keys" role="group" aria-label="Quickstart commands">
+              <label class="key button-sm"><input type="radio" name="step" aria-controls="serve-step" checked><span>1</span> Start</label>
+              <label class="key button-sm"><input type="radio" name="step" aria-controls="read-step"><span>2</span> Read</label>
+              <label class="key button-sm"><input type="radio" name="step" aria-controls="fault-step"><span>3</span> Limit</label>
+            </div>
+            <button class="key action button-sm" type="button" id="copy" aria-live="polite" hidden>
+              <svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg><span>Copy</span>
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -193,10 +233,25 @@ curl -i 'http://127.0.0.1:9999/api/v1/tasks?page-size=2' \
           <p>The Tracker example selects 28 of 120 tasks by date. Page two returns a 429. The client keeps the cursor and filter, retries and checks each task.</p>
           <a class="text-link button-sm" download href="./retry.zip"><svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg> Download the example <span class="caption-4 mono">ZIP</span></a>
         </div>
-        <div class="replay-code">
-          <p class="body-2">Unzip the example and run this command in the extracted directory.</p>
-          <div class="snippet"><pre><code>uv run --with https://github.com/Warkanlock/datathor/releases/download/v0.3.0/datathor-0.3.0-py3-none-any.whl python retry.py</code></pre>
-          <a href="https://github.com/Warkanlock/datathor/blob/main/examples/retry.py">Inspect the Python client <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a></div>
+        <div class="console replay-code">
+          <span class="port in" aria-hidden="true"></span>
+          <div class="terminal case">
+            <div class="plate">
+              <span class="title-3"><svg class="icon" aria-hidden="true"><use href="./icons.svg#lightning"></use></svg> datathor</span>
+              <span class="vents" aria-hidden="true"></span>
+              <span class="caption-3 mono">Bash</span>
+            </div>
+            <div class="display mono">
+              <p class="prompt"><b>retry.py</b> Run in the extracted directory.</p>
+              <pre id="retry-code"><code>uv run --with https://github.com/Warkanlock/datathor/releases/download/v0.3.0/datathor-0.3.0-py3-none-any.whl python retry.py</code></pre>
+            </div>
+            <div class="command-keys">
+              <a class="text-link button-sm" href="https://github.com/Warkanlock/datathor/blob/main/examples/retry.py">Inspect the Python client <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
+              <button class="key action button-sm" type="button" aria-live="polite" hidden>
+                <svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg><span>Copy</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
       <ul class="examples">

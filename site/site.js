@@ -173,50 +173,68 @@ function bindSeeds() {
   show();
 }
 
-function bindQuickstart() {
-  const copy = byId("copy");
-  const buttons = document.querySelectorAll("[data-code]");
-  const tips = {
-    "start-code": "Leave the server running. Send requests from a second terminal.",
-    "read-code": "Use curl and jq. With seed 42, the first task has ID task-0001.",
-    "fault-code": "Request tasks again. After the 429, wait one second and retry for a 200."
+function bindClipboard(terminal) {
+  const copy = terminal.querySelector("button");
+  const feedback = copy.querySelector("span");
+  const icon = copy.querySelector("use");
+  const current = () => {
+    const control = terminal.querySelector("input:checked");
+    return control ? byId(control.getAttribute("aria-controls")).querySelector("code") : terminal.querySelector("code");
   };
   let timer;
-  const feedback = copy.querySelector("span");
   function reset() {
     clearTimeout(timer);
-    feedback.textContent = "Copy commands";
-    copy.querySelector("use").setAttribute("href", "./icons.svg#copy");
+    feedback.textContent = "Copy";
+    icon.setAttribute("href", "./icons.svg#copy");
   }
-  for (const button of buttons) button.addEventListener("click", () => {
-    for (const tab of buttons) tab.setAttribute("aria-pressed", String(tab === button));
-    for (const code of document.querySelectorAll(".terminal pre")) code.hidden = code.id !== button.dataset.code;
-    byId("shell").textContent = button.dataset.code === "start-code" ? "Terminal 1" : "Terminal 2";
-    byId("tip").textContent = tips[button.dataset.code];
-    refresh(byId(button.dataset.code));
-    reset();
-  });
-  document.querySelector(".steps-list").hidden = false;
-  document.querySelector(".bar").hidden = false;
-  byId("read-code").hidden = true;
-  byId("fault-code").hidden = true;
-  byId("tip").hidden = false;
+  terminal.addEventListener("change", reset);
   copy.hidden = false;
   copy.addEventListener("click", async () => {
-    const current = document.querySelector(".terminal pre:not([hidden])");
+    const code = current();
     reset();
     try {
-      await navigator.clipboard.writeText(current.textContent);
-      if (current.hidden) return;
+      await navigator.clipboard.writeText(code.textContent);
+      if (current() !== code) return;
       feedback.textContent = "Copied";
-      copy.querySelector("use").setAttribute("href", "./icons.svg#check");
+      icon.setAttribute("href", "./icons.svg#check");
     } catch {
-      if (current.hidden) return;
-      window.getSelection().selectAllChildren(current);
-      feedback.textContent = "Copy selection";
+      if (current() !== code) return;
+      window.getSelection().selectAllChildren(code);
+      feedback.textContent = "Selected";
     }
     timer = setTimeout(reset, 2200);
   });
+}
+
+function connectConsoles() {
+  const main = byId("main");
+  const consoles = document.querySelectorAll(".console");
+  const [shell, replay] = consoles;
+  const jack = byId("output-jack");
+  main.classList.add("wired");
+  function route() {
+    const bounds = main.getBoundingClientRect();
+    const gap = bounds.right - shell.getBoundingClientRect().right;
+    const edge = bounds.width - gap + Math.min(gap / 2, 64);
+    function cable(id, output, input) {
+      const start = output.getBoundingClientRect();
+      const end = input.getBoundingClientRect();
+      const x = start.right - bounds.left - 8;
+      const y = start.top + start.height / 2 - bounds.top;
+      const plug = end.left + end.width / 2 - bounds.left;
+      const bottom = end.top - bounds.top + 6;
+      const side = Math.min(bounds.width - 9, Math.max(x + 12, edge));
+      const bend = Math.min((side - plug) / 2, gap > 32 ? 80 : 40);
+      const path = byId(id);
+      path.setAttribute("d", `M${x} ${y} C${side} ${y} ${side} ${y + 30} ${side} ${y + 82}
+        V${bottom - bend * 2} C${side} ${bottom - bend} ${plug} ${bottom - bend * 1.5} ${plug} ${bottom}`);
+    }
+    cable("to-shell", jack, shell.querySelector(".in"));
+    cable("to-replay", shell.querySelector(".out"), replay.querySelector(".in"));
+  }
+  const observer = new ResizeObserver(route);
+  for (const element of [main, document.querySelector(".hero"), ...consoles, byId("playground")]) observer.observe(element);
+  route();
 }
 
 function revealSections() {
@@ -228,7 +246,7 @@ function revealSections() {
       intro.unobserve(entry.target);
     }
   });
-  document.querySelectorAll(".block, .closing").forEach(section => intro.observe(section));
+  document.querySelectorAll(".block:not(:has(.console)), .closing").forEach(section => intro.observe(section));
   const claim = byId("claim");
   for (const node of Array.from(claim.childNodes)) {
     if (node.nodeType !== Node.TEXT_NODE) continue;
@@ -262,7 +280,8 @@ function revealSections() {
 }
 
 bindNavigation();
-bindTester();
-bindSeeds();
-bindQuickstart();
+document.querySelectorAll(".terminal").forEach(bindClipboard);
+if (!document.querySelector(".tester").dataset.scenarios.startsWith("{{")) bindTester();
+if (!document.querySelector(".sample").dataset.samples.startsWith("{{")) bindSeeds();
+connectConsoles();
 revealSections();

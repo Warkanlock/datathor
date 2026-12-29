@@ -82,7 +82,7 @@ curl -fsS -o /dev/null localhost:9999/_datathor/api/faults \
   -H 'Content-Type: application/json' \
   -d '{"path":"/tasks","status":429,"retry_after":1,"times":2}'
 
-for attempt in 1 2 3; do
+for _ in 1 2 3; do
   curl -sS 'localhost:9999/api/v1/tasks?page-size=2' -H "Authorization: Bearer $TOKEN" \
     -o /dev/null -w '%{http_code}\n'
   sleep 1

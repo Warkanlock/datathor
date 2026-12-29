@@ -9,6 +9,7 @@ import math
 import re
 import shutil
 import zipfile
+from collections.abc import Iterator
 from pathlib import Path
 from runpy import run_path
 
@@ -63,11 +64,45 @@ def icon(name: str) -> str:
     return f'<svg class="icon" aria-hidden="true"><use href="../icons.svg#{name}"></use></svg>'
 
 
-def render_code(source: str, language: str, page: str) -> str:
-    from pygments import highlight
+def highlight_code(source: str, language: str) -> str:
+    from pygments import format as format_tokens
+    from pygments import lex
     from pygments.formatters import HtmlFormatter
     from pygments.lexers import get_lexer_by_name
+    from pygments.token import Name, String, Text
 
+    def tokens() -> Iterator[tuple[object, str]]:
+        for kind, value in lex(source, get_lexer_by_name(language, stripnl=False)):
+            # Bash treats external commands, flags and URLs as plain words.
+            if language == "bash" and kind is Text:
+                if value in {"uv", "datathor", "curl", "jq", "python"}:
+                    kind = Name.Builtin
+                elif re.fullmatch(r"--?[a-zA-Z][\w-]*", value):
+                    kind = Name.Attribute
+                elif value.startswith(("http://", "https://")) or value.endswith((".json", ".py")):
+                    kind = String
+            if language == "bash" and kind is String.Single and value.startswith("'{\"") and value.endswith("}'"):
+                yield kind, "'"
+                yield from lex(value[1:-1], get_lexer_by_name("json", ensurenl=False))
+                yield kind, "'"
+            else:
+                yield kind, value
+
+    return format_tokens(tokens(), HtmlFormatter(nowrap=True)).removesuffix("\n")
+
+
+def highlight_commands(template: str) -> str:
+    def block(match: re.Match[str]) -> str:
+        code = highlight_code(html.unescape(match[2]), "bash")
+        # Let a long URL wrap at path boundaries without adding characters to the shell command.
+        code = re.sub(r"(?<=[\w.])/(?=[\w.-])|,(?=</span>)", r"\g<0><wbr>", code)
+        lines = "\n".join(f'<span class="cmd-line">{line}</span>' for line in code.split("\n"))
+        return f'{match[1]}<code class="language-bash">{lines}</code></pre>'
+
+    return re.sub(r"(<pre\b[^>]*>)<code>(.*?)</code></pre>", block, template, flags=re.DOTALL)
+
+
+def render_code(source: str, language: str, page: str) -> str:
     from datathor.spec import loads
 
     label = {"bash": "Terminal", "python": "Python", "json": "JSON", "text": "Output"}[language]
@@ -82,7 +117,7 @@ def render_code(source: str, language: str, page: str) -> str:
             label = {"Home": "devices.json", "Import-an-Artifact": "catalog.json"}.get(page, "spec.json")
             kind = "spec"
 
-    code = highlight(source, get_lexer_by_name(language, stripnl=False), HtmlFormatter(nowrap=True)).removesuffix("\n")
+    code = highlight_code(source, language)
     return (
         f'<figure class="snippet" data-kind="{kind}"><figcaption>'
         f'<span class="file">{icon(symbol)}{label}</span>'
@@ -252,7 +287,7 @@ def stage_site(output: Path) -> None:
 
     replay = run_path(str(examples / "retry.py"))["replay"]
     scenarios = {200: replay(None), 429: replay(), 503: replay(503)}
-    template = (ROOT / "site/index.html").read_text(encoding="utf-8")
+    template = highlight_commands((ROOT / "site/index.html").read_text(encoding="utf-8"))
     with (output / "measurements.csv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
     scale = max(float(row["max_ms"]) for row in rows) or 1.0

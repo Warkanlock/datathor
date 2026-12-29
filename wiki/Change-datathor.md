@@ -8,9 +8,9 @@ Use Git, Python 3.11 or newer, and uv.
 
 ```bash
 git clone https://github.com/Warkanlock/datathor
-cd datathor
-uv sync --dev --locked
-uv run pre-commit install
+cd datathor &&
+  uv sync --dev --locked &&
+  uv run pre-commit install
 ```
 
 Read [the contribution guide](https://github.com/Warkanlock/datathor/blob/main/CONTRIBUTING.md)

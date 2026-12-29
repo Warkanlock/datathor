@@ -146,6 +146,20 @@ def test_public_guides_have_working_navigation_and_no_unlisted_files(tmp_path: P
     assert 'href="./guides/index.html"' in (tmp_path / "index.html").read_text(encoding="utf-8")
 
 
+def test_landing_highlights_without_changing_the_commands(tmp_path: Path) -> None:
+    stage_site(tmp_path)
+    template = (ROOT / "site/index.html").read_text(encoding="utf-8")
+    body = (tmp_path / "index.html").read_text(encoding="utf-8")
+    commands = re.findall(r"<pre[^>]*><code>(.*?)</code></pre>", template, re.DOTALL)
+    rendered = re.findall(r'<pre[^>]*><code class="language-bash">(.*?)</code></pre>', body, re.DOTALL)
+    assert len(commands) == len(rendered) == 4
+    for original, block in zip(commands, rendered, strict=True):
+        assert 'class="nb"' in block
+        assert 'class="na"' in block
+        assert unescape(re.sub("<[^>]*>", "", block)) == unescape(original)
+    assert 'class="nt"' in rendered[2]
+
+
 def test_public_install_commands_use_the_release_wheel(tmp_path: Path) -> None:
     from datathor import __version__ as version
 
@@ -153,10 +167,10 @@ def test_public_install_commands_use_the_release_wheel(tmp_path: Path) -> None:
     wheel = f"https://github.com/Warkanlock/datathor/releases/download/v{version}/datathor-{version}-py3-none-any.whl"
     for page in ("index.html", "guides/index.html", "guides/Install-and-Run.html"):
         html = (tmp_path / page).read_text(encoding="utf-8")
-        commands = unescape(re.sub(r"</?span[^>]*>", "", html))
+        commands = unescape(re.sub(r"</?span[^>]*>|<wbr>", "", html))
         assert re.findall(r"uv tool install ([^\s<]+)", commands) == [wheel]
     home = (tmp_path / "index.html").read_text(encoding="utf-8")
-    assert f"uv run --with {wheel} python retry.py" in home
+    assert f"uv run --with {wheel} python retry.py" in unescape(re.sub(r"</?span[^>]*>|<wbr>", "", home))
 
 
 def test_search_links_to_real_sections(tmp_path: Path) -> None:

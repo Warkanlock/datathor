@@ -2,14 +2,14 @@
 
 ## Preview the public files
 
-Run these commands in a checkout.
+Run these commands in a checkout. Install ShellCheck to run the same Bash checks as Pages.
 
 ```bash
 preview=$(mktemp -d)
 uv sync --locked --dev
 uv run --locked python tools/qa/publish_docs.py site "$preview/site"
 python3 tools/qa/publish_docs.py wiki "$preview/wiki"
-uv run --locked pytest -q tests/test_public_docs.py tests/test_wiki_pages.py tests/test_documented_calls.py
+uv run --locked pytest -q tests/test_snippets.py tests/test_public_docs.py tests/test_wiki_pages.py tests/test_documented_calls.py
 python3 -m http.server 8080 --bind 127.0.0.1 --directory "$preview/site"
 ```
 
@@ -32,7 +32,8 @@ Omit `--preview` to run the checks without writing a file.
 
 ## Deploy
 
-The Pages workflow builds the guides from the [sidebar](../wiki/_Sidebar.md) and checks their links.
+Pages checks Bash commands with ShellCheck, runs Ruff on Python examples and rejects invalid JSON or duplicate keys.
+It builds the guides from the [sidebar](../wiki/_Sidebar.md) and checks their links.
 It takes the request trace from the Python replay and the chart data from the benchmark CSV.
 Before publishing, the workflow unpacks the download and runs the example from that archive. Only the deploy job can publish the guide.
 
