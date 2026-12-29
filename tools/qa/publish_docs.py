@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import html
 import json
 import math
@@ -131,8 +132,10 @@ def stage_site(output: Path) -> None:
         )
     samples = starter_samples()
     preview = "".join("<tr>" + "".join(f"<td>{html.escape(str(value))}</td>" for value in record.values()) + "</tr>" for record in samples["tasks"][42])
+    style_version = hashlib.sha256((output / "style.css").read_bytes()).hexdigest()[:12]
     page = (
-        template.replace("{{EVENTS}}", json_attribute(scenarios[429]))
+        template.replace("{{STYLE_VERSION}}", style_version)
+        .replace("{{EVENTS}}", json_attribute(scenarios[429]))
         .replace("{{SCENARIOS}}", json_attribute(scenarios))
         .replace("{{SAMPLES}}", json_attribute(samples))
         .replace("{{SAMPLE_ROWS}}", preview)

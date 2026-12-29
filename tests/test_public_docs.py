@@ -6,6 +6,7 @@ import re
 import zipfile
 from html import unescape
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
@@ -43,8 +44,9 @@ def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path
     assert (tmp_path / "minimal.json").read_bytes() == (ROOT / "examples/minimal.json").read_bytes()
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     for target in re.findall(r'(?:src|href)="\./([^"]+)"', html):
-        assert (tmp_path / target.split("#")[0]).is_file()
+        assert (tmp_path / urlsplit(target).path).is_file()
     assert 'property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png"' in html
+    assert re.search(r'href="\./style\.css\?v=[a-f0-9]{12}"', html)
     image = (tmp_path / "datathor.png").read_bytes()
     assert image == (ROOT / "site/datathor.png").read_bytes()
     assert image.startswith(b"\x89PNG\r\n\x1a\n")
