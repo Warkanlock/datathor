@@ -9,9 +9,9 @@ from html import unescape
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from click.testing import CliRunner
 from fastapi.testclient import TestClient
 from markdown_it import MarkdownIt
-from typer.testing import CliRunner
 
 from datathor.cli import app
 from datathor.generate import generate

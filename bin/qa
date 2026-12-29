@@ -7,7 +7,7 @@
 #        bin/qa --keep     (keep the temporary directory and print its path)
 set -uo pipefail
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 REPO=$(pwd)
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/datathor-qa.XXXXXXXX") || exit 1
 KEEP=${1:-}
@@ -70,7 +70,19 @@ uv build --out-dir "$WORK/dist" >"$WORK/build.log" 2>&1 \
   && ok "wheel built" || bad "uv build failed: $(tail -3 "$WORK/build.log")" blocker
 
 WHEEL=$(find "$WORK/dist" -name '*.whl' | head -1)
-[ -n "$WHEEL" ] && ok "found the wheel" || bad "no wheel in $WORK/dist" blocker
+if [ -z "$WHEEL" ]; then
+  bad "no wheel in $WORK/dist" blocker
+  exit 1
+fi
+ok "found the wheel"
+
+# Resolve the wheel once with an empty cache, then reuse the downloads for the test environment.
+export UV_CACHE_DIR="$WORK/uv-cache"
+if uvx --from "$WHEEL" datathor version >"$WORK/uvx.log" 2>&1 && ! grep -Eiq '^warn(ing)?[ :]' "$WORK/uvx.log"; then
+  ok "uvx installs the wheel without warnings on first use"
+else
+  bad "first uvx run failed or warned: $(cat "$WORK/uvx.log")" blocker
+fi
 uv venv "$WORK/venv" >/dev/null 2>&1
 VIRTUAL_ENV="$WORK/venv" uv pip install "$WHEEL" >"$WORK/install.log" 2>&1 \
   && ok "installed from the wheel" || bad "install failed: $(tail -3 "$WORK/install.log")" blocker

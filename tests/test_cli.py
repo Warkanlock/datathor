@@ -5,8 +5,8 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+from click.testing import CliRunner
 from rich.text import Text
-from typer.testing import CliRunner
 
 from datathor import __version__
 from datathor.cli import app
@@ -88,8 +88,20 @@ def test_version_prints_the_package_version():
 
 def test_no_arguments_shows_help():
     result = runner.invoke(app, [])
-    assert "validate" in result.output
-    assert "serve" in result.output
+    assert result.exit_code == 2
+    assert "validate" in result.stdout
+    assert "serve" in result.stdout
+    assert result.stderr == ""
+
+
+def test_serve_help_describes_the_demo_and_defaults():
+    result = runner.invoke(app, ["serve", "--help"])
+
+    assert result.exit_code == 0
+    assert "demo" in result.stdout
+    assert "127.0.0.1" in result.stdout
+    assert "9999" in result.stdout
+    assert "--seed" in result.stdout
 
 
 def test_fixture_export_refuses_symbolic_links_before_writing(tmp_path: Path) -> None:

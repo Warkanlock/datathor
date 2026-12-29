@@ -27,7 +27,7 @@ datathor version
 ```
 
 If your shell cannot find `datathor`, run `uv tool update-shell` and open a new terminal.
-To repeat the demo with version `0.4.4`, run `uvx datathor==0.4.4 serve --seed 42`.
+To repeat the demo with version `0.4.5`, run `uvx datathor==0.4.5 serve --seed 42`.
 
 ## 2. Create and check the spec
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.5
+
+- A fresh `uvx datathor serve --seed 42` install no longer shows the Shellingham version warning.
+- The CLI uses Click directly. Help and usage errors use Click’s text layout. The six commands, options and defaults stay the same.
+- The wheel checks now run `uvx` with an empty cache and fail on installation warnings.
+
 ## 0.4.4
 
 - The dashboard distinguishes an empty search from a spec with no endpoints. It points you to **Records** when the spec has no routes.

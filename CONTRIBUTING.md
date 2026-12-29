@@ -41,7 +41,8 @@ After a change to packaging, example specs, or HTTP behavior, test the installed
 bin/qa
 ```
 
-The script builds a wheel and installs it in a temporary environment. It checks the packaged control panel,
+The script checks for warnings when `uvx` installs the wheel with an empty cache.
+It then installs the wheel in a temporary environment. It checks the packaged control panel,
 the CLI, the example routes, authentication, pagination, faults and repeatable data.
 It also runs the task replay with Python warnings treated as errors.
 Use `bin/qa --keep` to keep the environment and server logs. The script prints the temporary directory path.

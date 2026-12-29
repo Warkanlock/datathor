@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-import typer
+import click
 
 from datathor import __version__
 
 
+@click.command()
 def version() -> None:
     """Print the version."""
-    typer.echo(__version__)
+    click.echo(__version__)

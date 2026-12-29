@@ -1,14 +1,13 @@
 [project]
 name = "datathor"
-version = "0.4.4"
+version = "0.4.5"
 description = "Build and test integrations without calling the live API. Use its docs to create a local mock server with repeatable data and errors you control."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 keywords = ["mock-server", "api-mocking", "test-data", "faker", "openapi-alternative"]
 dependencies = [
-    # Typer 0.26 bundles Click as typer._click and removes the separate Click dependency.
-    "typer>=0.26,<1.0",
+    "click>=8.5,<9",
     "fastapi>=0.115,<1.0",
     "uvicorn>=0.30,<1.0",
     "pydantic>=2.7,<3.0",
@@ -105,7 +104,7 @@ ignore = [
     "SIM115",
     "RUF046",
 
-    # CLI-specific: Typer uses bool args and deferred imports for circular dep avoidance
+    # CLI commands use boolean flags and load the server only when needed.
     "FBT001",
     "FBT002",
     "FBT003",

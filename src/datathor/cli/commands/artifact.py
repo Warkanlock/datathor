@@ -2,18 +2,17 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Annotated
 
-import typer
+import click
 
 from datathor.cli.output import EXIT_BAD_INPUT, count_label, write_json
 
 
-def import_artifact(
-    artifact_path: Annotated[Path, typer.Argument(help="JSON file with an entities list.")],
-    name: Annotated[str | None, typer.Option(help="Defaults to the file name without the extension or a trailing -entities or _entities.")] = None,
-    out_path: Annotated[Path | None, typer.Option("--out", help="Write the spec skeleton to this file.")] = None,
-) -> None:
+@click.command("import")
+@click.argument("artifact_path", type=click.Path(path_type=Path), help="JSON file with an entities list.")
+@click.option("--name", help="Defaults to the file name without the extension or a trailing -entities or _entities.")
+@click.option("--out", "out_path", type=click.Path(path_type=Path), help="Write the spec skeleton to this file.")
+def import_artifact(artifact_path: Path, name: str | None, out_path: Path | None) -> None:
     """
     Create a spec skeleton from an entity list.
 
@@ -25,19 +24,19 @@ def import_artifact(
     try:
         result = import_entities(artifact_path, name=name)
     except ArtifactError as exc:
-        typer.secho(str(exc), fg=typer.colors.RED, err=True)
-        raise typer.Exit(EXIT_BAD_INPUT) from exc
+        click.secho(str(exc), fg="red", err=True)
+        raise click.exceptions.Exit(EXIT_BAD_INPUT) from exc
 
     entities = result.spec["entities"]
     fields = sum(len(entity["fields"]) for entity in entities)
     summary = f"{count_label(len(entities), 'entity', 'entities')}, {count_label(fields, 'field')}, 0 endpoints"
     write_json(json.dumps(result.spec, indent=2) + "\n", out_path, summary, source=artifact_path)
 
-    typer.secho(f"{len(result.gaps)} gaps to review", bold=True, err=True)
+    click.secho(f"{len(result.gaps)} gaps to review", bold=True, err=True)
     for gap in result.gaps:
-        typer.echo(f"gap {gap.path} {gap.what}: {gap.why}", err=True)
+        click.echo(f"gap {gap.path} {gap.what}: {gap.why}", err=True)
 
     if result.suggested_endpoints:
-        typer.secho("suggested endpoints", bold=True, err=True)
+        click.secho("suggested endpoints", bold=True, err=True)
         for suggestion in result.suggested_endpoints:
-            typer.echo(suggestion, err=True)
+            click.echo(suggestion, err=True)

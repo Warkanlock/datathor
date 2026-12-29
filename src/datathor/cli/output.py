@@ -4,7 +4,7 @@ import stat
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
-import typer
+import click
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -27,8 +27,8 @@ def load_or_exit(spec_path: Path) -> Spec:
     try:
         return load(spec_path)
     except SpecError as exc:
-        typer.secho(exc.render(), fg=typer.colors.RED, err=True)
-        raise typer.Exit(EXIT_BAD_INPUT) from exc
+        click.secho(exc.render(), fg="red", err=True)
+        raise click.exceptions.Exit(EXIT_BAD_INPUT) from exc
 
 
 @contextmanager
@@ -41,15 +41,15 @@ def checked_outputs(targets: Iterable[Path], *, source: Path | None = None) -> I
             except FileNotFoundError:
                 continue
             if not stat.S_ISREG(info.st_mode) or info.st_nlink > 1:
-                typer.echo(f"Choose a regular output file without links. Cannot write {target}", err=True)
-                raise typer.Exit(EXIT_BAD_INPUT)
+                click.echo(f"Choose a regular output file without links. Cannot write {target}", err=True)
+                raise click.exceptions.Exit(EXIT_BAD_INPUT)
             if source is not None and target.samefile(source):
-                typer.echo(f"Output matches the input file {target}. Choose another output path.", err=True)
-                raise typer.Exit(EXIT_BAD_INPUT)
+                click.echo(f"Output matches the input file {target}. Choose another output path.", err=True)
+                raise click.exceptions.Exit(EXIT_BAD_INPUT)
         yield
     except OSError as exc:
-        typer.echo(f"Cannot write {exc.filename or 'output'}. {exc.strerror or exc}", err=True)
-        raise typer.Exit(EXIT_BAD_INPUT) from exc
+        click.echo(f"Cannot write {exc.filename or 'output'}. {exc.strerror or exc}", err=True)
+        raise click.exceptions.Exit(EXIT_BAD_INPUT) from exc
 
 
 def write_json(text: str, out_path: Path | None, made: str, *, source: Path | None = None) -> None:
@@ -59,4 +59,4 @@ def write_json(text: str, out_path: Path | None, made: str, *, source: Path | No
         return
     with checked_outputs([out_path], source=source):
         out_path.write_text(text, encoding="utf-8")
-    typer.echo(f"wrote {out_path}: {made}")
+    click.echo(f"wrote {out_path}: {made}")

@@ -2,18 +2,17 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Annotated
 
-import typer
+import click
 
 from datathor.cli.output import checked_outputs, load_or_exit
 
 
-def generate_fixtures(
-    spec_path: Annotated[Path, typer.Argument(help="Path to the JSON spec.")],
-    out_dir: Annotated[Path, typer.Option("--out", help="Directory for the fixture files.")] = Path("fixtures"),
-    seed: Annotated[int, typer.Option(help="Reuse the seed with the same spec and package versions to generate the same rows.")] = 0,
-) -> None:
+@click.command("generate")
+@click.argument("spec_path", type=click.Path(path_type=Path), help="Path to the JSON spec.")
+@click.option("--out", "out_dir", type=click.Path(path_type=Path), default=Path("fixtures"), help="Directory for the fixture files.")
+@click.option("--seed", default=0, help="Reuse the seed with the same spec and package versions to generate the same rows.")
+def generate_fixtures(spec_path: Path, out_dir: Path, seed: int) -> None:
     """Save the generated rows as JSON fixtures, one file per entity."""
     spec = load_or_exit(spec_path)
 

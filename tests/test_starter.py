@@ -1,9 +1,9 @@
 from pathlib import Path
 
 import pytest
+from click.testing import CliRunner
 from fastapi.testclient import TestClient
 from rich.text import Text
-from typer.testing import CliRunner
 
 from datathor.cli import app
 from datathor.generate import generate
