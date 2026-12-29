@@ -67,23 +67,22 @@
   background-color: #ff7640; border-color: #c45425;
   box-shadow: inset 1px 2px 2px #ffb48a, inset 0 -3px 5px #dc4d10, 0 4px 0 #db5421, 0 5px 0 1px #a33a10, 0 3px 0 3px #533726, 0 6px 0 2px #fff, 0 8px 5px #46362742;
 }
+noscript .action { margin-top: 24px; text-decoration: none; }
 .action::before { display: none; }
 .action:hover { background-color: #ff8a57; }
 .key:active, .key[aria-pressed="true"]:active { transform: translateY(4px) scale(.98); }
-.instruction { min-height: 88px; text-align: center; padding-top: 48px; color: #52524d; }
 @container (max-width: 455px) {
   .instrument { transform: rotate(2deg); }
   .case { padding: 12px 16px 24px; }
   .display { padding: 16px; }
   .reading { gap: 16px; margin-block: 16px; }
   .response strong, .key { font-size: 1rem; line-height: 1.5rem; }
-  .display .caption-2, .instruction { font-size: .75rem; line-height: 1rem; }
+  .display .caption-2 { font-size: .75rem; line-height: 1rem; }
   .key { height: 48px; font-size: .875rem; }
   .controls { grid-template-columns: 1.2fr 1fr; gap: 12px; }
   .action { gap: 4px; }
   .engraved { letter-spacing: .03em; }
   .cords { top: -9%; }
-  .instruction { min-height: 64px; padding-top: 32px; }
 }
 @container (max-width: 336px) {
   .plate { padding-bottom: 8px; }

@@ -45,6 +45,7 @@ def share_preview(page: Page, output: Path) -> None:
     page.set_viewport_size({"width": 1200, "height": 630})
     page.reload()
     page.locator(".mast").evaluate("header => { document.querySelector('.version').replaceWith(header.querySelector('.brand')); header.remove(); }")
+    page.locator(".hero").evaluate("hero => { hero.style.minHeight = '100vh'; }")
     page.evaluate("document.fonts.ready")
     page.evaluate("window.scrollTo(0, 0)")
     expect(page.locator("#response")).to_have_text("Rate limited")
@@ -66,6 +67,12 @@ def main() -> None:
             check_seeds(page)
             if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
                 raise ValueError(f"Horizontal overflow at {width}px")
+        fallback = browser.new_page(java_script_enabled=False)
+        fallback.goto(args.url)
+        download = fallback.get_by_role("figure", name="Interactive task sync replay").get_by_role("link", name="Download replay (ZIP)")
+        download.click(trial=True)
+        expect(download).to_have_attribute("href", "./retry.zip")
+        fallback.close()
         if args.preview:
             share_preview(page, args.preview)
         browser.close()

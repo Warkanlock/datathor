@@ -39,14 +39,22 @@ function bindNavigation() {
       brand.focus();
     }
   });
-  const sections = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      const link = nav.querySelector('a[href="#' + entry.target.id + '"]');
-      if (entry.isIntersecting && entry.intersectionRatio >= .35) link.setAttribute("aria-current", "location");
-      else link.removeAttribute("aria-current");
-    }
-  }, {rootMargin: "-96px 0px -50px", threshold: .35});
-  for (const link of nav.querySelectorAll('a[href^="#"]')) sections.observe(document.querySelector(link.hash));
+  const sections = Array.from(nav.querySelectorAll('a[href^="#"]'), link => ({link, section: document.querySelector(link.hash)}));
+  let current;
+  function markSection() {
+    const marker = Math.max(96, window.innerHeight / 3);
+    const active = sections.find(({section}) => {
+      const {top, bottom} = section.getBoundingClientRect();
+      return top <= marker && marker < bottom;
+    })?.link;
+    if (current === active) return;
+    current?.removeAttribute("aria-current");
+    active?.setAttribute("aria-current", "location");
+    current = active;
+  }
+  window.addEventListener("scroll", markSection, {passive: true});
+  window.addEventListener("resize", markSection);
+  markSection();
 }
 
 function displayStatus(status) {
@@ -91,7 +99,6 @@ function bindTester() {
   }
 
   tester.querySelector(".controls").hidden = false;
-  byId("hint").hidden = false;
   let mode = "429";
   let step = 1;
   function render() {
@@ -110,8 +117,6 @@ function bindTester() {
     byId("count").textContent = received + " of " + total + " tasks";
     retry.querySelector("span").textContent = label;
     retry.querySelector("use").setAttribute("href", "./icons.svg#" + (done ? "arrow-counter-clockwise" : failed ? "arrow-clockwise" : "arrow-right"));
-    byId("hint").textContent = failed ? "Choose a status code, then retry page 2." :
-      done ? `All ${total} tasks arrived once, in order.` : `The client kept the cursor. Fetch the last ${total - received} tasks.`;
     for (const button of modes) button.setAttribute("aria-pressed", String(button.dataset.codeStatus === mode));
     Array.from(packets.children).forEach((cell, i) => {
       const active = i < received;

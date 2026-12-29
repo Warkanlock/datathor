@@ -132,9 +132,15 @@ def stage_site(output: Path) -> None:
         )
     samples = starter_samples()
     preview = "".join("<tr>" + "".join(f"<td>{html.escape(str(value))}</td>" for value in record.values()) + "</tr>" for record in samples["tasks"][42])
-    style_version = hashlib.sha256((output / "style.css").read_bytes()).hexdigest()[:12]
+
+    def asset_version(name: str) -> str:
+        return hashlib.sha256((output / name).read_bytes()).hexdigest()[:12]
+
     page = (
-        template.replace("{{STYLE_VERSION}}", style_version)
+        template.replace("{{STYLE_VERSION}}", asset_version("style.css"))
+        .replace("{{TESTER_VERSION}}", asset_version("tester.css"))
+        .replace("{{SCRIPT_VERSION}}", asset_version("site.js"))
+        .replace("{{IMAGE_VERSION}}", asset_version("datathor.png"))
         .replace("{{EVENTS}}", json_attribute(scenarios[429]))
         .replace("{{SCENARIOS}}", json_attribute(scenarios))
         .replace("{{SAMPLES}}", json_attribute(samples))

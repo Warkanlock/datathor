@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import re
 import zipfile
@@ -45,8 +46,10 @@ def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     for target in re.findall(r'(?:src|href)="\./([^"]+)"', html):
         assert (tmp_path / urlsplit(target).path).is_file()
-    assert 'property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png"' in html
-    assert re.search(r'href="\./style\.css\?v=[a-f0-9]{12}"', html)
+    for asset in ("style.css", "tester.css", "site.js", "datathor.png"):
+        version = hashlib.sha256((tmp_path / asset).read_bytes()).hexdigest()[:12]
+        assert f'{asset}?v={version}"' in html
+    assert 'property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png?v=' in html
     image = (tmp_path / "datathor.png").read_bytes()
     assert image == (ROOT / "site/datathor.png").read_bytes()
     assert image.startswith(b"\x89PNG\r\n\x1a\n")

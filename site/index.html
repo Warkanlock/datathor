@@ -12,7 +12,7 @@
   <meta property="og:description" content="Test pagination and retries against a local mock API. Define routes in JSON, generate seeded data with the Python CLI and trigger rate limits from the web UI.">
   <meta property="og:url" content="https://blog.ignaciobrasca.com/datathor/">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png">
+  <meta property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png?v={{IMAGE_VERSION}}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Mock the API. Choose when it fails. The datathor replay shows a 429 rate limit on page two.">
@@ -20,9 +20,9 @@
   <link rel="icon" href="./datathor.svg">
   <link rel="preload" href="./geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css?v={{STYLE_VERSION}}">
-  <link rel="stylesheet" href="./tester.css">
+  <link rel="stylesheet" href="./tester.css?v={{TESTER_VERSION}}">
   <script defer src="./common.js"></script>
-  <script defer src="./site.js"></script>
+  <script defer src="./site.js?v={{SCRIPT_VERSION}}"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -44,7 +44,6 @@
         <h1 class="heading-1" id="headline">Mock the API.<br>Choose when it fails.</h1>
         <p class="lead body-7">Define a local API in JSON. Trigger a 429 on page two and see if your client retries without skipping a record.</p>
         <a class="primary button-md" href="#start"><svg class="icon" aria-hidden="true"><use href="./icons.svg#terminal"></use></svg> Start a mock API <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg></a>
-        <p class="meta caption-2">Python 3.11+ <span aria-hidden="true">/</span> MIT license <span aria-hidden="true">/</span> 7 pagination styles</p>
       </div>
 
       <figure class="tester" aria-label="Interactive task sync replay" data-events='{{EVENTS}}' data-scenarios='{{SCENARIOS}}'>
@@ -105,11 +104,14 @@
                 <button type="button" class="key action button-md" id="retry"><svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-clockwise"></use></svg> <span>Retry page 2</span></button>
               </div>
             </div>
+            <noscript>
+              <a class="key action button-md" href="./retry.zip" download>
+                <svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg> Download replay (ZIP)
+              </a>
+            </noscript>
             <p class="sr-only" role="status" id="status"></p>
           </div>
         </div>
-        <p class="caption-2 instruction" hidden id="hint">Choose a status code, then retry page 2.</p>
-        <noscript>Enable JavaScript to try the controls, or <a href="./retry.zip">download the replay</a>.</noscript>
       </figure>
     </section>
 
