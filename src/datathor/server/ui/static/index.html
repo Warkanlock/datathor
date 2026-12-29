@@ -10,6 +10,7 @@
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6"/></symbol>
     <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/></symbol>
     <symbol id="routes" viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></symbol>
     <symbol id="db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8.5" ry="3.5"/><path d="M3.5 5.5v13c0 5 17 5 17 0v-13M3.5 12c0 5 17 5 17 0"/></symbol>
@@ -126,10 +127,79 @@
     </section>
 
     <section id="tab-spec" hidden>
-      <div class="section-head"><h1>Spec</h1><button class="outline" id="spec-load-current">Load current spec</button><button class="primary" id="spec-check">Validate spec</button></div>
-      <p>Paste a JSON draft. Validation leaves the running API unchanged.</p>
-      <textarea aria-label="Spec JSON" id="spec-in" spellcheck="false" placeholder='{"name": "demo", …}'></textarea>
-      <div id="spec-out" role="status"></div>
+      <div class="section-head spec-head">
+        <h1>Spec</h1>
+        <div class="spec-modes" role="group" aria-label="Spec tools">
+          <button id="spec-editor-mode" aria-pressed="true" aria-controls="spec-editor">Editor</button>
+          <button id="spec-builder-mode" aria-pressed="false" aria-controls="spec-builder"><svg aria-hidden="true"><use href="#routes"/></svg>From JSON</button>
+        </div>
+      </div>
+
+      <div id="spec-editor">
+        <div class="section-head">
+          <p>Validation leaves the running API unchanged.</p>
+          <button class="outline" id="spec-load-current">Load current spec</button>
+          <button class="outline" id="save-draft" hidden>Download spec.json</button>
+          <button class="primary" id="spec-check">Validate spec</button>
+        </div>
+        <textarea aria-label="Spec JSON" id="spec-in" spellcheck="false" placeholder='{"name": "demo", …}'></textarea>
+        <div id="spec-out" role="status"></div>
+      </div>
+
+      <div id="spec-builder" hidden>
+        <div class="spec-settings">
+          <label class="spec-path"><span class="method">GET</span>
+            <input id="mock-path" aria-label="Endpoint path" value="/devices" placeholder="/v1/tasks" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="builder-error">
+          </label>
+          <label>Records<input id="mock-count" type="number" min="1" max="1000" value="10" autocomplete="off" inputmode="numeric" aria-describedby="builder-error"></label>
+          <label id="record-source" hidden>Read from<select id="record-path" aria-describedby="builder-error"></select></label>
+        </div>
+
+        <div class="spec-panes">
+          <div class="inspector">
+            <div class="tools">
+              <label for="sample-response">Sample response</label>
+              <button id="format-response">Format</button>
+              <button id="reset-response">Clear</button>
+            </div>
+            <textarea id="sample-response" placeholder="Paste a JSON object or array" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-describedby="sample-privacy builder-error">{
+  "items": [
+    {
+      "id": 1,
+      "name": "Station A",
+      "active": true,
+      "updatedAt": "2026-05-12T09:15:00Z",
+      "tags": ["outdoor", "sensor"]
+    }
+  ]
+}</textarea>
+          </div>
+          <div class="inspector">
+            <div class="tools">
+              <strong id="spec-title">spec.json</strong>
+              <button id="copy-spec" aria-label="Copy spec"><svg aria-hidden="true"><use href="#copy"/></svg>Copy</button>
+              <button id="edit-spec">Edit spec <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+            </div>
+            <pre id="spec-preview" tabindex="0" aria-labelledby="spec-title"></pre>
+            <p id="preview-placeholder" hidden></p>
+          </div>
+        </div>
+        <div class="spec-result">
+          <p id="sample-privacy">Your sample stays in this tab.</p>
+          <div class="spec-feedback" aria-live="polite" aria-atomic="true">
+            <p id="builder-error" hidden></p>
+            <p id="spec-summary"></p>
+            <ul id="spec-notes" hidden></ul>
+          </div>
+        </div>
+        <div class="spec-actions">
+          <div>
+            <strong>Run alongside this API</strong>
+            <button id="copy-run" aria-label="Copy serve command" title="Copy serve command"><span id="run-code"><code>uvx datathor serve spec.json --port 0</code></span><svg aria-hidden="true"><use href="#copy"/></svg></button>
+          </div>
+          <button class="primary" id="download-spec" disabled><svg aria-hidden="true"><use href="#download"/></svg>Download spec.json</button>
+        </div>
+      </div>
     </section>
 
     <section id="tab-overview" hidden>

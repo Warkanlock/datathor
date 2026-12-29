@@ -5,8 +5,9 @@ Use [the glossary](GLOSSARY.md) for the terms in this guide.
 
 ```mermaid
 flowchart LR
+    P[Sample JSON response] -->|Infer fields and routes| S[Spec]
     I[Entity list] -->|Optional import| D[Draft spec]
-    D -->|Add routes| S[Spec]
+    D -->|Add routes| S
     J[JSON] -->|Load and validate| S
     S --> G[Generate rows]
     R[Seed] --> G
@@ -38,6 +39,15 @@ The CLI loads the server and generator when `serve` needs them.
 Pass a file to `serve` to load your own spec. Both paths generate the dataset once and build the app.
 The [startup handler](src/datathor/cli/startup.py) prints the URLs after Uvicorn binds the socket.
 It reads the port from the socket so that `--port 0` shows the assigned port.
+
+## From a response to a spec
+
+`datathor infer` reads a sample from a file or standard input.
+The [inference module](src/datathor/spec/infer.py) maps the sample to generators and GET routes.
+The dashboard and landing page share the [browser implementation](src/datathor/server/ui/static/response-spec.js).
+[Response tests](tests/test_response_spec.py) load the resulting specs and request records over HTTP.
+
+`datathor import` reads an entity list. Its output leaves the routes for the user to define.
 
 ## Spec and generation
 
@@ -113,6 +123,7 @@ The wheel includes the [ES modules, stylesheet, fonts and logo](src/datathor/ser
 The **Endpoints** tab uses the same routes as an external client, so a matching request can consume a pending fault.
 The **Records** tab reads the dataset through the control API, bypassing mock authentication and faults.
 Exporting a spec preserves whether a single route returns a bare or wrapped record.
-Validating a draft never replaces the running dataset.
+The **Spec** tab processes sample JSON in the browser. **Validate spec** sends the draft to the local server.
+Validation leaves the running dataset unchanged.
 
 See the [design decisions](docs/review.md), [security scope](SECURITY.md), and [contribution guide](CONTRIBUTING.md).

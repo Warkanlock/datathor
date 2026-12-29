@@ -10,7 +10,7 @@
 
 </div>
 
-Use the API docs to [draft a JSON spec](https://blog.ignaciobrasca.com/datathor/guides/Import-an-Artifact.html) for the endpoints your client calls. Datathor serves those routes on your machine with generated data. Point your client at the local server to work without production credentials or a sandbox.
+Turn a [sample JSON response](https://blog.ignaciobrasca.com/datathor/guides/Import-an-Artifact.html) from the API docs into a local mock. Datathor generates records that match the fields in your sample. Point your client at the local server to work without production credentials or a sandbox.
 
 Keep the same spec, seed and package versions to reproduce the same records in CI. Use the dashboard to slow down a request or return an error on the exact call you choose.
 
@@ -40,9 +40,14 @@ The first page starts with `task-0001`. Choose **Next page** to see `task-0004`.
 The demo holds 200 tasks and 25 projects in memory. Keep the default loopback address.
 Anyone who can reach the dashboard can read the records and schedule faults.
 
+### Mock a response from your API docs
+
+In the dashboard, open **Spec** and choose **From JSON**. Paste a response, set the route and record count, then download `spec.json`.
+The sample stays in the browser tab. Run `uvx datathor serve spec.json --port 0` from the download directory to keep the demo running.
+
 ### Read a task from the terminal
 
-Leave the server running. In a second terminal, use curl and jq to get a token and look up the first task’s project.
+Leave the demo running. In another terminal, use curl and jq to get a token and look up the first task’s project.
 
 ```bash
 TOKEN=$(curl -s -X POST localhost:9999/oauth/token \
@@ -99,7 +104,23 @@ Stop the demo with `Ctrl+C`. Install the CLI from [PyPI](https://pypi.org/projec
 uv tool install datathor
 ```
 
-Run `datathor serve --seed 42` to restart the demo. To change the fields or routes, save the starter spec in a new directory and edit `demo.json` before validation.
+### Start from a sample response
+
+Run these commands in a new directory. Replace the example with a response from your API docs.
+
+```bash
+printf '%s\n' '{"items":[{"id":7,"title":"Review draft","done":false}]}' > response.json
+datathor infer response.json --path /tasks --out spec.json
+datathor validate spec.json --strict
+datathor serve spec.json
+```
+
+Request `GET /tasks` at the printed API base URL. The mock generates ten tasks under `items`.
+Use [`--collection`](https://blog.ignaciobrasca.com/datathor/guides/Import-an-Artifact.html) to select a nested list or `--count` to change the number of records.
+
+### Start from a template
+
+Stop the server first. Save the starter spec in a new directory and edit `demo.json` before validation.
 
 ```bash
 datathor init --name demo --out demo.json
@@ -160,8 +181,9 @@ uv run --locked python tools/qa/benchmark.py --repeat 9
 
 ```mermaid
 flowchart TD
-  A["Optional entities artifact"] --> B["Import skeleton"]
-  B --> C["JSON spec with routes"]
+  J["Sample JSON response"] -->|Infer| C["JSON spec with routes"]
+  A["Entity list"] -->|Import| B["Draft spec"]
+  B -->|Add routes| C
   C --> D["Validate spec"]
   D --> E["Generate seeded dataset"]
   E --> F["Build local app"]
@@ -237,6 +259,7 @@ Run `datathor --help` to list the commands. Use `datathor serve --help` for the 
 | `datathor serve --seed 42` | Start the built-in demo and dashboard on `127.0.0.1:9999`. |
 | `datathor serve spec.json --seed 42` | Serve the API defined in your JSON spec. |
 | `datathor generate spec.json --seed 42 --out fixtures` | Write a JSON file for each entity. Use a dedicated directory. |
+| `datathor infer response.json --path /tasks --out spec.json` | Create a runnable spec from a JSON response. |
 | `datathor import entities.json --out draft.json` | Convert an entity list to a spec. Review the gaps before you add routes. |
 | `datathor version` | Print the installed version. |
 

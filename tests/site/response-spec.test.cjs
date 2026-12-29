@@ -2,7 +2,7 @@
 
 const {test} = require("node:test");
 const assert = require("node:assert/strict");
-const {inferSpec, collectionPaths} = require("../../site/response-spec.js");
+const {inferSpec, collectionPaths} = require("../../src/datathor/server/ui/static/response-spec.js");
 
 const options = {path: "/v1/tasks", count: 10};
 const infer = (sample, overrides) => inferSpec(sample, {...options, ...overrides});

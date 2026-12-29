@@ -66,9 +66,26 @@ The result shows the total row count and the two requested IDs.
 Set `offset=2` for the next two records. The control API reads the dataset directly.
 Send requests to `/api/v1/tasks` to test authentication, filters and pagination.
 
+## Build a spec from a response
+
+1. Open **Spec** and choose **From JSON**.
+2. Paste a sample response from the API docs. The sample stays in this browser tab.
+3. Set the GET path and record count. Use **Read from** to choose a list inside the response.
+4. Check the fields and routes in the preview. Choose **Download spec.json** or **Edit spec**.
+
+**Validate spec** sends the draft to the local server for checks. The running API stays the same.
+To run the download alongside it, open a terminal in the download directory.
+
+```bash
+datathor serve spec.json --port 0
+```
+
+Use the new API base URL from the terminal. You can also [build a spec in the CLI](Import-an-Artifact.md).
+
 ## Save and check a spec
 
-In **Spec**, choose **Load current spec** or paste a draft. Edit the JSON and choose **Validate spec**.
+In **Spec**, open **Editor**. Choose **Load current spec** or paste a draft. Edit the JSON and choose **Validate spec**.
+If the spec passes validation, choose **Download spec.json** to save the draft.
 To save the active spec to a new file, use the control API. The export preserves bare and wrapped responses for single records.
 
 ```bash

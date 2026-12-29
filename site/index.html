@@ -26,10 +26,10 @@
   <link rel="stylesheet" href="./style.css?v={{STYLE_VERSION}}">
   <link rel="stylesheet" href="./tester.css?v={{TESTER_VERSION}}">
   <script defer src="./common.js"></script>
-  <script defer src="./site.js?v={{SCRIPT_VERSION}}"></script>
   <script defer src="./spec-lint.js?v={{LINT_VERSION}}"></script>
   <script defer src="./response-spec.js?v={{INFER_VERSION}}"></script>
   <script defer src="./response-builder.js?v={{BUILDER_VERSION}}"></script>
+  <script defer src="./site.js?v={{SCRIPT_VERSION}}"></script>
 </head>
 <body class="landing">
   <a class="skip" href="#main">Skip to content</a>
@@ -289,7 +289,7 @@
       <dl class="questions">
         <div>
           <dt class="heading-6">What if the API only exists in the docs?</dt>
-          <dd>Paste a sample response into <a href="#how">Docs to API</a>. Choose a route and record count, download the spec and serve it locally.</dd>
+          <dd>Paste a sample response into <a href="#how">Docs to API</a> or choose <strong>Spec → From JSON</strong> in the dashboard. For a file, run <a href="./guides/Import-an-Artifact.html"><code>datathor infer</code></a>.</dd>
         </div>
         <div>
           <dt class="heading-6">Can I import an OpenAPI spec or a URL?</dt>

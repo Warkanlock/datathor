@@ -1,8 +1,8 @@
 "use strict";
 
-(() => {
+function bindResponseBuilder({showJSON, bindClipboard, editSpec}) {
+  const byId = id => document.getElementById(id);
   const api = window.datathorResponse;
-  if (!api || !window.parseSampleJSON || typeof showJSON !== "function") return;
   const builder = byId("spec-builder");
   const sample = byId("sample-response");
   const path = byId("mock-path");
@@ -13,6 +13,7 @@
   const preview = byId("spec-preview");
   const copy = byId("copy-spec");
   const download = byId("download-spec");
+  const edit = byId("edit-spec");
   const summary = byId("spec-summary");
   const error = byId("builder-error");
   const notes = byId("spec-notes");
@@ -44,6 +45,7 @@
     reset.textContent = empty ? "Use example" : "Clear";
     format.disabled = true;
     copy.disabled = download.disabled = true;
+    if (edit) edit.disabled = true;
     preview.hidden = true;
     preview.replaceChildren();
     placeholder.hidden = false;
@@ -89,6 +91,7 @@
       }
       notes.hidden = warnings.length === 0;
       copy.disabled = download.disabled = false;
+      if (edit) edit.disabled = false;
     } catch (problem) {
       if (format.disabled) byId("record-source").hidden = true;
       control.setAttribute("aria-invalid", "true");
@@ -117,17 +120,21 @@
   builder.addEventListener("input", event => {
     render(event.target === sample);
   });
-  download.addEventListener("click", () => {
-    const file = new Blob([preview.textContent, "\n"], {type: "application/json"});
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(file);
-    link.download = "spec.json";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  });
+  download.addEventListener("click", () => downloadSpec(preview.textContent));
+  if (edit) edit.addEventListener("click", () => editSpec(preview.textContent));
   bindClipboard(copy, () => preview.querySelector("code"));
   bindClipboard(byId("copy-run"), () => byId("run-code").querySelector("code"));
   render();
   builder.hidden = false;
-  byId("catalog-fallback").hidden = true;
-})();
+}
+
+function downloadSpec(text) {
+  const file = new Blob([text, "\n"], {type: "application/json"});
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = "spec.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+window.datathorBuilder = {bind: bindResponseBuilder, download: downloadSpec};

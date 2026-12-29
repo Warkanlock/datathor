@@ -186,6 +186,64 @@ def check_spec(page: Page) -> None:
     check_width(page)
 
 
+def check_builder(page: Page, url: str, calls: list[str]) -> None:
+    running = page.request.get(f"{url}/api/spec").json()
+    builder = page.locator("#spec-builder-mode")
+    builder.click()
+    download = page.locator("#download-spec")
+    edit = page.locator("#edit-spec")
+    preview = page.locator("#spec-preview")
+    sample = page.locator("#sample-response")
+    expect(download).to_be_enabled()
+    check_width(page)
+    calls.clear()
+    sample.fill('{"items": [')
+    expect(page.locator("#builder-error")).to_contain_text("Line 1")
+    expect(download).to_be_disabled()
+    expect(edit).to_be_disabled()
+    expect(preview).to_be_empty()
+    sample.fill('{"items":[{"id":5}],"data":{"results":[{"id":6,"label":"private-sample"}]}}')
+    page.locator("#record-path").select_option("data.results")
+    page.locator("#mock-path").fill("/v1/widgets")
+    page.locator("#mock-count").fill("4")
+    page.locator("#format-response").click()
+    expect(download).to_be_enabled()
+    check_width(page)
+    with page.expect_download() as event:
+        download.click()
+    file = event.value
+    assert file.suggested_filename == "spec.json"
+    text = file.path().read_text()
+    assert "private-sample" not in text
+    spec = json.loads(text)
+    assert spec == json.loads(preview.inner_text())
+    assert spec["entities"][0]["count"] == 4
+    assert spec["endpoints"][0]["path"] == "/v1/widgets"
+    assert spec["endpoints"][0]["envelope"]["items"] == "data.results"
+    assert not calls, f"Unexpected requests while inferring a spec: {calls}"
+
+    # Keep the draft from check_spec until its replacement is confirmed.
+    draft = page.locator("#spec-in")
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    edit.click()
+    expect(draft).to_have_value("{bad")
+    page.once("dialog", lambda dialog: dialog.accept())
+    edit.click()
+    expect(draft).to_be_visible()
+    assert json.loads(draft.input_value()) == spec
+    page.locator("#spec-check").click()
+    save = page.locator("#save-draft")
+    expect(save).to_be_visible()
+    with page.expect_download() as event:
+        save.click()
+    assert json.loads(event.value.path().read_text()) == spec
+    draft.fill("{}")
+    expect(save).to_be_hidden()
+    builder.click()
+    expect(page.locator("#record-path")).to_have_value("data.results")
+    assert page.request.get(f"{url}/api/spec").json() == running
+
+
 def check_paging_styles(page: Page, url: str) -> None:
     page.goto(url)
     routes = page.request.get(f"{url}/api/summary").json()["endpoints"]
@@ -240,6 +298,7 @@ def main() -> None:
             check_records(page)
             check_fault(page)
             check_spec(page)
+            check_builder(page, url, calls)
             if errors:
                 raise ValueError(f"Browser errors at {width}px: {errors}")
             page.close()

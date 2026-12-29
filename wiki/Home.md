@@ -1,6 +1,6 @@
 # Build your first mock API
 
-Build and test an integration without calling the live API. Use the demo below or [draft a spec from the API docs](Import-an-Artifact.md) for your own client.
+Build and test an integration without calling the live API. Try the demo below or [build a mock from a sample response](Import-an-Artifact.md).
 
 Start a local API with 200 tasks and 25 projects. The demo uses [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or newer. You can run it without a checkout or a JSON file.
 
@@ -11,7 +11,8 @@ uvx datathor serve --seed 42
 Once the server starts, open the **Dashboard** URL printed in your terminal. In **Endpoints**, choose `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**.
 Choose **Next page** to move from `task-0001` to `task-0004`, then **Previous** to return to the first page.
 
-[Explore the dashboard](Control-the-Mock.md) or press `Ctrl+C` to stop the demo before you start your own API.
+To try your own response, open **Spec** and choose **From JSON** in the [dashboard](Control-the-Mock.md).
+Press `Ctrl+C` to stop the demo before you start another server on the same port.
 
 ## Define a route
 

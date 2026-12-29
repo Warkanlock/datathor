@@ -172,6 +172,47 @@ dd, #spec-out { font: 14px/1.6 var(--mono); }
   border-radius: 8px; padding: 9px 16px; box-shadow: 0 4px 8px #0002; z-index: 2;
 }
 
+/* Turn an example response into a draft without changing the running API. */
+.spec-head { justify-content: flex-start; gap: 20px; margin-bottom: 24px; }
+.spec-head h1 { margin: 0; }
+.spec-modes { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #e8e7e2; }
+.spec-modes button { padding: 7px 12px; border-radius: 6px; color: var(--muted); }
+.spec-modes button[aria-pressed=true] { color: var(--ink); background: white; box-shadow: 0 1px 3px #51452c20; }
+.spec-modes svg { width: 16px; color: var(--rust); }
+#spec-editor .section-head p { margin-right: auto; }
+#spec-in { margin-top: 0; }
+.spec-settings, .spec-settings label, .spec-actions { display: flex; align-items: center; }
+.spec-settings { gap: 24px; }
+.spec-settings label { gap: 12px; white-space: nowrap; }
+.spec-path { flex: 1; position: relative; }
+.spec-path .method { position: absolute; left: 10px; }
+#mock-path { padding-left: 66px; }
+#mock-count { width: 96px; }
+#record-path { max-width: 240px; }
+.spec-panes, .spec-result { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.spec-panes .inspector { margin-top: 18px; }
+.spec-panes .tools { min-height: 46px; }
+.spec-panes .tools > :first-child { margin-right: auto; font-size: 14px; font-weight: 600; }
+.spec-panes .tools button { padding-block: 10px; }
+.spec-panes .tools svg { width: 15px; }
+#edit-spec { color: var(--rust); }
+#spec-preview, #sample-response, #preview-placeholder {
+  display: block; height: clamp(280px, 43vh, 600px); margin: 0; padding: 16px 18px;
+  line-height: 1.6; tab-size: 2; outline-offset: -3px;
+}
+#sample-response { resize: none; border: none; border-radius: 0; }
+#preview-placeholder { display: grid; place-items: center; }
+#spec-builder [aria-invalid=true] { box-shadow: inset 0 0 0 2px var(--rust); }
+.spec-result { margin-top: 10px; font-size: 13px; }
+.spec-feedback { overflow-wrap: anywhere; }
+#spec-summary { font: 13px/1.6 var(--mono); }
+#builder-error, #spec-notes { color: var(--rust); }
+#spec-notes { margin: 4px 0 0; padding-left: 18px; max-height: 100px; overflow: auto; }
+.spec-actions { justify-content: space-between; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
+.spec-actions strong { display: block; font-size: 14px; font-weight: 600; }
+#copy-run { padding: 6px; margin-left: -6px; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; }
+#copy-run:hover { color: var(--ink); }
+
 @media (min-width: 801px) and (max-height: 680px) {
   .top { padding: 10px 0 0; }
   nav button { padding-block: 9px; }
@@ -201,6 +242,18 @@ dd, #spec-out { font: 14px/1.6 var(--mono); }
   #endpoint-out { max-height: min(55dvh, 460px); }
   .section-head { justify-content: flex-start; gap: 10px; }
   .section-head h1, #records-meta { width: 100%; }
+  .spec-head h1 { width: auto; }
+  .spec-head { justify-content: space-between; }
+  .spec-settings { flex-wrap: wrap; gap: 12px; }
+  .spec-settings .spec-path { flex-basis: 100%; }
+  .spec-settings label { gap: 6px; }
+  #record-source { flex: 1; }
+  #record-path { width: 0; flex: 1; }
+  .spec-panes, .spec-result { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  .spec-panes .inspector { margin-top: 12px; }
+  #spec-preview, #sample-response, #preview-placeholder { height: 240px; padding: 12px; font-size: 13px; }
+  .spec-feedback { grid-row: 1; }
+  #spec-editor .section-head p { width: 100%; }
   .bar { justify-content: flex-start; }
 }
 @media (max-width: 620px) {
@@ -217,6 +270,11 @@ dd, #spec-out { font: 14px/1.6 var(--mono); }
   .request-line { gap: 7px; }
   #send, #add-rule, .bar button { padding-inline: 10px; }
   #send svg { display: none; }
+  .spec-settings label:not(.spec-path) { flex-direction: column; align-items: flex-start; }
+  #record-path { width: 100%; flex: none; max-width: none; }
+  .spec-modes button { font-size: 13px; padding: 8px; }
+  #copy-run { font-size: 12px; }
+  #download-spec { width: 100%; }
   #query-field { flex-basis: 100%; order: 1; }
   #size-field { flex: 1; }
   .tools, .page-links { gap: 0 14px; padding-inline: 12px; }

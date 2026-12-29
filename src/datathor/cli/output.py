@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import os
 import stat
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 import click
 
-from datathor.cli.errors import show_error, show_input_error
+from datathor.cli.errors import display_text, show_error, show_input_error
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -34,7 +35,7 @@ def load_or_exit(spec_path: Path) -> Spec:
 
 
 @contextmanager
-def checked_outputs(targets: Iterable[Path], *, source: Path | None = None) -> Iterator[None]:
+def checked_outputs(targets: Iterable[Path], *, source: Path | int | None = None) -> Iterator[None]:
     """Check the entire batch before replacing the first file."""
     try:
         for target in targets:
@@ -45,7 +46,7 @@ def checked_outputs(targets: Iterable[Path], *, source: Path | None = None) -> I
             if not stat.S_ISREG(info.st_mode) or info.st_nlink > 1:
                 show_error(f"Cannot write {target}.", hint="Choose a regular output file without links.")
                 raise click.exceptions.Exit(EXIT_BAD_INPUT)
-            if source is not None and target.samefile(source):
+            if source is not None and os.path.samestat(info, os.stat(source)):  # noqa: PTH116 - Source can be a descriptor.
                 show_error(f"Output matches the input file {target}.", hint="Choose a different output path.")
                 raise click.exceptions.Exit(EXIT_BAD_INPUT)
         yield
@@ -54,11 +55,11 @@ def checked_outputs(targets: Iterable[Path], *, source: Path | None = None) -> I
         raise click.exceptions.Exit(EXIT_BAD_INPUT) from exc
 
 
-def write_json(text: str, out_path: Path | None, made: str, *, source: Path | None = None) -> None:
+def write_json(text: str, out_path: Path | None, made: str, *, source: Path | int | None = None) -> None:
     """Write a JSON document to a file or to standard output."""
     if out_path is None:
         print(text, end="")
         return
     with checked_outputs([out_path], source=source):
         out_path.write_text(text, encoding="utf-8")
-    click.echo(f"wrote {out_path}: {made}")
+    click.echo(f"wrote {display_text(str(out_path))}: {made}")

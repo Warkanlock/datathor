@@ -32,7 +32,7 @@ def _command(args: Sequence[str]) -> str:
     return shlex.join([*prefix, "datathor", *args])
 
 
-def _display(text: str) -> str:
+def display_text(text: str) -> str:
     if text.isprintable():
         return text
     return "".join(ch if ch.isprintable() else ascii(ch)[1:-1] for ch in text)
@@ -52,21 +52,21 @@ def show_error(
     if out.branded:
         out.header(ctx.info_name if ctx.parent else None)
     badge = click.style("ERROR", fg="bright_red", bold=True)
-    title = _display(title)
+    title = display_text(title)
     if len("ERROR  ") + len(title) > out.width:
         out.write_text(badge)
         out.write_text(click.style(title, bold=True))
     else:
         out.write_text(f"{badge}  {click.style(title, bold=True)}")
     if hint:
-        out.write_text(_display(hint))
+        out.write_text(display_text(hint))
     if problems:
         out.write_paragraph()
         for path, message in problems:
             if path and path != "<root>":
-                out.write(click.style(_display(path), bold=True) + "\n")
+                out.write(click.style(display_text(path), bold=True) + "\n")
             with out.indentation():
-                out.write_text(_display(message))
+                out.write_text(display_text(message))
     if command and all(arg.isprintable() for arg in command):
         out.write_paragraph()
         out.write_text(out.heading(action))
@@ -93,15 +93,7 @@ def _json_fix(error: json.JSONDecodeError) -> str:
     return fixes.get(error.msg, error.msg)
 
 
-def show_input_error(path: Path, error: SpecError | ArtifactError) -> None:
-    from datathor.spec import SpecError
-
-    cause = error.__cause__
-    spec = isinstance(error, SpecError)
-    command = ["validate" if spec else "import"]
-    if spec and click.get_current_context().params.get("strict"):
-        command.append("--strict")
-    command.extend(file_argument(path))
+def show_read_error(path: str, cause: OSError | UnicodeDecodeError | json.JSONDecodeError, *, action: str, command: Sequence[str]) -> None:
     if isinstance(cause, FileNotFoundError):
         show_error(f"File not found: {path}", hint="Check the path or use the full file name.")
     elif isinstance(cause, IsADirectoryError):
@@ -117,9 +109,22 @@ def show_input_error(path: Path, error: SpecError | ArtifactError) -> None:
         show_error(
             f"Invalid JSON in {path}",
             problems=[(location, _json_fix(cause))],
-            action="Check the spec" if spec else "Retry the import",
+            action=action,
             command=command,
         )
+
+
+def show_input_error(path: Path, error: SpecError | ArtifactError) -> None:
+    from datathor.spec import SpecError
+
+    cause = error.__cause__
+    spec = isinstance(error, SpecError)
+    command = ["validate" if spec else "import"]
+    if spec and click.get_current_context().params.get("strict"):
+        command.append("--strict")
+    command.extend(file_argument(path))
+    if isinstance(cause, OSError | UnicodeDecodeError | json.JSONDecodeError):
+        show_read_error(str(path), cause, action="Check the spec" if spec else "Retry the import", command=command)
     elif isinstance(error, SpecError):
         show_error(f"Invalid spec in {path}", problems=error.problems, action="Check the spec", command=command)
     else:

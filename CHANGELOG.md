@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.9
+
+- Run `datathor infer response.json --path /tasks --out spec.json` to create a mock API from a sample response. You can also pipe JSON into the command.
+- In the dashboard, choose **Spec** then **From JSON**. Paste a response, select the records and download the spec or edit it before saving.
+- Both options work offline. The mock generates new values for the fields in your sample.
+
 ## 0.4.8
 
 - If a port is busy, `datathor serve` prints a retry command that selects a free port and keeps your spec, host and seed.

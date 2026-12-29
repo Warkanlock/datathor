@@ -33,7 +33,7 @@ Run `datathor --help` to list the commands. Use `datathor serve --help` to see t
 Set `NO_COLOR=1` for plain help, startup messages and errors. Redirected output uses plain text automatically.
 
 If your shell cannot find `datathor`, run `uv tool update-shell` and open a new terminal.
-To repeat the demo with version `0.4.8`, run `uvx datathor==0.4.8 serve --seed 42`.
+To repeat the demo with version `0.4.9`, run `uvx datathor==0.4.9 serve --seed 42`.
 
 ## 2. Create and check the spec
 
@@ -163,7 +163,7 @@ Edit the fields in `devices.json` and restart the server to try a different resp
 ## Use another spec
 
 - [Write a spec](Write-a-Spec.md) to change the starter data and routes.
-- [Draft a spec from API docs](Import-an-Artifact.md) with a JSON list of entities and fields.
+- [Build a mock from API docs](Import-an-Artifact.md) with a sample response or a list of fields.
 - [Compare examples](Compare-Examples.md) to choose a complete workflow from the repository.
 - [Test a client](Test-a-Client.md) to run the mock in a test suite.
 
@@ -177,5 +177,6 @@ Edit the fields in `devices.json` and restart the server to try a different resp
 | `datathor serve --seed 42` | Run the demo and dashboard without a spec file. |
 | `datathor serve spec.json --port 9999 --seed 42` | Run your API and dashboard. The default host is `127.0.0.1`. |
 | `datathor generate spec.json --out fixtures --seed 42` | Write one JSON file per entity. |
+| `datathor infer response.json --path /tasks --out spec.json` | Create a spec with a GET route from a sample response. |
 | `datathor import entities.json --out draft.json` | Write a draft spec and report gaps on standard error. |
 | `datathor version` | Print the installed version. |

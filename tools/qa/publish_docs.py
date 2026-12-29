@@ -15,15 +15,14 @@ from runpy import run_path
 
 ROOT = Path(__file__).resolve().parents[2]
 WALKTHROUGH_FILES = ("tasks.py", "task-0001.png", "task-0002.png", "task-0003.png")
+DASHBOARD_FILES = ("spec-lint.js", "response-spec.js", "response-builder.js")
 PUBLIC_FILES = (
+    *DASHBOARD_FILES,
     "style.css",
     "common.js",
     "guides.css",
     "guides.js",
     "examples.js",
-    "spec-lint.js",
-    "response-spec.js",
-    "response-builder.js",
     "site.js",
     "playground-data.js",
     "playground.js",
@@ -62,8 +61,13 @@ def stage_wiki(output: Path) -> None:
         (output / f"{name}.md").write_text(PAGE_LINK.sub(r"](\1)", content), encoding="utf-8")
 
 
+def asset_path(name: str) -> Path:
+    folder = "src/datathor/server/ui/static" if name in DASHBOARD_FILES else "site"
+    return ROOT / folder / name
+
+
 def asset_version(name: str) -> str:
-    return hashlib.sha256((ROOT / "site" / name).read_bytes()).hexdigest()[:12]
+    return hashlib.sha256(asset_path(name).read_bytes()).hexdigest()[:12]
 
 
 def icon(name: str) -> str:
@@ -322,7 +326,7 @@ def stage_site(output: Path) -> None:
 
     stage_guides(output / "guides")
     for name in PUBLIC_FILES:
-        shutil.copyfile(ROOT / "site" / name, output / name)
+        shutil.copyfile(asset_path(name), output / name)
     examples = ROOT / "examples"
     for name in ("minimal.json", "pagination-styles.json"):
         shutil.copyfile(examples / name, output / name)

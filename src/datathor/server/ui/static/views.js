@@ -214,40 +214,7 @@ function faults(summary) {
   return load;
 }
 
-function specEditor() {
-  const draft = $("spec-in");
-  const output = $("spec-out");
-  draft.oninput = () => output.replaceChildren();
-  $("spec-load-current").onclick = async () => {
-    const previous = draft.value;
-    try {
-      const spec = await control("/spec");
-      if (draft.value !== previous) return;
-      if (previous.trim() && !confirm("Replace your draft with the running spec?")) return;
-      draft.value = JSON.stringify(spec, null, 2);
-      output.replaceChildren();
-    } catch (error) { problem(error); }
-  };
-  $("spec-check").onclick = async () => {
-    const body = draft.value;
-    try {
-      const result = await control("/validate", { method: "POST", body });
-      if (draft.value !== body) return;
-      output.replaceChildren();
-      if (result.ok) {
-        const counts = Object.entries({ entity: result.entities, endpoint: result.endpoints, reference: result.references })
-          .map(([label, count]) => count + " " + (count === 1 ? label : label === "entity" ? "entities" : label + "s"));
-        output.append(element("strong", "Valid spec. " + counts.join(", "), "valid"));
-        for (const warning of result.warnings) output.append(element("p", warning, "warning"));
-      } else {
-        for (const issue of result.problems) output.append(element("p", issue.path + "  " + issue.message, "warning"));
-      }
-    } catch (error) { problem(error); }
-  };
-}
-
 export function dashboardViews(summary) {
   overview(summary);
-  specEditor();
   return { records: records(summary), faults: faults(summary) };
 }

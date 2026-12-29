@@ -1,0 +1,84 @@
+import { control } from "./api.js";
+import { $, copy, displayCode, element, problem } from "./views.js";
+import "./response-builder.js";
+
+export function specEditor() {
+  const draft = $("spec-in");
+  const output = $("spec-out");
+  const save = $("save-draft");
+  const editor = $("spec-editor");
+  const builder = $("spec-builder");
+  const fromJSON = $("spec-builder-mode");
+  const edit = $("spec-editor-mode");
+  let initialized = false;
+
+  function selectBuilder(active) {
+    editor.hidden = active;
+    builder.hidden = !active;
+    fromJSON.setAttribute("aria-pressed", String(active));
+    edit.setAttribute("aria-pressed", String(!active));
+  }
+
+  function openDraft(text, source) {
+    if (draft.value.trim() && draft.value !== text && !confirm(`Replace your draft with the ${source} spec?`)) return;
+    draft.value = text;
+    draft.dispatchEvent(new Event("input"));
+    selectBuilder(false);
+    draft.setSelectionRange(0, 0);
+    draft.focus();
+    draft.scrollTop = 0;
+  }
+
+  edit.onclick = () => selectBuilder(false);
+  fromJSON.onclick = async () => {
+    if (!initialized) {
+      fromJSON.disabled = true;
+      try {
+        await Promise.all([import("./response-spec.js"), import("./spec-lint.js")]);
+        window.datathorBuilder.bind({
+          showJSON: displayCode,
+          bindClipboard(button, current) { button.onclick = () => copy(current().textContent); },
+          editSpec: text => openDraft(text, "generated"),
+        });
+        initialized = true;
+      } catch (error) {
+        problem(error);
+        return;
+      } finally {
+        fromJSON.disabled = false;
+      }
+    }
+    selectBuilder(true);
+  };
+
+  save.onclick = () => window.datathorBuilder.download(draft.value.trimEnd());
+  draft.oninput = () => {
+    save.hidden = true;
+    output.replaceChildren();
+  };
+  $("spec-load-current").onclick = async () => {
+    const previous = draft.value;
+    try {
+      const spec = await control("/spec");
+      if (draft.value !== previous) return;
+      openDraft(JSON.stringify(spec, null, 2), "running");
+    } catch (error) { problem(error); }
+  };
+  $("spec-check").onclick = async () => {
+    const body = draft.value;
+    try {
+      const result = await control("/validate", { method: "POST", body });
+      if (draft.value !== body) return;
+      output.replaceChildren();
+      save.hidden = !result.ok;
+      if (result.ok) {
+        const counts = Object.entries({ entity: result.entities, endpoint: result.endpoints, reference: result.references })
+          .map(([label, count]) => count + " " + (count === 1 ? label : label === "entity" ? "entities" : label + "s"));
+        output.append(element("strong", "Valid spec. " + counts.join(", "), "valid"));
+        for (const warning of result.warnings) output.append(element("p", warning, "warning"));
+      } else {
+        for (const issue of result.problems) output.append(element("p", issue.path + "  " + issue.message, "warning"));
+      }
+    } catch (error) { problem(error); }
+  };
+}

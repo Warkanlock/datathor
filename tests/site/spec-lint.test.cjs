@@ -8,7 +8,7 @@ const {runInNewContext} = require("node:vm");
 
 const root = resolve(__dirname, "../..");
 const window = {};
-runInNewContext(readFileSync(resolve(root, "site/spec-lint.js"), "utf8"), {window});
+runInNewContext(readFileSync(resolve(root, "src/datathor/server/ui/static/spec-lint.js"), "utf8"), {window});
 const {lintSpec} = window;
 const spec = {name: "demo", entities: [{name: "task", fields: {id: "string"}}]};
 const lint = value => lintSpec(JSON.stringify(value, null, 2));

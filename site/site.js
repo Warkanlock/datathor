@@ -328,6 +328,10 @@ if (terminal) {
   bindWalkthrough();
 } else {
   bindClipboard(byId("copy"), () => byId("start-code").querySelector("code"));
+  if (window.datathorBuilder && window.datathorResponse && window.parseSampleJSON) {
+    window.datathorBuilder.bind({showJSON, bindClipboard});
+    byId("catalog-fallback").hidden = true;
+  }
   revealSections();
   const tester = document.querySelector(".tester");
   if (!tester.dataset.scenarios.startsWith("{{")) {

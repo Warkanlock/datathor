@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import click
 
-from datathor.cli.commands import artifact, fixtures, scaffold, serve, validate, version
+from datathor.cli.commands import artifact, fixtures, infer, scaffold, serve, validate, version
 from datathor.cli.help import Group
 
 __all__ = ["app"]
@@ -11,7 +11,7 @@ __all__ = ["app"]
 @click.group(
     name="datathor",
     cls=Group,
-    commands=[serve.serve, scaffold.init, artifact.import_artifact, validate.validate, fixtures.generate_fixtures, version.version],
+    commands=[serve.serve, scaffold.init, infer.infer, artifact.import_artifact, validate.validate, fixtures.generate_fixtures, version.version],
     context_settings={"show_default": True},
     invoke_without_command=True,
     subcommand_metavar="COMMAND [ARGS]...",

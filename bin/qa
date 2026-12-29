@@ -107,13 +107,21 @@ else
   bad "the installed dashboard is incomplete" blocker
 fi
 
-for command in serve validate generate import init version; do
+for command in serve validate generate infer import init version; do
   if "$WORK/venv/bin/datathor" "$command" --help >"$WORK/$command-help.txt" 2>&1; then
     ok "installed command: $command"
   else
     bad "cannot run $command --help: $(tail -3 "$WORK/$command-help.txt")" blocker
   fi
 done
+
+if printf '%s\n' '{"items":[{"id":1,"active":true}]}' |
+  "$WORK/venv/bin/datathor" infer - --path /devices --count 3 --out "$WORK/inferred.json" >"$WORK/infer.log" 2>&1 &&
+  "$WORK/venv/bin/datathor" validate "$WORK/inferred.json" --strict >>"$WORK/infer.log" 2>&1; then
+  ok "the installed CLI infers a valid spec from a piped response"
+else
+  bad "cannot infer a spec: $(tail -3 "$WORK/infer.log")" blocker
+fi
 
 # --- 2. every shipped example validates and serves -----------------------------
 step "validate and serve every shipped example"

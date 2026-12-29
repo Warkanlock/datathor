@@ -1,9 +1,64 @@
-# Import a field list from API docs
+# Infer a spec from a JSON response or import a field list
 
-Start with one endpoint your client calls. Use the documented response to describe its fields in JSON.
-`datathor import` turns that field list into a draft spec. You add the route and check the result against the docs.
+Use `datathor infer` with a sample JSON response. If the docs only describe the fields, use `datathor import` with a field list.
 
-## Read the endpoint description
+## Start with a sample response
+
+[Install the CLI](Install-and-Run.md) and open a new directory. Save this example as `response.json`.
+
+```json
+{
+  "data": {
+    "items": [
+      { "id": 7, "title": "Review draft", "done": false }
+    ]
+  }
+}
+```
+
+```bash
+datathor infer response.json --path /tasks --out spec.json
+datathor validate spec.json --strict
+datathor serve spec.json
+```
+
+In a second terminal, read the first task with curl and jq.
+
+```bash
+curl -fsS localhost:9999/tasks | jq '.data.items[0]'
+```
+
+The mock returns ten generated tasks under `data.items`. It uses the sample to choose field types and generates new values.
+Check the route and ID field in the spec. Add [authentication](Authenticate-a-Client.md) or [pagination](Pagination.md) if your client needs them.
+
+## Choose the records
+
+Pass a JSON object or an array of objects. Use at most 100,000 characters.
+
+| Option | Effect |
+|---|---|
+| `--path /tasks` | Set the collection route. The default is `/records`. |
+| `--count 25` | Set the number of records from 1 to 1,000. The default is 10. |
+| `--collection data.items` | Select a list by its path when the response contains multiple lists. |
+| `--whole` | Treat the entire object as one record and keep its lists inside it. |
+| `--out spec.json` | Write the spec to a file. Omit this option to print JSON to standard output. |
+
+Choose either `--collection` or `--whole` to override automatic selection.
+For a single object, the spec includes both the collection route and a lookup route by ID.
+If datathor finds no ID field, it adds one. Review warnings on standard error.
+
+To pipe JSON into the command, use `-` or omit the file argument.
+
+```bash
+printf '%s\n' '{"id":7,"title":"Review draft"}' | datathor infer - --path /tasks
+```
+
+In the [dashboard](Control-the-Mock.md), choose **Spec** then **From JSON** to preview and download the spec.
+Stop the task server with `Ctrl+C` before you reuse port 9999.
+
+## Start with a field list
+
+`datathor import` turns a JSON field list into a draft spec. Add the route and check the result against the docs.
 
 Suppose the docs for `GET /datasets` say the response contains an `items` array. Each item describes a dataset.
 

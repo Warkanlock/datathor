@@ -1,4 +1,5 @@
 import { control } from "./api.js";
+import { specEditor } from "./spec-editor.js";
 import { explorer } from "./explorer.js";
 import { $, copy, dashboardViews, problem } from "./views.js";
 
@@ -13,6 +14,7 @@ async function start() {
 
   const tabs = [...document.querySelectorAll("[data-tab]")];
   const views = dashboardViews(summary);
+  specEditor();
   explorer(summary, () => views.faults());
   function navigate() {
     const name = location.hash.slice(1);
