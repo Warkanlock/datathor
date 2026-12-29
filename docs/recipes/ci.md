@@ -9,9 +9,9 @@ Install datathor in the environment that runs your tests. The example assumes Ba
 curl, pytest, and a client that reads `API_BASE_URL` when it starts.
 Change the variable name to match your client.
 
-If you need a first spec, run `datathor init --name billing --out spec.json` once.
+If you need a first spec, run `datathor init --name demo --out spec.json` once.
 Save the spec with the tests. Configure the client to request a token at `/oauth/token`
-and read invoices at `/api/v1/invoices` for this spec.
+and read tasks at `/api/v1/tasks` for this spec.
 
 ## Start and stop the server in one script
 

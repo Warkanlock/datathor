@@ -11,18 +11,18 @@ from datathor.importers import import_entities
 from datathor.spec import FieldType, load
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "connectors"
-ARTIFACT = EXAMPLE / "ledger-entities.json"
-FINISHED = EXAMPLE / "ledger.json"
-SKELETON = Path(__file__).resolve().parent / "importers" / "fixtures" / "ledger_skeleton.json"
+ARTIFACT = EXAMPLE / "tracker-entities.json"
+FINISHED = EXAMPLE / "tracker.json"
+SKELETON = Path(__file__).resolve().parent / "importers" / "fixtures" / "tracker_skeleton.json"
 
 runner = CliRunner()
 
 
 def test_the_golden_skeleton_is_what_the_command_writes() -> None:
-    result = runner.invoke(app, ["import", str(ARTIFACT), "--name", "ledger"])
+    result = runner.invoke(app, ["import", str(ARTIFACT), "--name", "tracker"])
     assert result.exit_code == 0
     assert json.loads(result.stdout) == json.loads(SKELETON.read_text(encoding="utf-8"))
-    assert "gap entities.invoice" in result.stderr
+    assert "gap entities.task" in result.stderr
     assert "suggested endpoints" in result.stderr
 
 
@@ -38,15 +38,15 @@ def test_the_finished_spec_expands_the_imported_entities() -> None:
     assert finished.warnings == ()
     assert {entity.name for entity in skeleton.entities} < {entity.name for entity in finished.entities}
 
-    invoice = skeleton.entity("invoice")
-    assert invoice.fields["payerEntityId"].type is FieldType.STRING
-    assert invoice.fields["updatedDate"].type is FieldType.ISO_DATE
+    task = skeleton.entity("task")
+    assert task.fields["projectId"].type is FieldType.STRING
+    assert task.fields["updatedDate"].type is FieldType.ISO_DATE
 
-    fields = finished.entity("invoice").fields
+    fields = finished.entity("task").fields
     assert fields["updatedDate"].type is FieldType.ISO_DATETIME
-    assert fields["payerEntityId"].ref == "payer_entity.id"
-    assert fields["lines"].embed == "invoice_line"
-    assert fields["totalAmount"].kind == "object"
+    assert fields["projectId"].ref == "project.id"
+    assert fields["comments"].embed == "comment"
+    assert fields["metrics"].kind == "object"
     assert fields["status"].kind == "enum"
 
 
@@ -85,4 +85,4 @@ def test_the_import_command_writes_a_file_and_keeps_the_gaps_off_it(tmp_path: Pa
 
     assert result.exit_code == 0
     assert load(target).name == "custom"
-    assert "gap entities.invoice" in result.stderr
+    assert "gap entities.task" in result.stderr

@@ -1,9 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- Start a mock for any collection with `datathor init --collection devices`. Set the fields and routes in the JSON file.
+- Use projects and tasks in the default starter. Switch between both collections in the seed preview.
+- Replace the bundled connectors with tracker, directory, monitoring and library examples.
+- Update scripts that read example paths or expect the old starter routes. Existing JSON specs still work.
+
 ## 0.2.1
 
-- Use HTTPX2 and the current AnyIO portal API in the test client. The invoice replay now runs without deprecation warnings.
-- Fail the test suite and the installed invoice replay on warnings.
+- Use HTTPX2 and the current AnyIO portal API in the test client. The replay now runs without deprecation warnings.
+- Fail the test suite and the installed replay on warnings.
 - Show how to start a mock from JSON, inspect seeded records and schedule failures in the web UI.
 
 ## 0.2.0
@@ -23,4 +30,4 @@ First public release.
 - Use the control panel to inspect rows, export specs, and inject failures.
 - Validate specs with `--strict` to reject warnings in CI.
 - Import a JSON entity list and review gaps before adding routes.
-- Replay a rate limit in memory and compare the full invoice sync.
+- Replay a rate limit in memory and compare the full sync.

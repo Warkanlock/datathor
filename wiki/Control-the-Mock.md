@@ -21,14 +21,14 @@ Compare it with the process ID of the server you started.
 [The continuous integration recipe](https://github.com/Warkanlock/datathor/blob/main/docs/recipes/ci.md)
 shows how to poll this route with a timeout.
 
-Read the first two generated invoices. This endpoint uses the entity name, `invoice`.
+Read the first two generated tasks. This endpoint uses the entity name, `task`.
 
 ```bash
-curl -fsS "$BASE/records/invoice?offset=0&limit=2" | jq '{total, rows}'
+curl -fsS "$BASE/records/task?offset=0&limit=2" | jq '{total, rows}'
 ```
 
 The control API reads the dataset directly. To test authentication, filters, and pagination,
-send requests to the data route, `/api/v1/invoices`.
+send requests to the data route, `/api/v1/tasks`.
 
 ## Save and check a spec
 

@@ -5,23 +5,23 @@ import json
 from datathor.generate import generate
 from datathor.spec import loads
 
-CHILD = {"name": "line", "id_field": "id", "embedded_only": True, "count": 0, "fields": {"id": "string", "d": "sentence"}}
+CHILD = {"name": "comment", "id_field": "id", "embedded_only": True, "count": 0, "fields": {"id": "string", "d": "sentence"}}
 
 
 def _two_parents(*, first_embeds: bool) -> str:
     parent = {"name": "a", "id_field": "id", "count": 3, "fields": {"id": "string"}}
     if first_embeds:
-        parent["fields"]["lines"] = {"embed": "line", "count": [2, 2]}
-    other = {"name": "c", "id_field": "id", "count": 3, "fields": {"id": "string", "lines": {"embed": "line", "count": [2, 2]}}}
+        parent["fields"]["comments"] = {"embed": "comment", "count": [2, 2]}
+    other = {"name": "c", "id_field": "id", "count": 3, "fields": {"id": "string", "comments": {"embed": "comment", "count": [2, 2]}}}
     return json.dumps({"datathor": "1", "name": "t", "entities": [CHILD, parent, other], "endpoints": []})
 
 
 def _child_values(rows: list) -> list:
-    return [[child["d"] for child in row["lines"]] for row in rows]
+    return [[child["d"] for child in row["comments"]] for row in rows]
 
 
 def _child_ids(rows: list) -> list:
-    return [child["id"] for row in rows for child in row["lines"]]
+    return [child["id"] for row in rows for child in row["comments"]]
 
 
 def test_a_second_parent_embed_does_not_move_child_values():

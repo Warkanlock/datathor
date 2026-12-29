@@ -59,8 +59,6 @@ def test_a_lowercase_method_is_accepted_and_upper_cased():
 
 
 def test_a_datetime_renders_one_documented_shape():
-    # "real vendor response shapes" is the pitch, so the rendering is pinned rather than
-    # left to whatever the formatter does today.
     spec = loads(_spec({"at": "iso_datetime", "on": "iso_date"}))
     for row in generate(spec, 1).of("a"):
         assert RFC3339_PATTERN.match(row["at"]), row["at"]
@@ -74,13 +72,7 @@ def test_a_datetime_does_not_move_with_the_clock():
 
 
 class TestEnumProvenance:
-    """
-    A hand-written closed set is a guess until somebody names where it came from.
-
-    A guess a test asserts on is the worst kind of wrong: the mock answers 200, the test
-    passes, and nothing tells the reader the values never came from the vendor. So every enum
-    states a source, or admits it cannot.
-    """
+    """The spec must identify the source of each enum or mark its values unconfirmed."""
 
     def _spec(self, status_field: dict) -> str:
         return json.dumps(

@@ -22,7 +22,7 @@ TOKEN=$(curl -fsS localhost:9999/oauth/token \
   -H 'Content-Type: application/json' -d '{"grant_type":"client_credentials"}' \
   | jq -er '.access_token')
 
-curl -fsS 'localhost:9999/api/v1/invoices?page-size=2' \
+curl -fsS 'localhost:9999/api/v1/tasks?page-size=2' \
   -H "Authorization: Bearer $TOKEN" | jq '.items | length'
 ```
 
@@ -74,8 +74,8 @@ To test a client that refreshes on a `401`, add a fault after the first successf
 ```bash
 curl -fsS localhost:9999/_datathor/api/faults \
   -H 'Content-Type: application/json' \
-  -d '{"path":"/invoices","status":401,"times":1}'
+  -d '{"path":"/tasks","status":401,"times":1}'
 ```
 
-Run the client again. Check that it requests a new token before it retries the same invoice request.
+Run the client again. Check that it requests a new token before it retries the same task request.
 The fault applies only once, so a retry can succeed even if the client reuses the old token.

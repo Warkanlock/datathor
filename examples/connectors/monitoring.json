@@ -1,0 +1,162 @@
+{
+  "datathor": "1",
+  "name": "monitoring",
+  "base_path": "/api/v1",
+  "auth": {
+    "kind": "client_credentials",
+    "token_path": "/api/v1/authentication/login",
+    "expires_in": 1800,
+    "token_field": "token"
+  },
+  "entities": [
+    {
+      "name": "probe",
+      "embedded_only": true,
+      "fields": {
+        "region": "country_code",
+        "url": "url",
+        "interval_seconds": { "integer": true, "min": 5, "max": 300 }
+      }
+    },
+    {
+      "name": "check",
+      "embedded_only": true,
+      "fields": {
+        "type": { "enum": ["HTTP", "DNS", "TCP"], "unconfirmed": true },
+        "timeout_ms": { "integer": true, "min": 100, "max": 5000 },
+        "enabled": "boolean"
+      }
+    },
+    {
+      "name": "service",
+      "id_field": "id",
+      "id_format": "uuid",
+      "count": 12,
+      "fields": {
+        "id": "string",
+        "name": "slug",
+        "environment": { "enum": ["PRODUCTION", "STAGING"], "unconfirmed": true },
+        "probes": { "embed": "probe", "count": [1, 4] },
+        "checks": { "embed": "check", "count": [1, 3] }
+      }
+    },
+    {
+      "name": "metric",
+      "id_field": "name",
+      "id_format": "slug:metric",
+      "count": 6,
+      "fields": {
+        "name": "string",
+        "service_id": { "ref": "service.id" },
+        "latency_ms": { "decimal": 2, "min": 1, "max": 5000, "as_string": false },
+        "error_rate": { "decimal": 4, "min": 0, "max": 1, "as_string": false },
+        "sampled_at": "iso_datetime"
+      }
+    },
+    {
+      "name": "event",
+      "id_field": "id",
+      "id_format": "uuid",
+      "count": 240,
+      "fields": {
+        "id": "string",
+        "service_id": { "ref": "service.id" },
+        "created_at": "iso_datetime",
+        "status": { "enum": ["OPEN", "ACKNOWLEDGED", "RESOLVED"], "unconfirmed": true },
+        "severity": { "enum": ["INFO", "WARNING", "CRITICAL"], "unconfirmed": true },
+        "description": "sentence",
+        "tags": { "list": "word", "count": [0, 4] }
+      }
+    },
+    {
+      "name": "agent",
+      "id_field": "id",
+      "id_format": "uuid",
+      "count": 30,
+      "fields": {
+        "id": "string",
+        "name": "slug",
+        "last_seen_at": { "type": "iso_datetime", "nullable": true },
+        "host": {
+          "fields": {
+            "name": "slug",
+            "platform": { "enum": ["LINUX", "WINDOWS", "MACOS"], "unconfirmed": true },
+            "location": { "fields": { "country": "country_code", "city": "city" } }
+          }
+        }
+      }
+    },
+    {
+      "name": "job",
+      "id_field": "id",
+      "id_format": "uuid",
+      "count": 90,
+      "fields": {
+        "id": "string",
+        "service_id": { "ref": "service.id" },
+        "agent_id": { "ref": "agent.id", "nullable": true, "null_rate": 0.2 },
+        "status": { "enum": ["QUEUED", "RUNNING", "SUCCEEDED", "FAILED"], "unconfirmed": true },
+        "attempt": { "integer": true, "min": 1, "max": 5 },
+        "created_at": "iso_datetime"
+      }
+    },
+    {
+      "name": "rule",
+      "id_field": "rule_id",
+      "id_format": "uuid",
+      "count": 60,
+      "fields": {
+        "rule_id": "string",
+        "service_id": { "ref": "service.id" },
+        "name": "slug",
+        "status": { "enum": ["ACTIVE", "PAUSED"], "unconfirmed": true },
+        "created_at": "iso_datetime",
+        "latency_threshold_ms": { "integer": true, "min": 50, "max": 5000 }
+      }
+    }
+  ],
+  "endpoints": [
+    {
+      "path": "/services",
+      "entity": "service",
+      "envelope": { "items": "items", "cursor": "page_after" },
+      "pagination": { "style": "cursor", "param": "page", "size_param": "page_size", "default_size": 100, "max_size": 100 }
+    },
+    { "path": "/services/{id}", "entity": "service", "single": true },
+    {
+      "path": "/metrics/current",
+      "entity": "metric",
+      "envelope": { "items": "" },
+      "pagination": { "style": "none" }
+    },
+    {
+      "path": "/events",
+      "entity": "event",
+      "envelope": { "items": "items" },
+      "pagination": { "style": "page", "param": "page_num", "size_param": "page_size", "default_size": 1000, "max_size": 1000, "page_base": 0 },
+      "filters": { "from_created_at": "created_at:gte", "to_created_at": "created_at:lte", "status": "status", "severity": "severity" }
+    },
+    {
+      "path": "/agents",
+      "entity": "agent",
+      "envelope": { "items": "items" },
+      "pagination": { "style": "page", "param": "page_num", "size_param": "page_size", "default_size": 100, "max_size": 100, "page_base": 0 }
+    },
+    {
+      "path": "/jobs",
+      "entity": "job",
+      "envelope": { "items": "items", "cursor": "page_after" },
+      "pagination": { "style": "cursor", "param": "page", "size_param": "page_size", "default_size": 100, "max_size": 100 },
+      "filters": { "status": "status", "from_created_at": "created_at:gte", "to_created_at": "created_at:lte" }
+    },
+    { "path": "/jobs/{id}", "entity": "job", "single": true },
+    {
+      "path": "/rules",
+      "entity": "rule",
+      "envelope": { "items": "items" },
+      "pagination": { "style": "page", "param": "page_num", "size_param": "page_size", "default_size": 100, "max_size": 100, "page_base": 0 },
+      "filters": { "status": "status", "from_created_at": "created_at:gte", "to_created_at": "created_at:lte" }
+    },
+    { "path": "/rules/{rule_id}", "entity": "rule", "single": true }
+  ]
+}

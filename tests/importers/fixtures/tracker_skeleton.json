@@ -1,36 +1,36 @@
 {
   "datathor": "1",
-  "name": "ledger",
+  "name": "tracker",
   "entities": [
     {
-      "name": "payer_entity",
+      "name": "project",
       "id_field": "id",
       "count": 10,
       "fields": {
         "id": "string",
-        "entityName": "string"
+        "name": "string"
       }
     },
     {
-      "name": "invoice",
+      "name": "task",
       "id_field": "id",
       "count": 10,
       "fields": {
         "id": "string",
-        "invoiceNumber": "string",
-        "payerEntityId": "string",
+        "taskNumber": "string",
+        "projectId": "string",
         "status": "string",
         "updatedDate": "iso_date"
       }
     },
     {
-      "name": "invoice_line",
+      "name": "comment",
       "id_field": "id",
       "count": 10,
       "fields": {
         "id": "string",
-        "quantity": "number",
-        "unitPrice": "number"
+        "body": "string",
+        "createdAt": "string"
       }
     }
   ],

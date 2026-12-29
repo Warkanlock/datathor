@@ -9,50 +9,51 @@
   },
   "entities": [
     {
-      "name": "vendor",
+      "name": "project",
       "id_field": "id",
-      "id_format": "slug:vendor",
+      "id_format": "slug:project",
       "count": 25,
       "fields": {
         "id": "string",
-        "name": "company_name",
-        "email": "email",
-        "country": "country_code",
-        "status": { "enum": ["ACTIVE", "INACTIVE"], "unconfirmed": true }
+        "area": {"enum": ["Search", "Mobile", "Docs", "Storage", "Networking", "Design", "Accessibility"], "unconfirmed": true},
+        "ownerEmail": "email",
+        "region": "country_code",
+        "status": { "enum": ["ACTIVE", "ARCHIVED"], "unconfirmed": true }
       }
     },
     {
-      "name": "invoice_line",
-      "id_field": "lineId",
-      "id_format": "slug:line",
+      "name": "comment",
+      "id_field": "commentId",
+      "id_format": "slug:comment",
       "embedded_only": true,
       "count": 0,
       "fields": {
-        "lineId": "string",
-        "description": "sentence",
-        "quantity": { "integer": true, "min": 1, "max": 40 },
-        "unitPrice": { "decimal": 2, "min": 1, "max": 500 }
+        "commentId": "string",
+        "body": { "enum": ["Ready for review.", "I added a test.", "I can reproduce this.", "Please check the latest build."], "unconfirmed": true },
+        "author": "person_name",
+        "createdAt": "iso_datetime"
       }
     },
     {
-      "name": "invoice",
-      "id_field": "invoiceId",
-      "id_format": "slug:inv",
+      "name": "task",
+      "id_field": "taskId",
+      "id_format": "slug:task",
       "count": 200,
       "fields": {
-        "invoiceId": "string",
-        "vendorId": { "ref": "vendor.id" },
-        "amount": { "decimal": 2, "min": 10, "max": 5000 },
-        "currency": "currency_code",
-        "issuedAt": "iso_datetime",
-        "lines": { "embed": "invoice_line", "count": [1, 5], "cap": 400 }
+        "taskId": "string",
+        "projectId": { "ref": "project.id" },
+        "title": { "enum": ["Update the setup guide", "Fix the search filter", "Review test results", "Add keyboard shortcuts", "Check the mobile layout", "Archive old logs"], "unconfirmed": true },
+        "priority": { "integer": true, "min": 1, "max": 5 },
+        "status": { "enum": ["OPEN", "IN_PROGRESS", "DONE"], "unconfirmed": true },
+        "createdAt": "iso_datetime",
+        "comments": { "embed": "comment", "count": [1, 5], "cap": 400 }
       }
     }
   ],
   "endpoints": [
     {
-      "path": "/vendors",
-      "entity": "vendor",
+      "path": "/projects",
+      "entity": "project",
       "envelope": {
         "items": "items",
         "cursor": "pageInfo.nextPageCursor",
@@ -66,8 +67,8 @@
       }
     },
     {
-      "path": "/invoices",
-      "entity": "invoice",
+      "path": "/tasks",
+      "entity": "task",
       "envelope": {
         "items": "items",
         "cursor": "pageInfo.nextPageCursor"
@@ -79,14 +80,14 @@
       }
     },
     {
-      "path": "/invoices/{invoiceId}",
-      "entity": "invoice",
+      "path": "/tasks/{taskId}",
+      "entity": "task",
       "single": true
     },
     {
-      "path": "/invoices/{invoiceId}/lines",
-      "entity": "invoice_line",
-      "from_embed": "invoice.lines",
+      "path": "/tasks/{taskId}/comments",
+      "entity": "comment",
+      "from_embed": "task.comments",
       "envelope": {
         "items": "items",
         "cursor": "pageInfo.nextPageCursor",

@@ -20,7 +20,7 @@ def bad_spec(tmp_path: Path) -> Path:
     body = {
         "datathor": "1",
         "name": "demo",
-        "entities": [{"name": "vendor", "id_field": "id", "count": 1, "fields": {"id": "string", "name": "not_a_type"}}],
+        "entities": [{"name": "project", "id_field": "id", "count": 1, "fields": {"id": "string", "name": "not_a_type"}}],
     }
     target.write_text(json.dumps(body), encoding="utf-8")
     return target
@@ -44,7 +44,7 @@ def test_validate_reports_a_warning_without_failing(tmp_path: Path):
         "datathor": "1",
         "name": "demo",
         "auth": {"kind": "client_credentials", "token_path": "/oauth/token", "expires_in": 30},
-        "entities": [{"name": "vendor", "id_field": "id", "count": 1, "fields": {"id": "string"}}],
+        "entities": [{"name": "project", "id_field": "id", "count": 1, "fields": {"id": "string"}}],
     }
     target.write_text(json.dumps(body), encoding="utf-8")
     result = runner.invoke(app, ["validate", str(target)])
@@ -95,17 +95,17 @@ def test_fixture_export_refuses_symbolic_links_before_writing(tmp_path: Path) ->
     fixtures.mkdir()
     protected = tmp_path / "other.json"
     protected.write_text("untouched", encoding="utf-8")
-    (fixtures / "invoice.json").symlink_to(protected)
+    (fixtures / "task.json").symlink_to(protected)
     result = runner.invoke(app, ["generate", str(EXAMPLES / "minimal.json"), "--out", str(fixtures)])
     assert result.exit_code == 1
-    assert "invoice.json" in result.output
+    assert "task.json" in result.output
     assert protected.read_text(encoding="utf-8") == "untouched"
-    assert not (fixtures / "vendor.json").exists()
+    assert not (fixtures / "project.json").exists()
 
 
 @pytest.mark.parametrize("alias", ["same", "hardlink", "input_symlink"])
 def test_import_keeps_the_source_when_the_output_names_the_same_file(tmp_path: Path, alias: str) -> None:
-    original = (EXAMPLES / "connectors/ledger-entities.json").read_bytes()
+    original = (EXAMPLES / "connectors/tracker-entities.json").read_bytes()
     source = tmp_path / "entities.json"
     source.write_bytes(original)
     target = tmp_path / "draft.json"
@@ -128,9 +128,9 @@ def test_import_keeps_the_source_when_the_output_names_the_same_file(tmp_path: P
 @pytest.mark.parametrize("conflict", ["spec", "directory"])
 def test_fixture_export_checks_every_target_before_replacing_a_sibling(tmp_path: Path, conflict: str) -> None:
     original = (EXAMPLES / "minimal.json").read_bytes()
-    sibling = tmp_path / "vendor.json"
+    sibling = tmp_path / "project.json"
     sibling.write_bytes(b"existing fixture")
-    spec = tmp_path / "invoice.json"
+    spec = tmp_path / "task.json"
     if conflict == "directory":
         spec.mkdir()
         spec = tmp_path / "spec.json"
@@ -141,7 +141,7 @@ def test_fixture_export_checks_every_target_before_replacing_a_sibling(tmp_path:
     assert spec.read_bytes() == original
     assert sibling.read_bytes() == b"existing fixture"
     assert result.exit_code == 1
-    assert "invoice.json" in result.stderr
+    assert "task.json" in result.stderr
 
 
 @pytest.mark.parametrize("link", ["symlink", "hardlink"])

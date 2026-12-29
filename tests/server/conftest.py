@@ -15,9 +15,9 @@ from datathor.server.paths import get_path
 from datathor.spec.loader import load, loads
 from datathor.spec.models import Endpoint, Spec  # noqa: TC001  # pytest resolves fixture annotations at runtime.
 
-PAYMENT_COUNT = 47
+EVENT_COUNT = 47
 PAGE_SIZE = 10
-STATES = ("PENDING", "SETTLED", "FAILED")
+STATES = ("PENDING", "PROCESSED", "FAILED")
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 
 # The walk must stop because the body says so. This ceiling only proves it does: a walk
@@ -25,21 +25,21 @@ EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 PAGE_CEILING = 40
 
 
-def payment_rows(count: int = PAYMENT_COUNT) -> list[Row]:
-    """Rows shaped like the `payment` entity in `examples/pagination-styles.json`."""
+def event_rows(count: int = EVENT_COUNT) -> list[Row]:
+    """Rows shaped like the `event` entity in `examples/pagination-styles.json`."""
     return [
         {
-            "id": f"pay-{index:04d}",
-            "amount": f"{10 + index}.50",
-            "currency": "EUR",
-            "paidAt": f"2026-01-{(index % 28) + 1:02d}T00:00:00Z",
+            "id": f"evt-{index:04d}",
+            "durationMs": 10 + index,
+            "source": "web",
+            "occurredAt": f"2026-01-{(index % 28) + 1:02d}T00:00:00Z",
             "state": STATES[index % len(STATES)],
         }
         for index in range(count)
     ]
 
 
-def dataset_of(rows: list[Row], entity: str = "payment", seed: int = 1) -> Dataset:
+def dataset_of(rows: list[Row], entity: str = "event", seed: int = 1) -> Dataset:
     return Dataset(seed=seed, rows={entity: rows})
 
 
@@ -48,22 +48,22 @@ def spec_of(body: dict[str, Any]) -> Spec:
     return loads(json.dumps(body))
 
 
-def client_for(spec: Spec, rows: list[Row] | None = None, faults: FaultStore | None = None, entity: str = "payment") -> TestClient:
-    dataset = dataset_of(payment_rows() if rows is None else rows, entity=entity)
+def client_for(spec: Spec, rows: list[Row] | None = None, faults: FaultStore | None = None, entity: str = "event") -> TestClient:
+    dataset = dataset_of(event_rows() if rows is None else rows, entity=entity)
     return TestClient(build_app(spec, dataset, faults))
 
 
-def payment_spec(endpoint: dict[str, Any], count: int = PAYMENT_COUNT, **extra: Any) -> Spec:
-    """A one-endpoint spec over the `payment` entity, with no auth in the way."""
+def event_spec(endpoint: dict[str, Any], count: int = EVENT_COUNT, **extra: Any) -> Spec:
+    """A one-endpoint spec over the `event` entity, with no auth in the way."""
     body: dict[str, Any] = {
         "datathor": "1",
         "name": "single",
         "entities": [
             {
-                "name": "payment",
+                "name": "event",
                 "id_field": "id",
                 "count": count,
-                "fields": {"id": "string", "state": {"enum": list(STATES), "unconfirmed": True}, "currency": "currency_code"},
+                "fields": {"id": "string", "state": {"enum": list(STATES), "unconfirmed": True}, "source": "word"},
             }
         ],
         "endpoints": [endpoint],
@@ -113,7 +113,7 @@ def styles_spec() -> Spec:
 
 @pytest.fixture
 def rows() -> list[Row]:
-    return payment_rows()
+    return event_rows()
 
 
 @pytest.fixture

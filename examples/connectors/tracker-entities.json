@@ -1,0 +1,31 @@
+{
+  "entities": [
+    {
+      "name": "project",
+      "fields": [
+        { "name": "id", "type": "string" },
+        { "name": "name", "type": "string" }
+      ]
+    },
+    {
+      "name": "task",
+      "fields": [
+        { "name": "id", "type": "string" },
+        { "name": "taskNumber", "type": "string" },
+        { "name": "projectId", "type": "string" },
+        { "name": "status", "type": "string" },
+        { "name": "updatedDate", "type": "string" },
+        { "name": "metrics", "type": "object" },
+        { "name": "comments", "type": "array" }
+      ]
+    },
+    {
+      "name": "comment",
+      "fields": [
+        { "name": "id", "type": "string" },
+        { "name": "body", "type": "string" },
+        { "name": "createdAt", "type": "string" }
+      ]
+    }
+  ]
+}

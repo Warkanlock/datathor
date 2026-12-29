@@ -50,7 +50,7 @@ elif auth.get("kind") not in (None, "none"):
 # an invented one. An invented id is a legitimate 404 and would prove nothing.
 #
 # Ids are held per entity, not in one flat map: every entity here names its key `id`, so a
-# flat map hands /bills/{id} whichever entity answered last. That produced a 404 that read
+# flat map hands /documents/{id} whichever entity answered last. That produced a 404 that read
 # like a broken route.
 ids: dict[str, dict[str, str]] = {}
 failures: list[str] = []

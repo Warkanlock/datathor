@@ -3,7 +3,7 @@
 ## Compare full records after a retry
 
 A row count can stay correct when a client repeats one row and skips another.
-The [invoice replay](../examples/retry.py) selects expected rows independently from the seeded dataset.
+The [task replay](../examples/retry.py) selects expected rows independently from the seeded dataset.
 After the retry, it compares every field in order.
 
 ## Preserve the caller's envelope

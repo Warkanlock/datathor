@@ -13,11 +13,11 @@ from tests.server.conftest import EXAMPLES, endpoint_named
 CUTOFF = "2024-01-01T00:00:00Z"
 
 
-def test_retry_page_two_without_losing_the_invoice_filter() -> None:
-    spec = load(EXAMPLES / "connectors" / "ledger.json")
+def test_retry_page_two_without_losing_the_task_filter() -> None:
+    spec = load(EXAMPLES / "connectors" / "tracker.json")
     dataset = generate(spec, seed=42)
-    endpoint = endpoint_named(spec, "/invoices")
-    expected = [row for row in dataset.of("invoice") if row["updatedDate"] >= CUTOFF]
+    endpoint = endpoint_named(spec, "/tasks")
+    expected = [row for row in dataset.of("task") if row["updatedDate"] >= CUTOFF]
     statuses: list[int] = []
 
     with TestClient(build_app(spec, dataset)) as client:
@@ -42,5 +42,5 @@ def test_retry_page_two_without_losing_the_invoice_filter() -> None:
         actual = walk_rows(spec, endpoint, get, size=10)
 
     assert statuses == [200, 429, 200, 200]
-    assert len(expected) == 24
+    assert len(expected) == 28
     assert actual == expected

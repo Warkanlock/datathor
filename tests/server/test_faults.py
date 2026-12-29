@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from datathor.server.app import build_app
 from datathor.server.faults import ANY_PATH, ConnectionDroppedError, Fault, FaultMode, FaultStore
 from datathor.spec.models import Endpoint
-from tests.server.conftest import PAGE_SIZE, dataset_of, payment_rows, payment_spec
+from tests.server.conftest import PAGE_SIZE, dataset_of, event_rows, event_spec
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -23,12 +23,12 @@ if TYPE_CHECKING:
     from fastapi import FastAPI
 
 LIST_ENDPOINT = {
-    "path": "/payments",
-    "entity": "payment",
+    "path": "/events",
+    "entity": "event",
     "envelope": {"items": "items", "cursor": "cursor", "total": "total"},
     "pagination": {"style": "cursor", "param": "cursor", "size_param": "limit", "default_size": 10},
 }
-SECOND_ENDPOINT = {"path": "/refunds", "entity": "payment", "envelope": {"items": "items"}, "pagination": {"style": "none"}}
+SECOND_ENDPOINT = {"path": "/alerts", "entity": "event", "envelope": {"items": "items"}, "pagination": {"style": "none"}}
 
 
 @contextmanager
@@ -60,47 +60,47 @@ def store() -> FaultStore:
 
 @pytest.fixture
 def client(store: FaultStore) -> TestClient:
-    spec = payment_spec(LIST_ENDPOINT)
-    return TestClient(build_app(spec, dataset_of(payment_rows()), store))
+    spec = event_spec(LIST_ENDPOINT)
+    return TestClient(build_app(spec, dataset_of(event_rows()), store))
 
 
 class TestStore:
     def test_take_gives_nothing_for_an_unknown_path(self, store: FaultStore):
-        store.add(Fault(path="/payments"))
-        assert store.take("/refunds") is None
+        store.add(Fault(path="/events"))
+        assert store.take("/alerts") is None
 
     def test_take_counts_the_uses_down_and_removes_at_zero(self, store: FaultStore):
-        store.add(Fault(path="/payments", times=2))
-        assert store.take("/payments") is not None
+        store.add(Fault(path="/events", times=2))
+        assert store.take("/events") is not None
         assert len(store) == 1
-        assert store.take("/payments") is not None
+        assert store.take("/events") is not None
         assert len(store) == 0
-        assert store.take("/payments") is None
+        assert store.take("/events") is None
 
     def test_an_exact_path_wins_over_a_wildcard(self, store: FaultStore):
         store.add(Fault(path=ANY_PATH, status=500))
-        store.add(Fault(path="/payments", status=429))
-        assert store.take("/payments").status == 429
+        store.add(Fault(path="/events", status=429))
+        assert store.take("/events").status == 429
 
     def test_list_gives_a_copy(self, store: FaultStore):
-        store.add(Fault(path="/payments"))
+        store.add(Fault(path="/events"))
         store.list().clear()
         assert len(store) == 1
 
     def test_clear_removes_everything(self, store: FaultStore):
-        store.add(Fault(path="/payments"))
+        store.add(Fault(path="/events"))
         store.clear()
         assert store.list() == []
 
     def test_concurrent_takes_never_hand_out_more_than_declared(self):
         store = FaultStore()
-        store.add(Fault(path="/payments", times=20))
+        store.add(Fault(path="/events", times=20))
         taken: list[object] = []
         lock = threading.Lock()
 
         def drain() -> None:
             for _ in range(20):
-                claimed = store.take("/payments")
+                claimed = store.take("/events")
                 if claimed is not None:
                     with lock:
                         taken.append(claimed)
@@ -115,100 +115,100 @@ class TestStore:
 
 class TestStatusMode:
     def test_a_fault_fires_once_and_then_clears(self, client: TestClient, store: FaultStore):
-        store.add(Fault(path="/payments", status=500))
-        assert client.get("/payments").status_code == 500
-        assert client.get("/payments").status_code == 200
+        store.add(Fault(path="/events", status=500))
+        assert client.get("/events").status_code == 500
+        assert client.get("/events").status_code == 200
 
     def test_a_fault_fires_on_the_nth_call(self, client: TestClient, store: FaultStore):
-        assert client.get("/payments").status_code == 200
-        assert client.get("/payments").status_code == 200
-        store.add(Fault(path="/payments", status=503))
-        assert client.get("/payments").status_code == 503
-        assert client.get("/payments").status_code == 200
+        assert client.get("/events").status_code == 200
+        assert client.get("/events").status_code == 200
+        store.add(Fault(path="/events", status=503))
+        assert client.get("/events").status_code == 503
+        assert client.get("/events").status_code == 200
 
     def test_times_two_fires_exactly_twice(self, client: TestClient, store: FaultStore):
-        store.add(Fault(path="/payments", status=500, times=2))
-        assert [client.get("/payments").status_code for _ in range(3)] == [500, 500, 200]
+        store.add(Fault(path="/events", status=500, times=2))
+        assert [client.get("/events").status_code for _ in range(3)] == [500, 500, 200]
 
     def test_429_carries_retry_after(self, client: TestClient, store: FaultStore):
-        store.add(Fault(path="/payments", status=429, retry_after=7))
-        response = client.get("/payments")
+        store.add(Fault(path="/events", status=429, retry_after=7))
+        response = client.get("/events")
         assert response.status_code == 429
         assert response.headers["Retry-After"] == "7"
 
     def test_no_retry_after_header_when_it_is_not_declared(self, client: TestClient, store: FaultStore):
-        store.add(Fault(path="/payments", status=500))
-        assert "Retry-After" not in client.get("/payments").headers
+        store.add(Fault(path="/events", status=500))
+        assert "Retry-After" not in client.get("/events").headers
 
     @pytest.mark.parametrize("status", [400, 401, 403, 404, 409, 422, 500, 502, 503, 504])
     def test_every_status_a_connector_reads_differently_arrives_verbatim(self, client: TestClient, store: FaultStore, status):
-        store.add(Fault(path="/payments", status=status))
-        response = client.get("/payments")
+        store.add(Fault(path="/events", status=status))
+        response = client.get("/events")
         assert response.status_code == status
         assert response.json()["error"] == "fault"
 
     def test_a_status_fault_needs_no_wrong_credentials(self):
         """The gate runs after auth, so a `429` reaches a caller that authenticated correctly."""
         store = FaultStore()
-        spec = payment_spec(LIST_ENDPOINT, auth={"kind": "bearer_static"})
-        client = TestClient(build_app(spec, dataset_of(payment_rows()), store))
-        store.add(Fault(path="/payments", status=429, retry_after=1))
-        assert client.get("/payments").status_code == 401
-        assert client.get("/payments", headers={"Authorization": "Bearer x"}).status_code == 429
+        spec = event_spec(LIST_ENDPOINT, auth={"kind": "bearer_static"})
+        client = TestClient(build_app(spec, dataset_of(event_rows()), store))
+        store.add(Fault(path="/events", status=429, retry_after=1))
+        assert client.get("/events").status_code == 401
+        assert client.get("/events", headers={"Authorization": "Bearer x"}).status_code == 429
 
     def test_a_missing_status_falls_back_to_500(self, client: TestClient, store: FaultStore):
-        store.add(Fault(path="/payments", mode=FaultMode.STATUS))
-        assert client.get("/payments").status_code == 500
+        store.add(Fault(path="/events", mode=FaultMode.STATUS))
+        assert client.get("/events").status_code == 500
 
 
 class TestWildcardPath:
     def test_a_wildcard_matches_every_endpoint(self, store: FaultStore):
-        spec = payment_spec(LIST_ENDPOINT)
+        spec = event_spec(LIST_ENDPOINT)
         spec = spec.model_copy(update={"endpoints": (*spec.endpoints, Endpoint(**SECOND_ENDPOINT))})
-        client = TestClient(build_app(spec, dataset_of(payment_rows()), store))
+        client = TestClient(build_app(spec, dataset_of(event_rows()), store))
         store.add(Fault(path=ANY_PATH, status=429, times=2))
-        assert client.get("/payments").status_code == 429
-        assert client.get("/refunds").status_code == 429
-        assert client.get("/payments").status_code == 200
+        assert client.get("/events").status_code == 429
+        assert client.get("/alerts").status_code == 429
+        assert client.get("/events").status_code == 200
 
 
 class TestTruncateMode:
     def test_returns_a_short_page_and_keeps_the_paging_keys(self, client: TestClient, store: FaultStore):
-        store.add(Fault(path="/payments", mode=FaultMode.TRUNCATE, truncate_to=3))
-        body = client.get("/payments").json()
+        store.add(Fault(path="/events", mode=FaultMode.TRUNCATE, truncate_to=3))
+        body = client.get("/events").json()
         assert len(body["items"]) == 3
         assert body["cursor"]
-        assert body["total"] == len(payment_rows())
+        assert body["total"] == len(event_rows())
 
     def test_the_status_stays_200(self, client: TestClient, store: FaultStore):
-        store.add(Fault(path="/payments", mode=FaultMode.TRUNCATE, truncate_to=2))
-        assert client.get("/payments").status_code == 200
+        store.add(Fault(path="/events", mode=FaultMode.TRUNCATE, truncate_to=2))
+        assert client.get("/events").status_code == 200
 
     def test_truncate_to_zero_gives_an_empty_page_with_paging_keys(self, client: TestClient, store: FaultStore):
-        store.add(Fault(path="/payments", mode=FaultMode.TRUNCATE, truncate_to=0))
-        body = client.get("/payments").json()
+        store.add(Fault(path="/events", mode=FaultMode.TRUNCATE, truncate_to=0))
+        body = client.get("/events").json()
         assert body["items"] == []
         assert body["cursor"]
 
     def test_the_next_page_is_whole_again(self, client: TestClient, store: FaultStore):
-        store.add(Fault(path="/payments", mode=FaultMode.TRUNCATE, truncate_to=3))
-        assert len(client.get("/payments").json()["items"]) == 3
-        assert len(client.get("/payments").json()["items"]) == PAGE_SIZE
+        store.add(Fault(path="/events", mode=FaultMode.TRUNCATE, truncate_to=3))
+        assert len(client.get("/events").json()["items"]) == 3
+        assert len(client.get("/events").json()["items"]) == PAGE_SIZE
 
 
 class TestSlowMode:
     def test_answers_normally_after_the_delay(self, client: TestClient, store: FaultStore):
-        store.add(Fault(path="/payments", mode=FaultMode.SLOW, delay_ms=120))
+        store.add(Fault(path="/events", mode=FaultMode.SLOW, delay_ms=120))
         started = time.monotonic()
-        response = client.get("/payments")
+        response = client.get("/events")
         elapsed_ms = (time.monotonic() - started) * 1000
         assert response.status_code == 200
         assert len(response.json()["items"]) == PAGE_SIZE
         assert elapsed_ms >= 100
 
     def test_a_slow_fault_without_a_delay_answers_at_once(self, client: TestClient, store: FaultStore):
-        store.add(Fault(path="/payments", mode=FaultMode.SLOW))
-        assert client.get("/payments").status_code == 200
+        store.add(Fault(path="/events", mode=FaultMode.SLOW))
+        assert client.get("/events").status_code == 200
 
 
 class TestCloseMode:
@@ -222,36 +222,36 @@ class TestCloseMode:
     """
 
     def test_the_answer_aborts_instead_of_carrying_a_status(self, client: TestClient, store: FaultStore):
-        store.add(Fault(path="/payments", mode=FaultMode.CLOSE))
+        store.add(Fault(path="/events", mode=FaultMode.CLOSE))
         with pytest.raises(ConnectionDroppedError):
-            client.get("/payments")
+            client.get("/events")
 
     def test_the_next_call_answers_normally(self, client: TestClient, store: FaultStore):
-        store.add(Fault(path="/payments", mode=FaultMode.CLOSE))
+        store.add(Fault(path="/events", mode=FaultMode.CLOSE))
         with pytest.raises(ConnectionDroppedError):
-            client.get("/payments")
-        assert client.get("/payments").status_code == 200
+            client.get("/events")
+        assert client.get("/events").status_code == 200
 
     def test_a_real_client_reads_a_transport_failure_and_no_refusal(self, store: FaultStore):
-        spec = payment_spec(LIST_ENDPOINT)
-        app = build_app(spec, dataset_of(payment_rows()), store)
+        spec = event_spec(LIST_ENDPOINT)
+        app = build_app(spec, dataset_of(event_rows()), store)
         with served(app) as base_url:
-            store.add(Fault(path="/payments", mode=FaultMode.CLOSE))
+            store.add(Fault(path="/events", mode=FaultMode.CLOSE))
             with pytest.raises(httpx2.TransportError) as caught:
-                httpx2.get(f"{base_url}/payments", timeout=5, trust_env=False)
+                httpx2.get(f"{base_url}/events", timeout=5, trust_env=False)
             # Not an HTTPStatusError: no 4xx or 5xx reaches the caller, so a client cannot
             # route this to its auth-failure branch.
             assert not isinstance(caught.value, httpx2.HTTPStatusError)
-            assert httpx2.get(f"{base_url}/payments", timeout=5, trust_env=False).status_code == 200
+            assert httpx2.get(f"{base_url}/events", timeout=5, trust_env=False).status_code == 200
 
     def test_the_aborted_body_is_unreadable_to_a_stdlib_client(self, store: FaultStore):
-        spec = payment_spec(LIST_ENDPOINT)
-        app = build_app(spec, dataset_of(payment_rows()), store)
+        spec = event_spec(LIST_ENDPOINT)
+        app = build_app(spec, dataset_of(event_rows()), store)
         with served(app) as base_url:
-            store.add(Fault(path="/payments", mode=FaultMode.CLOSE))
+            store.add(Fault(path="/events", mode=FaultMode.CLOSE))
             host = base_url.removeprefix("http://")
             connection = HTTPConnection(host, timeout=5)
-            connection.request("GET", "/payments")
+            connection.request("GET", "/events")
             response = connection.getresponse()
             assert response.status == 200
             with pytest.raises(IncompleteRead):
@@ -261,29 +261,29 @@ class TestCloseMode:
 
 class TestStoreIsolation:
     def test_two_apps_do_not_share_a_fault_store(self):
-        spec = payment_spec(LIST_ENDPOINT)
-        rows = payment_rows()
+        spec = event_spec(LIST_ENDPOINT)
+        rows = event_rows()
         first_store = FaultStore()
         first = TestClient(build_app(spec, dataset_of(rows), first_store))
         second = TestClient(build_app(spec, dataset_of(rows)))
-        first_store.add(Fault(path="/payments", status=500))
-        assert first.get("/payments").status_code == 500
-        assert second.get("/payments").status_code == 200
+        first_store.add(Fault(path="/events", status=500))
+        assert first.get("/events").status_code == 500
+        assert second.get("/events").status_code == 200
 
     def test_an_app_built_without_a_store_gets_its_own(self):
-        spec = payment_spec(LIST_ENDPOINT)
-        rows = payment_rows()
+        spec = event_spec(LIST_ENDPOINT)
+        rows = event_rows()
         first = build_app(spec, dataset_of(rows))
         second = build_app(spec, dataset_of(rows))
         assert first.state.faults is not second.state.faults
 
     def test_a_passed_store_is_the_one_on_state(self, store: FaultStore):
-        app = build_app(payment_spec(LIST_ENDPOINT), dataset_of(payment_rows()), store)
+        app = build_app(event_spec(LIST_ENDPOINT), dataset_of(event_rows()), store)
         assert app.state.faults is store
 
 
 def test_queue_order_counts_only_calls_that_reach_the_front_rule(store: FaultStore, client: TestClient) -> None:
     store.add(Fault(path=ANY_PATH, status=503))
-    store.add(Fault(path="/payments", status=429, after=1))
-    store.add(Fault(path="/payments", status=409, after=1))
-    assert [client.get("/payments").status_code for _ in range(6)] == [200, 429, 200, 409, 503, 200]
+    store.add(Fault(path="/events", status=429, after=1))
+    store.add(Fault(path="/events", status=409, after=1))
+    assert [client.get("/events").status_code for _ in range(6)] == [200, 429, 200, 409, 503, 200]

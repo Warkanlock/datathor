@@ -8,11 +8,11 @@ Run the [starter spec](Install-and-Run.md) on port 9999. Use a second terminal f
 ```bash
 curl -fsS localhost:9999/_datathor/api/faults \
   -H 'Content-Type: application/json' \
-  -d '{"path":"/invoices","status":429,"retry_after":1,"times":2}'
+  -d '{"path":"/tasks","status":429,"retry_after":1,"times":2}'
 ```
 
 The server returns `201` when it adds the fault. The next two authenticated requests to
-`/api/v1/invoices` return `429` with `Retry-After: 1`. The third request returns the usual page.
+`/api/v1/tasks` return `429` with `Retry-After: 1`. The third request returns the usual page.
 A failed authentication check leaves the fault pending.
 
 To see the remaining uses, list the faults.
@@ -29,16 +29,16 @@ curl -fsS -X DELETE localhost:9999/_datathor/api/faults
 
 ## Fail the second request
 
-In the control panel, select **Faults**, choose `/invoices` and set **Skip first** and **Apply to next** to `1`.
+In the control panel, select **Faults**, choose `/tasks` and set **Skip first** and **Apply to next** to `1`.
 Click **Add fault** before starting the client. You can also set the fault with curl.
 
 ```bash
 curl -fsS localhost:9999/_datathor/api/faults \
   -H 'Content-Type: application/json' \
-  -d '{"path":"/invoices","after":1,"status":429,"retry_after":1}'
+  -d '{"path":"/tasks","after":1,"status":429,"retry_after":1}'
 ```
 
-Only the second authenticated invoice request returns `429`. The order can vary with parallel requests.
+Only the second authenticated task request returns `429`. The order can vary with parallel requests.
 To make page two fail, send one request at a time.
 
 ## Choose a failure
@@ -47,11 +47,11 @@ Send one JSON object per `POST` to `/_datathor/api/faults`.
 
 | JSON body | What to test |
 |---|---|
-| `{"path":"/invoices","status":401}` | Check whether the client requests a new token. |
-| `{"path":"/invoices","status":400,"body":{"error_code":"INVALID_REQUEST"}}` | Check whether the client reads the error code. |
-| `{"path":"/invoices","mode":"slow","delay_ms":600}` | Set a shorter client timeout to test cancellation. |
-| `{"path":"/invoices","mode":"close"}` | Read the body over HTTP. The server sends a `200` status and then breaks the connection. |
-| `{"path":"/invoices","mode":"truncate","truncate_to":1}` | Request ten records and check that the client follows the cursor even after a short page. |
+| `{"path":"/tasks","status":401}` | Check whether the client requests a new token. |
+| `{"path":"/tasks","status":400,"body":{"error_code":"INVALID_REQUEST"}}` | Check whether the client reads the error code. |
+| `{"path":"/tasks","mode":"slow","delay_ms":600}` | Set a shorter client timeout to test cancellation. |
+| `{"path":"/tasks","mode":"close"}` | Read the body over HTTP. The server sends a `200` status and then breaks the connection. |
+| `{"path":"/tasks","mode":"truncate","truncate_to":1}` | Request ten records and check that the client follows the cursor even after a short page. |
 
 The `truncate` fault keeps the original pagination fields. If the mock returns one row from a page of ten,
 the cursor still points past all ten. Check whether your client detects the nine missing rows.
@@ -70,8 +70,8 @@ the cursor still points past all ten. Check whether your client detects the nine
 | `delay_ms` | Wait time in milliseconds before a normal response in `slow` mode. |
 | `truncate_to` | Maximum rows to return in `truncate` mode. Defaults to zero. |
 
-For a route with a path parameter, use the template, such as `/invoices/{invoiceId}`.
+For a route with a path parameter, use the template, such as `/tasks/{taskId}`.
 The server applies an exact match before a wildcard. If several faults match the same path, the oldest one runs first.
 Only that rule counts a request, even when it skips the call. The list shows remaining counts for both `after` and `times`.
 
-[Run an invoice sync](Test-an-Invoice-Sync.md) to verify a retry on page two.
+[Run a task sync](Test-a-Task-Sync.md) to verify a retry on page two.

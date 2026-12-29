@@ -9,17 +9,17 @@ uv run --locked python tools/qa/benchmark.py --repeat 9
 
 ## Reference run
 
-The [CSV](../site/measurements.csv) records one local run of datathor 0.2.0 on macOS arm64 with Python 3.13.18 and seed 42.
+The [CSV](../site/measurements.csv) records one local run of datathor 0.3.0 on macOS arm64 with Python 3.13.18 and seed 42.
 The script warms each case once, collects garbage before each timed call, and checks the complete result after it stops the timer.
 The ranges show how much the times varied on this machine.
 
 | Workload | Median, ms | Min to max, ms | Peak, KiB |
 |---|---:|---:|---:|
-| Generate the minimal dataset | 13.64 | 11.71 to 19.93 | 501.6 |
-| Generate the ledger | 96.08 | 71.28 to 115.51 | 2918.8 |
-| Generate the treasury | 76.34 | 60.27 to 94.67 | 2426.8 |
-| Sync 2,499 of 10,000 invoices | 87.95 | 73.38 to 136.49 | 922.7 |
-| Report 1,000 invalid fields | 6.30 | 4.99 to 9.80 | 2297.1 |
+| Generate the minimal dataset | 43.73 | 32.53 to 57.98 | 445.5 |
+| Generate the tracker dataset | 42.14 | 39.14 to 48.68 | 1530.8 |
+| Generate the monitoring dataset | 19.00 | 17.78 to 22.20 | 797.4 |
+| Sync 2,499 of 10,000 tasks | 72.10 | 55.81 to 94.62 | 925.4 |
+| Report 1,000 invalid fields | 3.81 | 3.08 to 4.40 | 2297.1 |
 
 Generation starts with a loaded spec. It includes provider setup and embedded records.
 The sync uses 25 in-process requests with two filters. Each request scans rows, builds a page, and decodes JSON.

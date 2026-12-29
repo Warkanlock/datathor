@@ -23,7 +23,7 @@ CONTAINER_TYPES = (FieldType.OBJECT, FieldType.ARRAY)
 
 
 def _spec_text(entities: list[dict]) -> str:
-    return json.dumps({"datathor": "1", "name": "billing", "entities": entities})
+    return json.dumps({"datathor": "1", "name": "workspace", "entities": entities})
 
 
 def _text(value: object) -> bool:
@@ -98,32 +98,32 @@ def test_two_different_seeds_give_different_rows():
 
 def test_a_new_field_on_one_entity_leaves_another_entity_unchanged():
     base = [
-        {"name": "vendor", "id_field": "id", "id_format": "slug:vendor", "count": 6, "fields": {"id": "string", "name": "company_name", "email": "email"}},
-        {"name": "invoice", "id_field": "id", "id_format": "slug:inv", "count": 6, "fields": {"id": "string", "vendorId": {"ref": "vendor.id"}}},
+        {"name": "project", "id_field": "id", "id_format": "slug:project", "count": 6, "fields": {"id": "string", "name": "word", "ownerEmail": "email"}},
+        {"name": "task", "id_field": "id", "id_format": "slug:task", "count": 6, "fields": {"id": "string", "projectId": {"ref": "project.id"}}},
     ]
     grown = json.loads(json.dumps(base))
-    grown[1]["fields"]["memo"] = "sentence"
+    grown[1]["fields"]["title"] = "sentence"
 
     before = generate(loads(_spec_text(base)), 42)
     after = generate(loads(_spec_text(grown)), 42)
 
-    assert before.of("vendor") == after.of("vendor")
-    assert after.of("invoice")[0]["memo"] != ""
+    assert before.of("project") == after.of("project")
+    assert after.of("task")[0]["title"] != ""
 
 
 def test_the_first_slug_id_is_stable():
     dataset = generate(load(EXAMPLES / "minimal.json"), 42)
-    assert dataset.of("vendor")[0]["id"] == "vendor-0001"
-    assert dataset.of("vendor")[24]["id"] == "vendor-0025"
-    assert dataset.of("invoice")[0]["invoiceId"] == "inv-0001"
+    assert dataset.of("project")[0]["id"] == "project-0001"
+    assert dataset.of("project")[24]["id"] == "project-0025"
+    assert dataset.of("task")[0]["taskId"] == "task-0001"
 
 
 def test_slug_ids_are_zero_padded_and_unique():
-    spec = loads(_spec_text([{"name": "vendor", "id_field": "id", "id_format": "slug:vendor", "count": 30, "fields": {"id": "string"}}]))
-    ids = [row["id"] for row in generate(spec, 1).of("vendor")]
-    assert ids[0] == "vendor-0001"
-    assert ids[9] == "vendor-0010"
-    assert ids[29] == "vendor-0030"
+    spec = loads(_spec_text([{"name": "project", "id_field": "id", "id_format": "slug:project", "count": 30, "fields": {"id": "string"}}]))
+    ids = [row["id"] for row in generate(spec, 1).of("project")]
+    assert ids[0] == "project-0001"
+    assert ids[9] == "project-0010"
+    assert ids[29] == "project-0030"
     assert len(set(ids)) == 30
 
 
@@ -131,27 +131,27 @@ def test_an_id_with_no_format_falls_back_to_the_declared_type():
     spec = loads(
         _spec_text(
             [
-                {"name": "vendor", "id_field": "id", "count": 4, "fields": {"id": "uuid"}},
-                {"name": "buyer", "id_field": "id", "count": 4, "fields": {"id": "string"}},
+                {"name": "project", "id_field": "id", "count": 4, "fields": {"id": "uuid"}},
+                {"name": "member", "id_field": "id", "count": 4, "fields": {"id": "string"}},
             ],
         ),
     )
     dataset = generate(spec, 5)
-    vendor_ids = [row["id"] for row in dataset.of("vendor")]
-    assert all(_parses_as_uuid(value) for value in vendor_ids)
-    assert len(set(vendor_ids)) == 4
-    assert [row["id"] for row in dataset.of("buyer")] == ["buyer-0001", "buyer-0002", "buyer-0003", "buyer-0004"]
+    project_ids = [row["id"] for row in dataset.of("project")]
+    assert all(_parses_as_uuid(value) for value in project_ids)
+    assert len(set(project_ids)) == 4
+    assert [row["id"] for row in dataset.of("member")] == ["member-0001", "member-0002", "member-0003", "member-0004"]
 
 
 def test_a_declared_id_type_other_than_uuid_is_honoured():
-    # The currency code itself identifies the balance. A generated slug would change the key.
-    spec = loads(_spec_text([{"name": "balance", "id_field": "currency", "count": 5, "fields": {"currency": "currency_code", "total": "number"}}]))
-    values = [row["currency"] for row in generate(spec, 5).of("balance")]
-    assert all(value.isalpha() and len(value) == 3 for value in values), values
-    assert not any(value.startswith("balance-") for value in values)
+    # The country code identifies the region. A generated slug would change the key.
+    spec = loads(_spec_text([{"name": "region", "id_field": "country", "count": 5, "fields": {"country": "country_code", "total": "number"}}]))
+    values = [row["country"] for row in generate(spec, 5).of("region")]
+    assert all(value.isalpha() and len(value) == 2 for value in values), values
+    assert not any(value.startswith("region-") for value in values)
 
 
-def test_a_narrow_id_type_still_pays_the_positional_fallback_for_string():
+def test_string_ids_keep_the_positional_fallback():
     # `string` keeps the positional id, because a faker word repeats inside a few rows and
     # carries no ordering a reader can assert on.
     spec = loads(_spec_text([{"name": "thing", "id_field": "id", "count": 3, "fields": {"id": "string"}}]))
@@ -160,56 +160,56 @@ def test_a_narrow_id_type_still_pays_the_positional_fallback_for_string():
 
 def test_an_unknown_id_format_is_rejected_at_load():
     # The loader refuses it, so the generator never sees one. Before the grammar existed,
-    # 'slug=vendor' loaded clean and produced an id nobody asked for.
+    # 'slug=project' loaded even though only 'slug:project' was valid.
     with pytest.raises(SpecError) as exc:
-        loads(_spec_text([{"name": "vendor", "id_field": "id", "id_format": "ulid", "count": 1, "fields": {"id": "string"}}]))
+        loads(_spec_text([{"name": "project", "id_field": "id", "id_format": "ulid", "count": 1, "fields": {"id": "string"}}]))
     assert "ulid" in exc.value.render()
 
 
 def test_the_numeric_id_format_pads_to_its_width():
-    spec = loads(_spec_text([{"name": "vendor", "id_field": "id", "id_format": "numeric:8", "count": 2, "fields": {"id": "string"}}]))
-    assert [row["id"] for row in generate(spec, 0).of("vendor")] == ["00000001", "00000002"]
+    spec = loads(_spec_text([{"name": "project", "id_field": "id", "id_format": "numeric:8", "count": 2, "fields": {"id": "string"}}]))
+    assert [row["id"] for row in generate(spec, 0).of("project")] == ["00000001", "00000002"]
 
 
 def test_the_uuid_id_format_gives_stable_unique_ids():
-    spec = loads(_spec_text([{"name": "vendor", "id_field": "id", "id_format": "uuid", "count": 5, "fields": {"id": "string"}}]))
-    first = [row["id"] for row in generate(spec, 7).of("vendor")]
-    assert first == [row["id"] for row in generate(spec, 7).of("vendor")]
+    spec = loads(_spec_text([{"name": "project", "id_field": "id", "id_format": "uuid", "count": 5, "fields": {"id": "string"}}]))
+    first = [row["id"] for row in generate(spec, 7).of("project")]
+    assert first == [row["id"] for row in generate(spec, 7).of("project")]
     assert len(set(first)) == 5
 
 
 def test_a_decimal_renders_a_fixed_scale_string():
-    dataset = generate(load(EXAMPLES / "minimal.json"), 42)
-    for row in dataset.of("invoice"):
-        amount = row["amount"]
-        assert isinstance(amount, str)
-        assert TWO_PLACES_PATTERN.match(amount), amount
-        assert Decimal(amount).as_tuple().exponent == -2
+    spec = loads(_spec_text([{"name": "sample", "id_field": "id", "count": 200, "fields": {"id": "string", "duration": {"decimal": 2, "min": 10, "max": 5000}}}]))
+    for row in generate(spec, 42).of("sample"):
+        duration = row["duration"]
+        assert isinstance(duration, str)
+        assert TWO_PLACES_PATTERN.match(duration), duration
+        assert Decimal(duration).as_tuple().exponent == -2
 
 
 def test_a_decimal_respects_its_bounds_and_scale():
-    spec = loads(_spec_text([{"name": "fee", "id_field": "id", "count": 200, "fields": {"id": "string", "amount": {"decimal": 3, "min": 5, "max": 9}}}]))
-    for row in generate(spec, 11).of("fee"):
-        amount = Decimal(row["amount"])
-        assert Decimal(5) <= amount <= Decimal(9)
-        assert amount.as_tuple().exponent == -3
+    spec = loads(_spec_text([{"name": "sample", "id_field": "id", "count": 200, "fields": {"id": "string", "duration": {"decimal": 3, "min": 5, "max": 9}}}]))
+    for row in generate(spec, 11).of("sample"):
+        duration = Decimal(row["duration"])
+        assert Decimal(5) <= duration <= Decimal(9)
+        assert duration.as_tuple().exponent == -3
 
 
 def test_a_decimal_can_render_a_float():
-    spec = loads(_spec_text([{"name": "fee", "id_field": "id", "count": 3, "fields": {"id": "string", "amount": {"decimal": 2, "as_string": False}}}]))
-    for row in generate(spec, 2).of("fee"):
-        assert isinstance(row["amount"], float)
+    spec = loads(_spec_text([{"name": "sample", "id_field": "id", "count": 3, "fields": {"id": "string", "duration": {"decimal": 2, "as_string": False}}}]))
+    for row in generate(spec, 2).of("sample"):
+        assert isinstance(row["duration"], float)
 
 
 def test_an_integer_range_stays_inside_its_bounds():
-    spec = loads(_spec_text([{"name": "line", "id_field": "id", "count": 100, "fields": {"id": "string", "quantity": {"integer": True, "min": 1, "max": 3}}}]))
-    values = {row["quantity"] for row in generate(spec, 4).of("line")}
+    spec = loads(_spec_text([{"name": "task", "id_field": "id", "count": 100, "fields": {"id": "string", "priority": {"integer": True, "min": 1, "max": 3}}}]))
+    values = {row["priority"] for row in generate(spec, 4).of("task")}
     assert values == {1, 2, 3}
 
 
 def test_an_enum_uses_every_value():
-    spec = loads(_spec_text([{"name": "vendor", "id_field": "id", "count": 60, "fields": {"id": "string", "status": {"enum": ["ACTIVE", "INACTIVE", "PENDING"]}}}]))
-    values = {row["status"] for row in generate(spec, 6).of("vendor")}
+    spec = loads(_spec_text([{"name": "project", "id_field": "id", "count": 60, "fields": {"id": "string", "status": {"enum": ["ACTIVE", "INACTIVE", "PENDING"]}}}]))
+    values = {row["status"] for row in generate(spec, 6).of("project")}
     assert values == {"ACTIVE", "INACTIVE", "PENDING"}
 
 
@@ -218,7 +218,7 @@ def test_a_full_null_rate_always_gives_none_and_a_zero_rate_never_does():
         _spec_text(
             [
                 {
-                    "name": "vendor",
+                    "name": "project",
                     "id_field": "id",
                     "count": 40,
                     "fields": {
@@ -230,64 +230,64 @@ def test_a_full_null_rate_always_gives_none_and_a_zero_rate_never_does():
             ],
         ),
     )
-    rows = generate(spec, 7).of("vendor")
+    rows = generate(spec, 7).of("project")
     assert all(row["always"] is None for row in rows)
     assert all(row["never"] is not None for row in rows)
 
 
 def test_every_reference_points_at_an_existing_value():
     dataset = generate(load(EXAMPLES / "minimal.json"), 42)
-    vendor_ids = {row["id"] for row in dataset.of("vendor")}
-    assert vendor_ids
-    for row in dataset.of("invoice"):
-        assert row["vendorId"] in vendor_ids
+    project_ids = {row["id"] for row in dataset.of("project")}
+    assert project_ids
+    for row in dataset.of("task"):
+        assert row["projectId"] in project_ids
 
 
 def test_a_reference_to_an_empty_entity_names_the_field():
     entities = [
-        {"name": "vendor", "id_field": "id", "count": 0, "fields": {"id": "string"}},
-        {"name": "invoice", "id_field": "id", "count": 3, "fields": {"id": "string", "vendorId": {"ref": "vendor.id"}}},
+        {"name": "project", "id_field": "id", "count": 0, "fields": {"id": "string"}},
+        {"name": "task", "id_field": "id", "count": 3, "fields": {"id": "string", "projectId": {"ref": "project.id"}}},
     ]
     with pytest.raises(SpecError) as exc:
         loads(_spec_text(entities))
     message = str(exc.value)
-    assert "vendorId" in message
-    assert "vendor" in message
+    assert "projectId" in message
+    assert "project" in message
 
 
 def test_a_nullable_reference_to_an_empty_entity_gives_none():
     spec = loads(
         _spec_text(
             [
-                {"name": "vendor", "id_field": "id", "count": 0, "fields": {"id": "string"}},
-                {"name": "invoice", "id_field": "id", "count": 3, "fields": {"id": "string", "vendorId": {"ref": "vendor.id", "nullable": True, "null_rate": 1.0}}},
+                {"name": "project", "id_field": "id", "count": 0, "fields": {"id": "string"}},
+                {"name": "task", "id_field": "id", "count": 3, "fields": {"id": "string", "projectId": {"ref": "project.id", "nullable": True, "null_rate": 1.0}}},
             ],
         ),
     )
-    assert all(row["vendorId"] is None for row in generate(spec, 0).of("invoice"))
+    assert all(row["projectId"] is None for row in generate(spec, 0).of("task"))
 
 
 def test_embedded_children_stay_nested_inside_the_parent():
     spec = loads(
         _spec_text(
             [
-                {"name": "line", "id_field": "lineId", "id_format": "slug:line", "count": 0, "embedded_only": True, "fields": {"lineId": "string", "description": "sentence"}},
-                {"name": "invoice", "id_field": "id", "count": 10, "fields": {"id": "string", "lines": {"embed": "line", "count": [1, 5], "cap": 400}}},
+                {"name": "comment", "id_field": "commentId", "id_format": "slug:comment", "count": 0, "embedded_only": True, "fields": {"commentId": "string", "body": "sentence"}},
+                {"name": "task", "id_field": "id", "count": 10, "fields": {"id": "string", "comments": {"embed": "comment", "count": [1, 5], "cap": 400}}},
             ],
         ),
     )
-    for row in generate(spec, 42).of("invoice"):
-        lines = row["lines"]
-        assert isinstance(lines, list)
-        assert 1 <= len(lines) <= 5
-        for line in lines:
-            assert set(line) == {"lineId", "description"}
-            assert line["lineId"].startswith("line-")
+    for row in generate(spec, 42).of("task"):
+        comments = row["comments"]
+        assert isinstance(comments, list)
+        assert 1 <= len(comments) <= 5
+        for comment in comments:
+            assert set(comment) == {"commentId", "body"}
+            assert comment["commentId"].startswith("comment-")
 
 
 def test_the_example_embed_stops_at_its_cap():
-    rows = generate(load(EXAMPLES / "minimal.json"), 42).of("invoice")
-    lengths = [len(row["lines"]) for row in rows]
+    rows = generate(load(EXAMPLES / "minimal.json"), 42).of("task")
+    lengths = [len(row["comments"]) for row in rows]
     assert sum(lengths) == 400
     assert all(length <= 5 for length in lengths)
     assert lengths[0] >= 1
@@ -298,27 +298,27 @@ def test_the_embed_cap_bounds_the_total_child_count():
     spec = loads(
         _spec_text(
             [
-                {"name": "line", "id_field": "id", "count": 0, "embedded_only": True, "fields": {"id": "string"}},
-                {"name": "invoice", "id_field": "id", "count": 20, "fields": {"id": "string", "lines": {"embed": "line", "count": [3, 5], "cap": 12}}},
+                {"name": "comment", "id_field": "id", "count": 0, "embedded_only": True, "fields": {"id": "string"}},
+                {"name": "task", "id_field": "id", "count": 20, "fields": {"id": "string", "comments": {"embed": "comment", "count": [3, 5], "cap": 12}}},
             ],
         ),
     )
-    rows = generate(spec, 8).of("invoice")
-    total = sum(len(row["lines"]) for row in rows)
+    rows = generate(spec, 8).of("task")
+    total = sum(len(row["comments"]) for row in rows)
     assert total == 12
-    assert rows[-1]["lines"] == []
+    assert rows[-1]["comments"] == []
 
 
 def test_an_embedded_only_entity_holds_an_empty_row_list():
     dataset = generate(load(EXAMPLES / "minimal.json"), 42)
-    assert "invoice_line" in dataset.rows
-    assert dataset.of("invoice_line") == []
+    assert "comment" in dataset.rows
+    assert dataset.of("comment") == []
 
 
 def test_a_zero_count_entity_holds_an_empty_row_list():
-    spec = loads(_spec_text([{"name": "vendor", "id_field": "id", "count": 0, "fields": {"id": "string"}}]))
+    spec = loads(_spec_text([{"name": "project", "id_field": "id", "count": 0, "fields": {"id": "string"}}]))
     dataset = generate(spec, 0)
-    assert dataset.rows == {"vendor": []}
+    assert dataset.rows == {"project": []}
 
 
 def test_an_object_field_nests_a_dict():
@@ -326,7 +326,7 @@ def test_an_object_field_nests_a_dict():
         _spec_text(
             [
                 {
-                    "name": "vendor",
+                    "name": "project",
                     "id_field": "id",
                     "count": 4,
                     "fields": {"id": "string", "address": {"fields": {"city": "city", "postalCode": "postal_code", "geo": {"fields": {"lat": "number"}}}}},
@@ -334,7 +334,7 @@ def test_an_object_field_nests_a_dict():
             ],
         ),
     )
-    for row in generate(spec, 9).of("vendor"):
+    for row in generate(spec, 9).of("project"):
         address = row["address"]
         assert set(address) == {"city", "postalCode", "geo"}
         assert isinstance(address["geo"]["lat"], float)
@@ -343,10 +343,10 @@ def test_an_object_field_nests_a_dict():
 def test_a_nullable_object_field_gives_none():
     spec = loads(
         _spec_text(
-            [{"name": "vendor", "id_field": "id", "count": 4, "fields": {"id": "string", "address": {"fields": {"city": "city"}, "nullable": True, "null_rate": 1.0}}}],
+            [{"name": "project", "id_field": "id", "count": 4, "fields": {"id": "string", "address": {"fields": {"city": "city"}, "nullable": True, "null_rate": 1.0}}}],
         ),
     )
-    assert all(row["address"] is None for row in generate(spec, 10).of("vendor"))
+    assert all(row["address"] is None for row in generate(spec, 10).of("project"))
 
 
 def test_the_dataset_carries_the_seed_and_every_entity_key():
@@ -354,7 +354,7 @@ def test_the_dataset_carries_the_seed_and_every_entity_key():
     dataset = generate(spec, 42)
     assert dataset.seed == 42
     assert set(dataset.rows) == {entity.name for entity in spec.entities}
-    assert dataset.count("invoice") == 200
+    assert dataset.count("task") == 200
 
 
 def test_only_streams_that_draw_fake_values_construct_faker(mocker) -> None:

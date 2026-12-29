@@ -1,6 +1,6 @@
 {
   "datathor": "1",
-  "name": "expenses",
+  "name": "directory",
   "base_path": "",
   "auth": {
     "kind": "client_credentials",
@@ -10,15 +10,15 @@
   },
   "entities": [
     {
-      "name": "company",
+      "name": "organization",
       "id_field": "id",
       "id_format": "uuid",
       "count": 3,
       "fields": {
         "id": "string",
         "name": "company_name",
-        "organizationId": { "type": "uuid", "nullable": true },
-        "registrationNumber": { "type": "slug", "nullable": true },
+        "externalId": { "type": "uuid", "nullable": true },
+        "alias": { "type": "slug", "nullable": true },
         "address": {
           "fields": {
             "addressLine1": "street_address",
@@ -38,7 +38,7 @@
       "count": 40,
       "fields": {
         "id": "string",
-        "companyId": { "ref": "company.id" },
+        "organizationId": { "ref": "organization.id" },
         "email": "email",
         "firstName": "first_name",
         "lastName": "last_name",
@@ -48,38 +48,31 @@
       }
     },
     {
-      "name": "account",
+      "name": "team",
       "id_field": "id",
       "id_format": "uuid",
       "count": 60,
       "fields": {
         "id": "string",
-        "companyId": { "ref": "company.id" },
+        "organizationId": { "ref": "organization.id" },
         "externalId": "slug",
-        "name": "sentence",
+        "name": "word",
         "archived": "boolean",
-        "code": { "type": "slug", "nullable": true },
-        "taxCodeExternalId": { "type": "slug", "nullable": true }
+        "description": { "type": "sentence", "nullable": true }
       }
     },
     {
-      "name": "tax_code",
+      "name": "role",
       "id_field": "id",
       "id_format": "uuid",
       "count": 12,
       "fields": {
         "id": "string",
-        "companyId": { "ref": "company.id" },
-        "name": "word",
-        "rate": { "decimal": 2, "min": 0, "max": 0.25, "as_string": false },
-        "type": { "enum": ["SALES", "PURCHASE", "REVERSE_CHARGE"], "unconfirmed": true },
+        "organizationId": { "ref": "organization.id" },
+        "name": "job_title",
+        "scope": { "enum": ["TEAM", "ORGANIZATION"], "unconfirmed": true },
         "archived": "boolean",
-        "code": { "type": "slug", "nullable": true },
-        "ingoingTaxAccount": { "type": "slug", "nullable": true },
-        "outgoingTaxAccount": { "type": "slug", "nullable": true },
-        "accountingIntegrationSystem": { "enum": ["GENERAL_LEDGER", "PAYROLL", "BILLING"], "unconfirmed": true },
-        "createdAt": "iso_datetime",
-        "updatedAt": "iso_datetime"
+        "createdAt": "iso_datetime"
       }
     },
     {
@@ -89,7 +82,7 @@
       "count": 5,
       "fields": {
         "id": "string",
-        "companyId": { "ref": "company.id" },
+        "organizationId": { "ref": "organization.id" },
         "code": "slug",
         "name": "word",
         "archived": "boolean",
@@ -105,7 +98,7 @@
       "count": 45,
       "fields": {
         "id": "string",
-        "companyId": { "ref": "company.id" },
+        "organizationId": { "ref": "organization.id" },
         "code": "slug",
         "group": { "fields": { "id": { "ref": "tag_group.id" }, "code": "slug", "name": "word" } },
         "name": { "type": "word", "nullable": true },
@@ -115,90 +108,86 @@
       }
     },
     {
-      "name": "accounting_entry",
+      "name": "event",
       "id_field": "id",
       "id_format": "uuid",
       "count": 200,
       "fields": {
         "id": "string",
-        "companyId": { "ref": "company.id" },
-        "status": { "enum": ["PENDING", "SETTLED", "DELETED"], "unconfirmed": true },
-        "exportStatus": { "enum": ["NOT_EXPORTED", "EXPORTED", "FAILED"], "unconfirmed": true },
-        "reviewStatus": { "enum": ["NOT_REVIEWED", "REVIEWED"], "unconfirmed": true },
-        "family": { "enum": ["CARD", "INVOICE", "REIMBURSEMENT", "CASH"], "unconfirmed": true },
-        "subFamily": { "type": "word", "nullable": true },
+        "organizationId": { "ref": "organization.id" },
+        "status": { "enum": ["SUCCEEDED", "FAILED", "CANCELED"], "unconfirmed": true },
+        "action": { "enum": ["GRANT_ROLE", "REVOKE_ROLE"], "unconfirmed": true },
         "performedAt": "iso_datetime",
-        "transactionValue": { "fields": { "currency": "currency_code", "minors": { "type": "integer", "min": 100, "max": 900000 } } },
-        "employeeId": { "ref": "employee.id", "nullable": true, "null_rate": 0.1 },
-        "accountId": { "ref": "account.id", "nullable": true, "null_rate": 0.2 },
-        "accountCode": { "type": "slug", "nullable": true },
-        "taxCodeId": { "ref": "tax_code.id", "nullable": true, "null_rate": 0.2 },
-        "teamId": { "type": "uuid", "nullable": true },
-        "note": { "type": "sentence", "nullable": true },
-        "settledAt": { "type": "iso_datetime", "nullable": true },
-        "bookkeepingDate": { "type": "iso_datetime", "nullable": true },
-        "deletedAt": { "type": "iso_datetime", "nullable": true }
+        "timing": { "fields": { "durationMs": { "integer": true, "min": 100, "max": 30000 } } },
+        "employeeId": { "ref": "employee.id" },
+        "teamId": { "ref": "team.id", "nullable": true, "null_rate": 0.2 },
+        "roleId": { "ref": "role.id" }
       }
     },
     {
       "name": "export_item",
-      "id_field": "accountingEntryId",
+      "id_field": "exportId",
       "id_format": "uuid",
       "count": 120,
       "fields": {
-        "accountingEntryId": "string",
-        "companyId": { "ref": "company.id" },
-        "date": "iso_datetime",
-        "type": { "enum": ["EXPENSE", "REFUND", "TRANSFER"], "unconfirmed": true },
-        "amount": {
+        "exportId": "string",
+        "organizationId": { "ref": "organization.id" },
+        "createdAt": "iso_datetime",
+        "source": {
           "fields": {
-            "inSupplierCurrency": { "fields": { "currency": "currency_code", "value": { "type": "integer", "min": 100, "max": 900000 } } },
-            "inWalletCurrency": { "fields": { "currency": "currency_code", "value": { "type": "integer", "min": 100, "max": 900000 } } }
+            "requestedBy": { "ref": "employee.id" },
+            "fields": { "list": "word", "count": [1, 5] }
           }
         },
-        "additionalInformation": { "fields": { "reconciliationId": "uuid", "attendees": { "list": "person_name", "count": [0, 3] } } }
+        "archive": {
+          "fields": {
+            "url": "url",
+            "format": { "enum": ["CSV", "JSON"], "unconfirmed": true },
+            "sizeBytes": { "integer": true, "min": 500, "max": 900000 }
+          }
+        }
       }
     }
   ],
   "endpoints": [
     {
-      "path": "/v1/companies",
-      "entity": "company",
+      "path": "/v1/organizations",
+      "entity": "organization",
       "envelope": { "items": "data", "cursor": "pagination.endCursor", "has_more": "pagination.hasNextPage" },
       "pagination": { "style": "cursor", "param": "after", "size_param": "limit", "default_size": 100, "max_size": 100 },
-      "filters": { "organization_id": "organizationId" }
+      "filters": { "organization_id": "id" }
     },
-    { "path": "/v1/companies/{id}", "entity": "company", "single": true, "envelope": { "items": "data" } },
+    { "path": "/v1/organizations/{id}", "entity": "organization", "single": true, "envelope": { "items": "data" } },
     {
       "path": "/v2/employees",
       "entity": "employee",
       "envelope": { "items": "data", "cursor": "pagination.endCursor", "has_more": "pagination.hasNextPage" },
       "pagination": { "style": "cursor", "param": "after", "size_param": "limit", "default_size": 100, "max_size": 100 },
-      "filters": { "companyId": "companyId" }
+      "filters": { "organizationId": "organizationId" }
     },
     { "path": "/v2/employees/{id}", "entity": "employee", "single": true, "envelope": { "items": "data" } },
     {
-      "path": "/v1/chart-of-accounts:search",
-      "entity": "account",
+      "path": "/v1/teams:search",
+      "entity": "team",
       "method": "POST",
       "envelope": { "items": "data", "cursor": "pagination.endCursor", "has_more": "pagination.hasNextPage" },
       "pagination": { "style": "cursor", "param": "after", "size_param": "limit", "default_size": 100, "max_size": 100 }
     },
-    { "path": "/v1/chart-of-accounts/{id}", "entity": "account", "single": true, "envelope": { "items": "data" } },
+    { "path": "/v1/teams/{id}", "entity": "team", "single": true, "envelope": { "items": "data" } },
     {
-      "path": "/v0/tax-codes:search",
-      "entity": "tax_code",
+      "path": "/v0/roles:search",
+      "entity": "role",
       "method": "POST",
       "envelope": { "items": "data", "cursor": "pagination.endCursor", "has_more": "pagination.hasNextPage" },
       "pagination": { "style": "cursor", "param": "after", "size_param": "limit", "default_size": 100, "max_size": 100 }
     },
-    { "path": "/v0/tax-codes/{id}", "entity": "tax_code", "single": true, "envelope": { "items": "data" } },
+    { "path": "/v0/roles/{id}", "entity": "role", "single": true, "envelope": { "items": "data" } },
     {
       "path": "/v0/tag-groups",
       "entity": "tag_group",
       "envelope": { "items": "data" },
       "pagination": { "style": "none" },
-      "filters": { "company_id": "companyId" }
+      "filters": { "organization_id": "organizationId" }
     },
     {
       "path": "/v0/aggregations/tags",
@@ -206,22 +195,22 @@
       "method": "POST",
       "envelope": { "items": "data", "cursor": "pagination.endCursor", "has_more": "pagination.hasNextPage" },
       "pagination": { "style": "cursor", "param": "after", "size_param": "limit", "default_size": 100, "max_size": 100 },
-      "filters": { "company_id": "companyId" }
+      "filters": { "organization_id": "organizationId" }
     },
     {
-      "path": "/v1/accounting-entries:search",
-      "entity": "accounting_entry",
+      "path": "/v1/events:search",
+      "entity": "event",
       "method": "POST",
       "envelope": { "items": "data", "cursor": "pagination.endCursor", "has_more": "pagination.hasNextPage" },
       "pagination": { "style": "cursor", "param": "after", "size_param": "limit", "default_size": 100, "max_size": 100 },
-      "filters": { "company_id": "companyId", "performed_after": "performedAt:gte", "status": "status" }
+      "filters": { "organization_id": "organizationId", "performed_after": "performedAt:gte", "status": "status" }
     },
     {
       "path": "/v3/export-items",
       "entity": "export_item",
       "envelope": { "items": "data", "cursor": "pagination.endCursor", "has_more": "pagination.hasNextPage" },
       "pagination": { "style": "cursor", "param": "after", "size_param": "limit", "default_size": 100, "max_size": 100 },
-      "filters": { "company_id": "companyId" }
+      "filters": { "organization_id": "organizationId" }
     }
   ]
 }

@@ -1,13 +1,13 @@
 [project]
 name = "datathor"
-version = "0.2.1"
+version = "0.3.0"
 description = "Run a local mock API from JSON. Reproduce pagination, rate limits and retries with seeded data, a Python CLI and a web UI."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 keywords = ["mock-server", "api-mocking", "test-data", "faker", "openapi-alternative"]
 dependencies = [
-    # Floor is 0.26, not 0.12: typer 0.26.0 (2026-05-26) vendored click into
+    # Floor is 0.26, not 0.12: typer 0.26.0 (2026-05-26) projected click into
     # typer._click and dropped click from its own dependencies. Import
     # typer._click, never click, which is no longer installed transitively.
     "typer>=0.26,<1.0",

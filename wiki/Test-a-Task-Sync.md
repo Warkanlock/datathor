@@ -1,8 +1,8 @@
-# Test an invoice sync
+# Test a task sync
 
 The mock returns HTTP `429` on the second page of an incremental sync.
-Retry with the same cursor and timestamp filter. Advancing the cursor can skip invoices.
-Dropping the filter can import invoices from before the cutoff.
+Retry with the same cursor and timestamp filter. Advancing the cursor can skip tasks.
+Dropping the filter can import tasks from before the cutoff.
 
 ## Run the test
 
@@ -10,43 +10,43 @@ Use Python 3.11 or newer, Git and uv. Run these commands from a checkout.
 
 ```bash
 uv sync --dev --locked
-uv run pytest -q tests/client/test_invoice_sync.py
+uv run pytest -q tests/client/test_task_sync.py
 ```
 
-The [test](https://github.com/Warkanlock/datathor/blob/main/tests/client/test_invoice_sync.py)
+The [test](https://github.com/Warkanlock/datathor/blob/main/tests/client/test_task_sync.py)
 runs the client and mock in one process without opening a port.
 
 ## Follow the requests
 
-The test uses the [ledger example](Build-a-Ledger-Mock.md) with seed `42`. Of 120 invoices, 24 have
+The test uses the [tracker example](Build-a-Tracker-Mock.md) with seed `42`. Of 120 tasks, 28 have
 `updatedDate >= 2024-01-01T00:00:00Z`. The test requests ten records at a time.
 
 1. Get a token from `POST /connect/token`.
-2. Before the first invoice request, send this fault with `POST` to `/_datathor/api/faults`.
+2. Before the first task request, send this fault with `POST` to `/_datathor/api/faults`.
 
 ```json
-{"path":"/invoices","status":429,"retry_after":0,"after":1}
+{"path":"/tasks","status":429,"retry_after":0,"after":1}
 ```
 
-Send `updatedDate=2024-01-01T00:00:00Z` and `page-size=10` with each invoice request.
+Send `updatedDate=2024-01-01T00:00:00Z` and `page-size=10` with each task request.
 The fault uses the route without `/api/v1`. With `"after": 1`, the first request succeeds
 and the mock returns `429` on the second. A `Retry-After` value of `0` lets the client retry immediately.
 Use a positive delay and a controlled clock to test retry timing.
 
-| Request to `/api/v1/invoices` | HTTP | Rows | Client action |
+| Request to `/api/v1/tasks` | HTTP | Rows | Client action |
 |---|---|---|---|
 | Page one | 200 | 10 | Save the cursor at `pageInfo.nextPageCursor` |
 | Page two | 429 | 0 | Keep the cursor and cutoff. Read `Retry-After`. |
 | Retry page two | 200 | 10 | Use the new cursor |
-| Page three | 200 | 4 | Stop on the null cursor |
+| Page three | 200 | 8 | Stop on the null cursor |
 
 ## Check the result
 
-Compare the invoices in order with the generated rows that meet the cutoff.
-The count can still be 24 if the client reads one invoice twice and skips another.
+Compare the tasks in order with the generated rows that meet the cutoff.
+The count can still be 28 if the client reads one task twice and skips another.
 
 ```python
-expected = [row for row in dataset.of("invoice") if row["updatedDate"] >= CUTOFF]
+expected = [row for row in dataset.of("task") if row["updatedDate"] >= CUTOFF]
 assert statuses == [200, 429, 200, 200]
 assert actual == expected
 ```
@@ -59,9 +59,9 @@ For clients that require a real socket, use [Test a client](Test-a-Client.md).
 
 | Symptom | Check |
 |---|---|
-| Zero invoices | Check that the endpoint maps the timestamp with `gte`. |
+| Zero tasks | Check that the endpoint maps the timestamp with `gte`. |
 | A repeated first page | Compare the cursor on the failed request with the cursor on the retry. |
-| More than 24 rows | Check the cutoff on every request. |
+| More than 28 rows | Check the cutoff on every request. |
 | No rate limit | Set `after` to `1` before the first request. Check the path and the token. |
 
 [Pagination](Pagination.md) · [Make the API fail](Make-the-API-Fail.md) · [Measure performance](Measure-Performance.md)

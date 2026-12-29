@@ -17,23 +17,27 @@ def check_replay(page: Page) -> None:
         page.get_by_role("button", name=str(code)).press("Space")
         expect(page.get_by_role("status").filter(has_text=f"HTTP {code}")).to_have_count(1)
         if code != 200:
-            expect(count).to_have_text("10 of 24 invoices")
+            expect(count).to_have_text("10 of 28 tasks")
             action.press("Enter")
-        expect(count).to_have_text("20 of 24 invoices")
+        expect(count).to_have_text("20 of 28 tasks")
         action.press("Enter")
-        expect(count).to_have_text("24 of 24 invoices")
+        expect(count).to_have_text("28 of 28 tasks")
         action.press("Enter")
-        expect(count).to_have_text(f"{20 if code == 200 else 10} of 24 invoices")
+        expect(count).to_have_text(f"{20 if code == 200 else 10} of 28 tasks")
 
 
 def check_seeds(page: Page) -> None:
     rows = page.locator("#rows")
-    first = rows.inner_text()
-    for seed in ("17", "89"):
-        page.get_by_role("button", name=seed, exact=True).click()
-        expect(rows).not_to_have_text(first, use_inner_text=True)
-    page.get_by_role("button", name="42", exact=True).click()
-    expect(rows).to_have_text(first, use_inner_text=True)
+    collection = page.get_by_role("combobox", name="Preview collection")
+    for route, first_column in (("projects", "id"), ("tasks", "taskId")):
+        collection.select_option(route)
+        expect(page.locator(".sample th").first).to_have_text(first_column)
+        first = rows.inner_text()
+        for seed in ("17", "89"):
+            page.get_by_role("button", name=seed, exact=True).click()
+            expect(rows).not_to_have_text(first, use_inner_text=True)
+        page.get_by_role("button", name="42", exact=True).click()
+        expect(rows).to_have_text(first, use_inner_text=True)
 
 
 def share_preview(page: Page, output: Path) -> None:

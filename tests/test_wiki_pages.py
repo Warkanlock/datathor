@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -11,9 +12,9 @@ from datathor.server import build_app
 from datathor.spec import load
 
 REPO = Path(__file__).resolve().parents[1]
-SPEC = REPO / "examples" / "connectors" / "ledger.json"
+SPEC = REPO / "examples" / "connectors" / "tracker.json"
 WIKI = REPO / "wiki"
-TUTORIAL = WIKI / "Build-a-Ledger-Mock.md"
+TUTORIAL = WIKI / "Build-a-Tracker-Mock.md"
 SEED = 42
 FIRST_ID = "0000000000000000000000001"
 
@@ -50,32 +51,34 @@ def test_the_tutorial_quotes_the_real_validate_line(prose: str):
     assert f"ok: {len(spec.entities)} entities, {len(spec.endpoints)} endpoints, {references} references, 0 warnings" in prose
 
 
-def test_the_first_invoice_matches_every_value_the_tutorial_prints(client: TestClient, auth: dict[str, str], prose: str):
-    invoice = client.get("/api/v1/invoices", params={"page-size": 1}, headers=auth).json()["items"][0]
-    assert invoice["id"] == FIRST_ID
-    for key in ("id", "invoiceNumber", "status"):
-        assert f'"{key}": "{invoice[key]}"' in prose, f"{key} drifted to {invoice[key]!r}"
-    assert f'"amount": "{invoice["totalAmount"]["amount"]}"' in prose
-    assert f'"currency": "{invoice["totalAmount"]["currency"]}"' in prose
-    assert f'"lines": {len(invoice["lines"])}' in prose
+def _printed_records(prose: str) -> list[dict]:
+    return [json.loads(block) for block in re.findall(r"```json\n(.*?)\n```", prose, re.DOTALL)]
 
 
-def test_the_invoice_payer_reference_resolves_as_documented(client: TestClient, auth: dict[str, str], prose: str) -> None:
-    invoice = client.get("/api/v1/invoices", params={"page-size": 1}, headers=auth).json()["items"][0]
-    parents = client.get("/api/v1/payer-entities", params={"page-size": 100}, headers=auth).json()["items"]
-    assert any(row["id"] == invoice["payerEntityId"] for row in parents)
+def test_the_first_task_matches_every_value_the_tutorial_prints(client: TestClient, auth: dict[str, str], prose: str):
+    task = client.get("/api/v1/tasks", params={"page-size": 1}, headers=auth).json()["items"][0]
+    assert task["id"] == FIRST_ID
+    expected = {key: task[key] for key in ("id", "taskNumber", "status", "projectId", "metrics")}
+    expected["comments"] = len(task["comments"])
+    assert expected in _printed_records(prose)
+
+
+def test_the_task_project_reference_resolves_as_documented(client: TestClient, auth: dict[str, str], prose: str) -> None:
+    task = client.get("/api/v1/tasks", params={"page-size": 1}, headers=auth).json()["items"][0]
+    parents = client.get("/api/v1/projects", params={"page-size": 100}, headers=auth).json()["items"]
+    assert any(row["id"] == task["projectId"] for row in parents)
     assert "# true" in prose.splitlines()
 
 
-def test_the_first_line_matches_every_value_the_tutorial_prints(client: TestClient, auth: dict[str, str], prose: str):
-    line = client.get(f"/api/v1/invoices/{FIRST_ID}/lines", params={"page-size": 2}, headers=auth).json()["items"][0]
-    for key in ("quantity", "unitPrice", "totalAmount"):
-        assert f'"{key}": "{line[key]}"' in prose, f"{key} drifted to {line[key]!r}"
+def test_the_first_comment_matches_every_value_the_tutorial_prints(client: TestClient, auth: dict[str, str], prose: str):
+    comment = client.get(f"/api/v1/tasks/{FIRST_ID}/comments", params={"page-size": 2}, headers=auth).json()["items"][0]
+    expected = {key: comment[key] for key in ("id", "authorId", "createdAt")}
+    assert expected in _printed_records(prose)
 
 
 def test_the_filter_counts_the_tutorial_prints_are_real(client: TestClient, auth: dict[str, str], prose: str):
-    everything = client.get("/api/v1/invoices", params={"page-size": 200}, headers=auth).json()["items"]
-    narrowed = client.get("/api/v1/invoices", params={"page-size": 200, "updatedDate": "2024-01-01T00:00:00Z"}, headers=auth).json()["items"]
+    everything = client.get("/api/v1/tasks", params={"page-size": 200}, headers=auth).json()["items"]
+    narrowed = client.get("/api/v1/tasks", params={"page-size": 200, "updatedDate": "2024-01-01T00:00:00Z"}, headers=auth).json()["items"]
     # The point of the example is that the comparison narrows. Equal counts would prove nothing.
     assert 0 < len(narrowed) < len(everything)
     printed = [int(found) for found in re.findall(r"^# (\d+)$", prose, re.MULTILINE)]
@@ -85,23 +88,23 @@ def test_the_filter_counts_the_tutorial_prints_are_real(client: TestClient, auth
 
 def test_an_id_field_renders_as_an_id_and_never_as_a_word(client: TestClient, auth: dict[str, str]):
     # A plain string field can generate a word where a reference needs a UUID or a 25-digit ID.
-    invoice = client.get("/api/v1/invoices", params={"page-size": 1}, headers=auth).json()["items"][0]
-    line = client.get(f"/api/v1/invoices/{FIRST_ID}/lines", params={"page-size": 1}, headers=auth).json()["items"][0]
+    task = client.get("/api/v1/tasks", params={"page-size": 1}, headers=auth).json()["items"][0]
+    comment = client.get(f"/api/v1/tasks/{FIRST_ID}/comments", params={"page-size": 1}, headers=auth).json()["items"][0]
     shapes = (
         re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"),
         re.compile(r"^\d{25}$"),
     )
-    for holder, key in ((invoice, "payeeId"), (invoice, "apAccountId"), (line, "taxCodeId"), (line, "expenseAccountId")):
+    for holder, key in ((task, "assigneeId"), (task, "boardId"), (comment, "authorId"), (comment, "labelId")):
         value = holder[key]
         assert value is None or any(shape.match(value) for shape in shapes), f"{key} is {value!r}, which does not read as an id"
 
 
 def test_an_unknown_parent_gives_404_as_the_tutorial_claims(client: TestClient, auth: dict[str, str]):
-    assert client.get("/api/v1/invoices/nope-9999/lines", headers=auth).status_code == 404
+    assert client.get("/api/v1/tasks/nope-9999/comments", headers=auth).status_code == 404
 
 
 def test_an_invented_token_is_refused_as_the_tutorial_claims(client: TestClient):
-    assert client.get("/api/v1/invoices", headers={"Authorization": "Bearer made-up"}).status_code == 401
+    assert client.get("/api/v1/tasks", headers={"Authorization": "Bearer made-up"}).status_code == 401
 
 
 def test_the_handshake_states_the_expiry_the_tutorial_prints(client: TestClient, prose: str):

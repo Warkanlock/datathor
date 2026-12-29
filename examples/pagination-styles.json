@@ -5,65 +5,65 @@
   "auth": { "kind": "bearer_static" },
   "entities": [
     {
-      "name": "payment",
+      "name": "event",
       "id_field": "id",
-      "id_format": "slug:pay",
+      "id_format": "slug:evt",
       "count": 47,
       "fields": {
         "id": "string",
-        "amount": { "decimal": 2, "min": 5, "max": 900 },
-        "currency": "currency_code",
-        "paidAt": "iso_datetime",
-        "state": { "enum": ["PENDING", "SETTLED", "FAILED"], "unconfirmed": true }
+        "durationMs": { "integer": true, "min": 5, "max": 900 },
+        "source": "word",
+        "occurredAt": "iso_datetime",
+        "state": { "enum": ["PENDING", "PROCESSED", "FAILED"], "unconfirmed": true }
       }
     }
   ],
   "endpoints": [
     {
-      "path": "/payments/cursor",
-      "entity": "payment",
+      "path": "/events/cursor",
+      "entity": "event",
       "envelope": { "items": "items", "cursor": "pageInfo.nextPageCursor", "total": "totalCount" },
       "pagination": { "style": "cursor", "param": "cursor", "size_param": "limit", "default_size": 10 }
     },
     {
-      "path": "/payments/page",
-      "entity": "payment",
-      "envelope": { "items": "data.payments", "total": "meta.total" },
+      "path": "/events/page",
+      "entity": "event",
+      "envelope": { "items": "data.events", "total": "meta.total" },
       "pagination": { "style": "page", "param": "page_num", "size_param": "page_size", "default_size": 10, "page_base": 0 }
     },
     {
-      "path": "/payments/offset",
-      "entity": "payment",
+      "path": "/events/offset",
+      "entity": "event",
       "envelope": { "items": "Resources", "total": "totalResults" },
       "pagination": { "style": "offset", "param": "startIndex", "size_param": "count", "default_size": 10, "page_base": 1 }
     },
     {
-      "path": "/payments/last-item-id",
-      "entity": "payment",
+      "path": "/events/last-item-id",
+      "entity": "event",
       "envelope": { "items": "data", "has_more": "has_more" },
       "pagination": { "style": "last_item_id", "param": "starting_after", "size_param": "limit", "default_size": 10 }
     },
     {
-      "path": "/payments/next-url",
-      "entity": "payment",
+      "path": "/events/next-url",
+      "entity": "event",
       "envelope": { "items": "data", "next_url": "page.next" },
       "pagination": { "style": "next_url", "param": "start", "size_param": "page_size", "default_size": 10 }
     },
     {
-      "path": "/payments/next-route",
-      "entity": "payment",
+      "path": "/events/next-route",
+      "entity": "event",
       "envelope": { "items": "records", "cursor": "nextRecordsUrl", "total": "totalSize" },
-      "pagination": { "style": "next_route", "param": "cursor", "size_param": "limit", "default_size": 10, "next_route": "/payments/query/{cursor}" }
+      "pagination": { "style": "next_route", "param": "cursor", "size_param": "limit", "default_size": 10, "next_route": "/events/query/{cursor}" }
     },
     {
-      "path": "/payments/query/{cursor}",
-      "entity": "payment",
+      "path": "/events/query/{cursor}",
+      "entity": "event",
       "envelope": { "items": "records", "cursor": "nextRecordsUrl", "total": "totalSize" },
-      "pagination": { "style": "next_route", "param": "cursor", "size_param": "limit", "default_size": 10, "next_route": "/payments/query/{cursor}" }
+      "pagination": { "style": "next_route", "param": "cursor", "size_param": "limit", "default_size": 10, "next_route": "/events/query/{cursor}" }
     },
     {
-      "path": "/payments/all",
-      "entity": "payment",
+      "path": "/events/all",
+      "entity": "event",
       "envelope": { "items": "" },
       "pagination": { "style": "none" }
     }

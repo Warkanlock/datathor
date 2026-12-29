@@ -19,7 +19,7 @@ Check each command tab and run the downloaded replay in a new directory. Stop th
 ## Check the interactive examples
 
 With the preview running, open another terminal at the project root. The browser check uses Chrome.
-It tries all three page responses, checks the invoice totals and switches seeds on mobile and desktop.
+It tries all three page responses, checks the task totals and switches collections and seeds on mobile and desktop.
 
 ```bash
 uv run --locked --with playwright==1.66.1 python tools/qa/check_landing.py http://127.0.0.1:8080/ --preview site/datathor.png

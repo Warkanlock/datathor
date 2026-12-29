@@ -12,17 +12,26 @@
 
 Define routes, authentication and response shapes in a JSON spec. Run the mock over HTTP or in memory with Python.
 
-For example, start the billing API with seed `42`. Inspect its 200 invoices in the web UI and schedule a `429` on page two.
-Check that your client retries the same cursor and returns each invoice once.
+Run the [quickstart](#quickstart) with seed `42`. Inspect 200 tasks in the web UI and schedule a `429` on page two.
+Check that your client retries the same cursor and returns each task once.
+
+To model your own API, [install datathor](#quickstart) and choose a collection name.
+
+```bash
+datathor init --collection devices --out devices.json
+datathor serve devices.json --seed 42
+```
+
+Read `/api/v1/devices` or `/api/v1/devices/{id}` without a token. Edit `devices.json` to match your client.
 
 ## Use cases
 
 | What you need to test | Start here | What to check |
 |---|---|---|
 | Test an existing client without changing its code | [Connect over HTTP](wiki/Point-a-Connector-at-the-Mock.md) | Fail the second request and compare the full result with a generated fixture. |
-| Resume an invoice sync after a rate limit | [Retry page two](wiki/Test-an-Invoice-Sync.md) | The retry keeps the cutoff and cursor. All 24 matching invoices arrive once. |
-| Join invoices to vendors and lines | [Minimal spec](examples/minimal.json) | Every invoice refers to a vendor. Its lines match the rows from the lines endpoint. |
-| Support different page formats in one client | [Seven pagination styles](examples/pagination-styles.json) | Compare ordered IDs across all 47 payments. |
+| Resume a task sync after a rate limit | [Retry page two](wiki/Test-a-Task-Sync.md) | The retry keeps the cutoff and cursor. All 28 matching tasks arrive once. |
+| Join tasks to projects and comments | [Minimal spec](examples/minimal.json) | Every task refers to a project. Its embedded comments match the comments endpoint. |
+| Support different page formats in one client | [Seven pagination styles](examples/pagination-styles.json) | Compare ordered IDs across all 47 events. |
 | Distinguish a dropped connection from a refusal | [Fault guide](wiki/Make-the-API-Fail.md) | A broken response body and a `401` take separate error paths. |
 | Test in CI without a sandbox | [CI recipe](docs/recipes/ci.md) | Wait for readiness. Start each job with a separate mock. |
 
@@ -35,7 +44,7 @@ Use Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). The HTTP examples
 Run these commands in a new directory.
 
 ```bash
-uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.2.1/datathor-0.2.1-py3-none-any.whl
+uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.3.0/datathor-0.3.0-py3-none-any.whl
 ```
 
 ```bash
@@ -56,12 +65,12 @@ TOKEN=$(curl -s -X POST localhost:9999/oauth/token \
   -H 'content-type: application/json' -d '{"grant_type":"client_credentials"}' \
   | jq -r .access_token)
 
-curl -s 'localhost:9999/api/v1/invoices?page-size=2' -H "Authorization: Bearer $TOKEN" \
-  | jq '.items[0] | {invoiceId, vendorId, amount}'
-# {"invoiceId": "inv-0001", "vendorId": "vendor-0003", "amount": "4515.42"}
+curl -s 'localhost:9999/api/v1/tasks?page-size=2' -H "Authorization: Bearer $TOKEN" \
+  | jq '.items[0] | {taskId, projectId, priority}'
+# {"taskId": "task-0001", "projectId": "project-0020", "priority": 5}
 
-curl -s 'localhost:9999/api/v1/vendors?page-size=100' -H "Authorization: Bearer $TOKEN" \
-  | jq 'any(.items[]; .id == "vendor-0003")'
+curl -s 'localhost:9999/api/v1/projects?page-size=100' -H "Authorization: Bearer $TOKEN" \
+  | jq 'any(.items[]; .id == "project-0020")'
 # true
 ```
 
@@ -72,17 +81,17 @@ Pin your dependency versions when you save fixtures. Keep the same spec and seed
 
 ### Fail page two in your own client
 
-Point the client at `http://127.0.0.1:9999`. Use `/oauth/token` for authentication and `/api/v1/invoices` for the collection.
+Point the client at `http://127.0.0.1:9999`. Use `/oauth/token` for authentication and `/api/v1/tasks` for the collection.
 Start with a page size of ten. Schedule the failure before you run the client.
 
 ```bash
 curl -X POST localhost:9999/_datathor/api/faults \
   -H 'content-type: application/json' \
-  -d '{"path":"/invoices","status":429,"retry_after":1,"after":1}'
+  -d '{"path":"/tasks","status":429,"retry_after":1,"after":1}'
 ```
 
-The first invoice request succeeds. The second returns `429`. The client must wait one second and retry the same cursor.
-Verify that all 200 invoices arrive once. The [HTTP guide](wiki/Point-a-Connector-at-the-Mock.md) shows how to compare the output with an independent fixture.
+The first task request succeeds. The second returns `429`. The client must wait one second and retry the same cursor.
+Verify that all 200 tasks arrive once. The [HTTP guide](wiki/Point-a-Connector-at-the-Mock.md) shows how to compare the output with an independent fixture.
 
 The mock skips the first `after` matching requests that pass authentication. A probe on the same route counts too.
 Use a separate mock for each concurrent test.
@@ -92,25 +101,25 @@ Set a response body to test how your client handles a specific error code.
 ```bash
 curl -X POST localhost:9999/_datathor/api/faults \
   -H 'content-type: application/json' \
-  -d '{"path":"/invoices","status":400,"body":{"error_code":"INVALID_REQUEST"}}'
+  -d '{"path":"/tasks","status":400,"body":{"error_code":"INVALID_REQUEST"}}'
 ```
 
 Use `status` to return an HTTP error, `slow` to delay a response or `truncate` to shorten a page and keep its pagination keys.
 To test a broken connection, choose `close`. The mock sends `200` and interrupts the response body.
 
-## Replay an invoice sync
+## Replay a task sync
 
 Run the [Python example](examples/retry.py) from a checkout, or [download it with the spec](https://blog.ignaciobrasca.com/datathor/retry.zip).
 
 ```bash
 uv sync --dev --locked
 uv run --locked python examples/retry.py
-uv run --locked pytest -q tests/client/test_invoice_sync.py
+uv run --locked pytest -q tests/client/test_task_sync.py
 ```
 
-The test loads the [Ledger example](examples/connectors/ledger.json) in memory and signs in.
-It requests invoices updated since January 1, 2024. The mock returns `200 → 429 → 200 → 200`.
-The test compares every row with the expected records in order. [Follow the retry](wiki/Test-an-Invoice-Sync.md).
+The test loads the [Tracker example](examples/connectors/tracker.json) in memory and signs in.
+It requests tasks updated since January 1, 2024. The mock returns `200 → 429 → 200 → 200`.
+The test compares every row with the expected records in order. [Follow the retry](wiki/Test-a-Task-Sync.md).
 
 ## Benchmarks
 
@@ -152,47 +161,51 @@ This complete spec matches `datathor init --name demo`. Save it as `demo.json` t
   "auth": { "kind": "client_credentials", "token_path": "/oauth/token", "expires_in": 1800 },
   "entities": [
     {
-      "name": "vendor",
+      "name": "project",
       "id_field": "id",
-      "id_format": "slug:vendor",
+      "id_format": "slug:project",
       "count": 25,
       "fields": {
-        "id": "string", "name": "company_name", "email": "email",
-        "country": "country_code", "status": { "enum": ["ACTIVE", "INACTIVE"], "unconfirmed": true }
+        "id": "string", "area": {"enum": ["Search", "Mobile", "Docs", "Storage", "Networking", "Design", "Accessibility"], "unconfirmed": true},
+        "ownerEmail": "email",
+        "region": "country_code", "status": { "enum": ["ACTIVE", "ARCHIVED"], "unconfirmed": true }
       }
     },
     {
-      "name": "invoice",
-      "id_field": "invoiceId",
-      "id_format": "slug:inv",
+      "name": "task",
+      "id_field": "taskId",
+      "id_format": "slug:task",
       "count": 200,
       "fields": {
-        "invoiceId": "string", "vendorId": { "ref": "vendor.id" },
-        "amount": { "decimal": 2, "min": 10, "max": 5000 },
-        "currency": "currency_code", "issuedAt": "iso_datetime"
+        "taskId": "string", "projectId": { "ref": "project.id" },
+        "title": { "enum": ["Update the setup guide", "Fix the search filter", "Review test results", "Add keyboard shortcuts", "Check the mobile layout", "Archive old logs"], "unconfirmed": true },
+        "priority": { "integer": true, "min": 1, "max": 5 },
+        "status": { "enum": ["OPEN", "IN_PROGRESS", "DONE"], "unconfirmed": true },
+        "createdAt": "iso_datetime"
       }
     }
   ],
   "endpoints": [
-    { "path": "/vendors", "entity": "vendor",
+    { "path": "/projects", "entity": "project",
       "envelope": { "items": "items", "cursor": "pageInfo.nextPageCursor", "total": "totalCount" },
       "pagination": { "style": "cursor", "param": "page-cursor", "size_param": "page-size", "default_size": 100 } },
-    { "path": "/invoices", "entity": "invoice",
+    { "path": "/tasks", "entity": "task",
       "envelope": { "items": "items", "cursor": "pageInfo.nextPageCursor" },
       "pagination": { "style": "cursor", "param": "page-cursor", "size_param": "page-size" } },
-    { "path": "/invoices/{invoiceId}", "entity": "invoice", "single": true }
+    { "path": "/tasks/{taskId}", "entity": "task", "single": true }
   ]
 }
 ```
 
-The [minimal example](examples/minimal.json) adds embedded invoice lines and a sub-collection route.
+The [minimal example](examples/minimal.json) adds embedded comments and a sub-collection route.
 See [Write a spec](wiki/Write-a-Spec.md) for field options and defaults.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `datathor init --out spec.json` | Write a starter spec with vendors and invoices. |
+| `datathor init --out spec.json` | Write a starter spec with projects and tasks. |
+| `datathor init --collection devices` | Write a spec with one collection and a lookup by ID. |
 | `datathor validate spec.json --strict` | Exit with code 1 on errors or warnings. Omit `--strict` to allow warnings. |
 | `datathor serve spec.json --seed 42` | Start the API and control panel on `127.0.0.1:9999`. |
 | `datathor generate spec.json --seed 42 --out fixtures` | Write a JSON file for each entity. Use a dedicated directory. |
@@ -204,7 +217,7 @@ See [Write a spec](wiki/Write-a-Spec.md) for field options and defaults.
 - [Use an in-memory client](wiki/Test-a-Client.md) for a Python test without a port.
 - [Run a server in CI](docs/recipes/ci.md) to test a client written in any language.
 - [Compare the examples](wiki/Compare-Examples.md) and [choose a pagination style](wiki/Pagination.md).
-- [Import an entity list](wiki/Import-an-Artifact.md) and [build a Ledger mock](wiki/Build-a-Ledger-Mock.md).
+- [Import an entity list](wiki/Import-an-Artifact.md) and [build a Tracker mock](wiki/Build-a-Tracker-Mock.md).
 - [Control the mock](wiki/Control-the-Mock.md) to inspect a dataset, save a spec, or inject failures.
 
 ## Scope

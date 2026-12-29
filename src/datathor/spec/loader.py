@@ -33,7 +33,7 @@ def _expand_field(raw: Any) -> Any:
     """
     Turn a shorthand field declaration into a tagged model payload.
 
-    The spec is hand-written, so `"email"` and `{"ref": "vendor.id"}` are the forms a
+    The spec is hand-written, so `"email"` and `{"ref": "project.id"}` are the forms a
     reader writes. The models need a `kind` tag to pick a branch.
     """
     if isinstance(raw, str):

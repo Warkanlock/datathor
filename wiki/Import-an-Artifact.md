@@ -8,12 +8,12 @@ into a spec skeleton and validates it. Add endpoints before you serve the spec.
 Run these commands from the repository root.
 
 ```bash
-datathor import examples/connectors/ledger-entities.json --out skeleton.json
+datathor import examples/connectors/tracker-entities.json --out skeleton.json
 datathor validate skeleton.json
 ```
 
 The sample has three entities. The importer writes ten scalar fields to `skeleton.json`.
-It lists the two omitted fields, `totalAmount` and `lines`, in the gap report.
+It lists the two omitted fields, `metrics` and `comments`, in the gap report.
 
 Omit `--out` to write JSON to standard output. The gap report and suggested routes go
 to standard error. Use `--name` to set the spec name. By default, the importer removes
@@ -27,11 +27,11 @@ Save this example as `catalog-entities.json`.
 {
   "entities": [
     {
-      "name": "product",
-      "id_field": "sku",
+      "name": "dataset",
+      "id_field": "key",
       "fields": [
-        { "name": "sku", "type": "string" },
-        { "name": "quantity", "type": "integer" },
+        { "name": "key", "type": "string" },
+        { "name": "rows", "type": "integer" },
         { "name": "available", "type": "boolean" }
       ]
     }
@@ -62,13 +62,13 @@ datathor import catalog-entities.json --out catalog.json
 ```
 
 The importer suggests routes in the report and leaves `endpoints` empty.
-To serve a product list, replace `endpoints` in `catalog.json` with this array.
+To serve a dataset list, replace `endpoints` in `catalog.json` with this array.
 
 ```json
 [
   {
-    "path": "/products",
-    "entity": "product",
+    "path": "/datasets",
+    "entity": "dataset",
     "envelope": { "items": "items" },
     "pagination": { "style": "none" }
   }
@@ -83,9 +83,9 @@ datathor serve catalog.json --port 9999 --seed 42
 In a second terminal, request the collection.
 
 ```bash
-curl -fsS localhost:9999/products | jq '.items | length'
+curl -fsS localhost:9999/datasets | jq '.items | length'
 # 10
 ```
 
-See [Build a Ledger mock](Build-a-Ledger-Mock.md) to add nested fields,
+See [Build a tracker mock](Build-a-Tracker-Mock.md) to add nested fields,
 relationships, pagination, and authentication.

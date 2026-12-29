@@ -188,10 +188,8 @@ class _Builder:
         declared = entity.fields.get(entity.id_field)
         if isinstance(declared, ScalarField) and declared.type is FieldType.INTEGER:
             return index
-        # A declared format wins over the positional fallback. Ignoring it silently produced
-        # `balance-0001` for an id field declared `currency_code`, which is not a currency
-        # code and not what the spec asked for. `Spec.warnings` reports the id types that
-        # cannot promise uniqueness.
+        # A declared format takes precedence over the positional ID.
+        # `Spec.warnings` reports formats that can produce duplicate IDs.
         if isinstance(declared, ScalarField) and declared.type is not FieldType.STRING:
             return _SCALARS[declared.type](self._draw(f"{entity.name}.{entity.id_field}"))
         return f"{entity.name}-{index:0{ID_DIGITS}d}"

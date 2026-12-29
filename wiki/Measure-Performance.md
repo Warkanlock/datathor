@@ -14,7 +14,7 @@ The script warms up each workload before timing it. Compare median times first.
 Use the minimum and maximum to see how much the times vary.
 
 - Generation starts with a loaded spec. The script times provider setup and generation of all rows, including embedded rows.
-- The invoice sync reads 25 pages in memory. It filters 10,000 records and checks all 2,499 matching invoices in order.
+- The task sync reads 25 pages in memory. It filters 10,000 records and checks all 2,499 matching tasks in order.
 - Validation checks the locations of 1,000 invalid fields.
 
 The script checks results outside the timed section. It measures peak Python allocations in a separate run.

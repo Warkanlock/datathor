@@ -10,9 +10,7 @@ Row = dict[str, Any]
 class Dataset:
     """Every row the server can serve, built once from `(spec, seed)`.
 
-    Rows are plain dicts, ready to serialize. Embedded children sit inside their parent
-    row, because that is how the vendor returns them, and so an embedded-only entity
-    holds no rows of its own.
+    Rows are plain dicts, ready to serialize. Only the parent row stores embedded children.
     """
 
     seed: int

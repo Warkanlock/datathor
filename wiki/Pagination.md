@@ -1,7 +1,7 @@
 # Pagination
 
-Set `pagination` separately for each endpoint. The [treasury spec](Compare-Examples.md)
-uses cursors for transfers and page numbers for transactions. It returns all balances in one array.
+Set `pagination` separately for each endpoint. The [monitoring spec](Compare-Examples.md)
+uses cursors for jobs and page numbers for events. It returns all metrics in one array.
 
 ## Choose a style
 
@@ -17,13 +17,13 @@ uses cursors for transfers and page numbers for transactions. It returns all bal
 
 ## Configure an endpoint
 
-The `/invoices` endpoint returns invoices in `items`. To get the next page,
+The `/tasks` endpoint returns tasks in `items`. To get the next page,
 send `pageInfo.nextPageCursor` as the `page-cursor` query parameter.
 
 ```json
 {
-  "path": "/invoices",
-  "entity": "invoice",
+  "path": "/tasks",
+  "entity": "task",
   "envelope": {"items": "items", "cursor": "pageInfo.nextPageCursor"},
   "pagination": {
     "style": "cursor",
@@ -38,7 +38,7 @@ send `pageInfo.nextPageCursor` as the `page-cursor` query parameter.
 Send the cursor unchanged with the same route and filters.
 The server returns HTTP `400` for an invalid cursor or an unknown last item ID.
 
-For `next_route`, set `pagination.next_route` to a path such as `/payments/query/{cursor}`.
+For `next_route`, set `pagination.next_route` to a path such as `/events/query/{cursor}`.
 Declare a matching endpoint for that path. Use `envelope.cursor` or `envelope.next_url`
 to specify where the response carries the path.
 
@@ -57,9 +57,9 @@ For a positive request size, the server caps the page at `max_size`.
 Stop when you receive fewer rows than the effective page size. In the second example,
 all four pages are full, so the client makes a fifth request and receives an empty page.
 
-## Try the payments example
+## Try the events example
 
-Use a [project checkout](Change-datathor.md). The payments spec serves the same 47 records with all seven styles.
+Use a [project checkout](Change-datathor.md). The events spec serves the same 47 records with all seven styles.
 
 ```bash
 uv run datathor serve examples/pagination-styles.json --port 9999 --seed 42
@@ -68,9 +68,9 @@ uv run datathor serve examples/pagination-styles.json --port 9999 --seed 42
 Run these requests in a second terminal with curl and jq. This spec accepts a static bearer token.
 
 ```bash
-curl -fsS 'localhost:9999/v2/payments/cursor?limit=5' -H 'Authorization: Bearer demo' | jq '.pageInfo'
-curl -fsS 'localhost:9999/v2/payments/offset?startIndex=1&count=5' -H 'Authorization: Bearer demo' | jq 'keys'
-curl -fsS 'localhost:9999/v2/payments/next-url?page_size=5' -H 'Authorization: Bearer demo' | jq '.page.next'
+curl -fsS 'localhost:9999/v2/events/cursor?limit=5' -H 'Authorization: Bearer demo' | jq '.pageInfo'
+curl -fsS 'localhost:9999/v2/events/offset?startIndex=1&count=5' -H 'Authorization: Bearer demo' | jq 'keys'
+curl -fsS 'localhost:9999/v2/events/next-url?page_size=5' -H 'Authorization: Bearer demo' | jq '.page.next'
 ```
 
 The cursor response gives the next token. The offset response includes `Resources` and `totalResults`.
@@ -79,7 +79,7 @@ Request `startIndex=6` to read the second offset page. The third response gives 
 ## Check every page
 
 Compare the records in order with the generated dataset. A row count alone misses a duplicate that replaces a missing record.
-[The invoice sync test](Test-an-Invoice-Sync.md) shows how to keep a filter when a request fails.
+[The task sync test](Test-a-Task-Sync.md) shows how to keep a filter when a request fails.
 
 ## Set a request limit
 

@@ -105,13 +105,13 @@ function bindTester() {
     const message = {429: "Rate limited", 503: "Unavailable", 200: done ? "Sync complete" : "Page received"};
     displayStatus(event.status);
     byId("response").textContent = message[event.status];
-    byId("detail").textContent = failed ? "Retry after 0s" : "+" + event.rows + " invoices";
+    byId("detail").textContent = failed ? "Retry after 0s" : "+" + event.rows + " tasks";
     byId("page-no").textContent = "PAGE 0" + page;
-    byId("count").textContent = received + " of " + total + " invoices";
+    byId("count").textContent = received + " of " + total + " tasks";
     retry.querySelector("span").textContent = label;
     retry.querySelector("use").setAttribute("href", "./icons.svg#" + (done ? "arrow-counter-clockwise" : failed ? "arrow-clockwise" : "arrow-right"));
     byId("hint").textContent = failed ? "Choose a status code, then retry page 2." :
-      done ? "All 24 invoices arrived once, in order." : "The client kept the cursor. Fetch the last four invoices.";
+      done ? `All ${total} tasks arrived once, in order.` : `The client kept the cursor. Fetch the last ${total - received} tasks.`;
     for (const button of modes) button.setAttribute("aria-pressed", String(button.dataset.codeStatus === mode));
     Array.from(packets.children).forEach((cell, i) => {
       const active = i < received;
@@ -140,20 +140,32 @@ function bindSeeds() {
   const samples = JSON.parse(sample.dataset.samples);
   sample.querySelector(".sample-tools").hidden = false;
   const buttons = sample.querySelectorAll("[data-seed]");
-  function show(seed) {
+  const collection = byId("collection");
+  byId("sample-route").hidden = true;
+  collection.hidden = false;
+  let seed = "42";
+  function show() {
+    const records = samples[collection.value][seed];
+    const columns = Object.keys(records[0]);
+    sample.querySelectorAll("th").forEach((header, index) => { header.textContent = columns[index]; });
     const body = byId("rows");
     body.replaceChildren();
-    for (const invoice of samples[seed]) {
+    for (const record of records) {
       const row = body.insertRow();
-      for (const field of ["invoiceId", "vendorId", "amount"]) row.insertCell().textContent = invoice[field];
+      for (const field of columns) row.insertCell().textContent = record[field];
     }
-    byId("batch").textContent = "SEED " + seed;
-    byId("sample-update").textContent = "Seed " + seed + ". First amount " + samples[seed][0].amount + ".";
+    const caption = `First three ${collection.value} for seed ${seed}`;
+    byId("sample-caption").textContent = caption;
+    byId("sample-update").textContent = caption;
     for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.seed === seed));
-    refresh(sample.querySelector(".paper"));
+    refresh(sample.querySelector("table"));
   }
-  for (const button of buttons) button.addEventListener("click", () => show(button.dataset.seed));
-  show("42");
+  for (const button of buttons) button.addEventListener("click", () => {
+    seed = button.dataset.seed;
+    show();
+  });
+  collection.addEventListener("change", show);
+  show();
 }
 
 function bindQuickstart() {
@@ -161,8 +173,8 @@ function bindQuickstart() {
   const buttons = document.querySelectorAll("[data-code]");
   const tips = {
     "start-code": "Leave the server running. Send requests from a second terminal.",
-    "read-code": "Use curl and jq. With seed 42, the first invoice has ID inv-0001.",
-    "fault-code": "Request invoices again. After the 429, wait one second and retry for a 200."
+    "read-code": "Use curl and jq. With seed 42, the first task has ID task-0001.",
+    "fault-code": "Request tasks again. After the 429, wait one second and retry for a 200."
   };
   let timer;
   const feedback = copy.querySelector("span");

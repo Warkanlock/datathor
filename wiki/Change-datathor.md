@@ -20,7 +20,7 @@ for the rules each module follows.
 Start with a test that fails before the change. For a new pagination style, compare every record in order.
 The count can stay the same when the client skips one row and reads another twice.
 
-Use the payments spec to inspect the existing styles.
+Use the events spec to inspect the existing styles.
 
 ```bash
 uv run datathor validate examples/pagination-styles.json --strict

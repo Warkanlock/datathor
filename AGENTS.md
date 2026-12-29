@@ -70,7 +70,7 @@ the same inputs. Tests compare full payloads, not lengths.
 
 **A short page is the stop signal** for `offset` and `page` styles. An exact multiple ends with an empty page.
 
-**A committed generated file carries a regeneration test.** `tests/importers/fixtures/ledger_skeleton.json`
+**A committed generated file carries a regeneration test.** `tests/importers/fixtures/tracker_skeleton.json`
 is compared against a live `datathor import` run.
 
 **The UI has no build step.** Plain HTML and JS under `src/datathor/server/ui/static/`.

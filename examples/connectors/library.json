@@ -1,6 +1,6 @@
 {
   "datathor": "1",
-  "name": "cards",
+  "name": "library",
   "base_path": "/developer/v1",
   "auth": {
     "kind": "client_credentials",
@@ -11,90 +11,89 @@
   },
   "entities": [
     {
-      "name": "entity",
+      "name": "collection",
       "id_field": "id",
-      "id_format": "slug:ent",
+      "id_format": "slug:col",
       "count": 2,
       "fields": {
         "id": "string",
-        "entity_name": "company_name",
-        "account_number": { "integer": true, "min": 1000, "max": 9999 },
-        "is_primary": "boolean"
+        "name": "word",
+        "description": "sentence",
+        "is_public": "boolean"
       }
     },
     {
-      "name": "vendor",
+      "name": "author",
       "id_field": "id",
-      "id_format": "slug:vnd",
+      "id_format": "slug:aut",
       "count": 40,
       "fields": {
         "id": "string",
-        "name": "company_name",
-        "entity_id": { "ref": "entity.id" },
-        "owner_id": "uuid",
+        "name": "person_name",
+        "bio": { "type": "sentence", "nullable": true },
         "created_at": "iso_datetime"
       }
     },
     {
-      "name": "gl_account",
+      "name": "category",
       "id_field": "id",
-      "id_format": "slug:gla",
+      "id_format": "slug:cat",
       "count": 30,
       "fields": {
         "id": "string",
         "name": "word",
-        "code": "string",
-        "classification": { "enum": ["ASSET", "LIABILITY", "EXPENSE", "REVENUE", "EQUITY"], "unconfirmed": true },
+        "slug": "slug",
         "is_active": "boolean"
       }
     },
     {
-      "name": "bill",
+      "name": "document",
       "id_field": "id",
-      "id_format": "slug:bill",
+      "id_format": "slug:doc",
       "count": 120,
       "fields": {
         "id": "string",
-        "vendor_id": { "ref": "vendor.id" },
-        "entity_id": { "ref": "entity.id" },
-        "amount": { "decimal": 2, "min": 20, "max": 8000 },
-        "currency_code": "currency_code",
-        "issued_at": "iso_datetime",
-        "due_at": "iso_datetime",
-        "payment_status": { "enum": ["OPEN", "PAID", "VOID"], "unconfirmed": true },
+        "title": "sentence",
+        "author_id": { "ref": "author.id" },
+        "collection_id": { "ref": "collection.id" },
+        "category_id": { "ref": "category.id" },
+        "language": "language_code",
+        "page_count": { "integer": true, "min": 1, "max": 800 },
+        "updated_at": "iso_datetime",
+        "publish_status": { "enum": ["DRAFT", "PUBLISHED", "ARCHIVED"], "unconfirmed": true },
         "sync_ready": "boolean"
       }
     }
   ],
   "endpoints": [
     {
-      "path": "/entities",
-      "entity": "entity",
+      "path": "/collections",
+      "entity": "collection",
       "envelope": { "items": "data", "next_url": "page.next" },
       "pagination": { "style": "next_url", "param": "start", "size_param": "page_size", "default_size": 100 }
     },
     {
-      "path": "/vendors",
-      "entity": "vendor",
+      "path": "/authors",
+      "entity": "author",
       "envelope": { "items": "data", "next_url": "page.next" },
       "pagination": { "style": "next_url", "param": "start", "size_param": "page_size", "default_size": 25 }
     },
     {
-      "path": "/accounting/accounts",
-      "entity": "gl_account",
+      "path": "/categories",
+      "entity": "category",
       "envelope": { "items": "data", "next_url": "page.next" },
       "pagination": { "style": "next_url", "param": "start", "size_param": "page_size", "default_size": 25 }
     },
     {
-      "path": "/bills",
-      "entity": "bill",
-      "filters": { "sync_ready": "sync_ready", "entity_id": "entity_id", "updated_after": "issued_at:gte" },
+      "path": "/documents",
+      "entity": "document",
+      "filters": { "sync_ready": "sync_ready", "collection_id": "collection_id", "updated_after": "updated_at:gte" },
       "envelope": { "items": "data", "next_url": "page.next" },
       "pagination": { "style": "next_url", "param": "start", "size_param": "page_size", "default_size": 25 }
     },
     {
-      "path": "/bills/{id}",
-      "entity": "bill",
+      "path": "/documents/{id}",
+      "entity": "document",
       "single": true
     }
   ]

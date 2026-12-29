@@ -185,7 +185,7 @@ class EnumField(_Model):
 
 
 class DecimalField(_Model):
-    """A fixed-scale money value, rendered as a string so no float rounding reaches the client."""
+    """A fixed-scale decimal, rendered as a string so no float rounding reaches the client."""
 
     kind: Literal["decimal"] = "decimal"
     decimal: int = Field(default=2, ge=0, le=8)
@@ -253,7 +253,7 @@ class RefField(_Model):
 
 class EmbedField(_Model):
     """
-    Nested children, held inside the parent row because that is how the vendor returns them.
+    The parent row stores these nested children.
 
     `cap` bounds the total children generated for the whole entity, so a large parent
     count cannot make the dataset explode.
@@ -333,8 +333,7 @@ class Entity(_Model):
     @field_validator("id_format")
     @classmethod
     def _known_id_format(cls, value: str | None) -> str | None:
-        # Without this guard 'slug=vendor' loaded clean and silently produced something
-        # else, while 'vendor-0007' is the headline promise of a reproducible dataset.
+        # Reject malformed formats before the generator falls back to a positional ID.
         if value is None:
             return value
         if value.startswith(SLUG_FORMAT) and value.removeprefix(SLUG_FORMAT):
@@ -614,8 +613,7 @@ class Spec(_Model):
             if endpoint.single and not endpoint.path_params:
                 raise ValueError(f"endpoints.{index} is 'single' but path '{endpoint.path}' carries no path parameter")
 
-            # With from_embed the path names the parent, as in /invoices/{id}/lines: the id
-            # belongs to the invoice, and the rows come from that invoice's embed list.
+            # For /tasks/{id}/comments the ID identifies the parent task.
             owner = by_name[endpoint.entity]
             if endpoint.from_embed:
                 parent = by_name.get(endpoint.parent_entity or "")

@@ -10,16 +10,18 @@ from fastapi.testclient import TestClient
 from datathor.generate import generate
 from datathor.server import build_app
 from datathor.server.faults import FaultStore
-from datathor.spec import load
+from datathor.spec import Spec, load, loads
+from datathor.spec.starter import STARTER_SPEC
 
 REPO = Path(__file__).resolve().parents[1]
 EXAMPLES = REPO / "examples"
 
 DOCUMENTED = (
-    ("wiki/Point-a-Connector-at-the-Mock.md", "examples/connectors/cards.json"),
-    ("wiki/Build-a-Ledger-Mock.md", "examples/connectors/ledger.json"),
-    ("README.md", "examples/minimal.json"),
-    ("wiki/Install-and-Run.md", "examples/minimal.json"),
+    ("wiki/Point-a-Connector-at-the-Mock.md", "examples/connectors/library.json"),
+    ("wiki/Build-a-Tracker-Mock.md", "examples/connectors/tracker.json"),
+    ("README.md", None),
+    ("wiki/Install-and-Run.md", None),
+    ("wiki/Authenticate-a-Client.md", None),
 )
 
 CURL_PATH = re.compile(r"curl [^\n]*?'localhost:\d+(/[^'?]*)")
@@ -27,20 +29,20 @@ CONTROL_PLANE = "/_datathor"
 
 
 @pytest.mark.parametrize(("prose_file", "spec_path"), DOCUMENTED)
-def test_every_documented_file_and_spec_still_exists(prose_file: str, spec_path: str):
+def test_every_documented_file_and_spec_still_exists(prose_file: str, spec_path: str | None):
     # A rename must not leave this table pointing at a file that is gone, or the checks
     # below silently stop covering the prose they name.
     assert (REPO / prose_file).is_file(), f"{prose_file} is in DOCUMENTED but does not exist"
-    assert (REPO / spec_path).is_file(), f"{spec_path} is in DOCUMENTED but does not exist"
+    if spec_path is not None:
+        assert (REPO / spec_path).is_file(), f"{spec_path} is in DOCUMENTED but does not exist"
 
 
-def _client(spec_path: str) -> TestClient:
-    spec = load(REPO / spec_path)
-    return TestClient(build_app(spec, generate(spec, seed=42), FaultStore()))
+def _spec(spec_path: str | None) -> Spec:
+    return loads(json.dumps(STARTER_SPEC)) if spec_path is None else load(REPO / spec_path)
 
 
-def _token(client: TestClient, spec_path: str) -> dict[str, str]:
-    token_path = load(REPO / spec_path).auth.token_path
+def _token(client: TestClient, spec: Spec) -> dict[str, str]:
+    token_path = spec.auth.token_path
     if not token_path:
         return {}
     body = client.post(token_path, json={"grant_type": "client_credentials"}).json()
@@ -48,11 +50,12 @@ def _token(client: TestClient, spec_path: str) -> dict[str, str]:
 
 
 @pytest.mark.parametrize(("prose_file", "spec_path"), DOCUMENTED)
-def test_every_documented_curl_reaches_a_real_route(prose_file: str, spec_path: str):
+def test_every_documented_curl_reaches_a_real_route(prose_file: str, spec_path: str | None):
     prose = (REPO / prose_file).read_text(encoding="utf-8")
-    client = _client(spec_path)
-    headers = _token(client, spec_path)
-    base = load(REPO / spec_path).base_path
+    spec = _spec(spec_path)
+    client = TestClient(build_app(spec, generate(spec, seed=42), FaultStore()))
+    headers = _token(client, spec)
+    base = spec.base_path
 
     checked = 0
     for path in CURL_PATH.findall(prose):
@@ -67,13 +70,14 @@ def test_every_documented_curl_reaches_a_real_route(prose_file: str, spec_path: 
 
 
 @pytest.mark.parametrize(("prose_file", "spec_path"), DOCUMENTED)
-def test_every_documented_curl_carries_the_token_when_the_spec_has_auth(prose_file: str, spec_path: str):
+def test_every_documented_curl_carries_the_token_when_the_spec_has_auth(prose_file: str, spec_path: str | None):
     # Stronger than the status check: a bearer_static spec accepts any token, so a missing
     # header would pass above while still teaching a reader the wrong call.
-    if load(REPO / spec_path).auth.token_path is None:
+    spec = _spec(spec_path)
+    if spec.auth.token_path is None:
         pytest.skip("this spec declares no handshake")
     prose = (REPO / prose_file).read_text(encoding="utf-8")
-    base = load(REPO / spec_path).base_path
+    base = spec.base_path
 
     for block in re.findall(r"```bash\n(.*?)```", prose, re.DOTALL):
         # Join continuation lines, so a call split over two lines reads as one command.
@@ -86,20 +90,19 @@ def test_every_documented_curl_carries_the_token_when_the_spec_has_auth(prose_fi
             assert "Authorization" in line, f"{prose_file} shows a guarded call with no token:\n  {line.strip()}"
 
 
-def test_the_readme_spec_matches_the_starter_and_serves_the_documented_invoice() -> None:
-    from datathor.cli.starter import STARTER_SPEC
-    from datathor.spec import loads
-
+def test_the_readme_and_install_guide_show_the_first_starter_task() -> None:
     readme = (REPO / "README.md").read_text(encoding="utf-8")
     snippet = re.findall(r"```json\n(.*?)\n```", readme, re.DOTALL)[0]
     spec = loads(snippet)
     assert json.loads(snippet) == STARTER_SPEC
     assert not spec.warnings
     dataset = generate(spec, seed=42)
-    invoice = dataset.of("invoice")[0]
-    expected = {key: invoice[key] for key in ("invoiceId", "vendorId", "amount")}
+    task = dataset.of("task")[0]
+    expected = {key: task[key] for key in ("taskId", "projectId", "priority")}
     assert json.dumps(expected) in readme
-    assert dataset.find("vendor", "id", invoice["vendorId"]) is not None
+    guide = (REPO / "wiki/Install-and-Run.md").read_text(encoding="utf-8")
+    assert expected in [json.loads(block) for block in re.findall(r"```json\n(.*?)\n```", guide, re.DOTALL)]
+    assert dataset.find("project", "id", task["projectId"]) is not None
     assert "# true" in readme.splitlines()
 
 

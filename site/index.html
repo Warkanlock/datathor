@@ -15,7 +15,7 @@
   <meta property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="The datathor invoice replay shows a 429 rate limit on page two.">
+  <meta property="og:image:alt" content="The datathor task replay shows a 429 rate limit on page two.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./datathor.svg">
   <link rel="preload" href="./geist.woff2" as="font" type="font/woff2" crossorigin>
@@ -40,14 +40,14 @@
   <main id="main" tabindex="-1">
     <section class="hero wrap" aria-labelledby="headline">
       <div class="pitch">
-        <a class="version caption-1" href="https://github.com/Warkanlock/datathor/releases/tag/v0.2.1"><i></i> v0.2.1 <span>Release notes</span> <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
+        <a class="version caption-1" href="https://github.com/Warkanlock/datathor/releases/tag/v0.3.0"><i></i> v0.3.0 <span>Release notes</span> <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
         <h1 class="heading-1" id="headline">Run a local<br>mock API from JSON.</h1>
         <p class="lead body-7">Reproduce pagination, rate limits and retries with seeded data, a Python CLI and a web UI.</p>
         <a class="primary button-md" href="#start"><svg class="icon" aria-hidden="true"><use href="./icons.svg#terminal"></use></svg> Start a local API <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg></a>
         <p class="meta caption-2">Python 3.11+ <span aria-hidden="true">/</span> MIT license <span aria-hidden="true">/</span> 7 pagination styles</p>
       </div>
 
-      <figure class="tester" aria-label="Interactive invoice sync replay" data-events='{{EVENTS}}' data-scenarios='{{SCENARIOS}}'>
+      <figure class="tester" aria-label="Interactive task sync replay" data-events='{{EVENTS}}' data-scenarios='{{SCENARIOS}}'>
         <div class="instrument">
           <svg class="cords" aria-hidden="true" viewBox="0 0 860 460" fill="none">
             <defs>
@@ -80,7 +80,7 @@
               <span class="caption-3 mono">API REPLAY</span>
             </div>
             <div class="display mono">
-              <div class="route caption-2"><b>GET</b> /api/v1/invoices <span id="page-no">PAGE 02</span></div>
+              <div class="route caption-2"><b>GET</b> /api/v1/tasks <span id="page-no">PAGE 02</span></div>
               <div class="reading">
                 <svg id="digits" aria-hidden="true" viewBox="0 0 119 49"><text x="0" y="42" font-size="48">429</text></svg>
                 <div class="response">
@@ -89,10 +89,10 @@
                 </div>
               </div>
               <div class="packets" aria-hidden="true"></div>
-              <div class="readout caption-2"><span id="count">10 of 24 invoices</span><span id="seed">SEED 42</span></div>
+              <div class="readout caption-2"><span id="count">10 of 28 tasks</span><span id="seed">SEED 42</span></div>
             </div>
             <div class="controls" hidden>
-              <div class="code-bank" role="group" aria-labelledby="response-label">
+              <div role="group" aria-labelledby="response-label">
                 <p id="response-label" class="engraved mono caption-3">Page 2 response</p>
                 <div class="keys">
                   <button type="button" class="key mono button-md" data-code-status="200" aria-pressed="false" aria-label="200 OK">200</button>
@@ -116,28 +116,34 @@
     <section class="wrap block split" id="playground" aria-labelledby="seed-title">
       <div>
         <p class="kicker caption-3 mono">01 / Seed playground</p>
-        <h2 class="heading-2" id="seed-title">Recreate the same invoices.</h2>
-        <p>Pick a seed to see the first three invoices from the starter API. Switch back to 42 to restore the original amounts and vendor IDs.</p>
+        <h2 class="heading-2" id="seed-title">Repeat a test with the same data.</h2>
+        <p>Choose a collection and change the seed. Switch back to 42 to see the original three rows again.</p>
         <p>Keep the spec, seed and package versions fixed to replay a failing test in CI.</p>
         <a class="text-link button-sm" href="./guides/Write-a-Spec.html">Write your JSON spec <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a>
       </div>
       <div class="sample" data-samples='{{SAMPLES}}'>
         <div class="sample-tools" hidden>
           <span class="title-4"><svg class="icon" aria-hidden="true"><use href="./icons.svg#database"></use></svg> Seed</span>
-          <div class="selector mono" role="group" aria-label="Invoice seed">
+          <div class="selector mono" role="group" aria-label="Data seed">
             <button class="button-sm" data-seed="42" aria-pressed="true">42</button>
             <button class="button-sm" data-seed="17" aria-pressed="false">17</button>
             <button class="button-sm" data-seed="89" aria-pressed="false">89</button>
           </div>
         </div>
-        <div class="paper mono">
-          <div class="paper-top"><span class="caption-3">INVOICE PREVIEW</span><span class="caption-4" id="batch">SEED 42</span></div>
+        <div class="result mono">
+          <div class="result-top">
+            <span class="caption-3">GET</span>
+            <span id="sample-route" class="caption-2">/api/v1/tasks</span>
+            <select id="collection" class="caption-2" aria-label="Preview collection" hidden>
+              <option value="tasks">/api/v1/tasks</option>
+              <option value="projects">/api/v1/projects</option>
+            </select>
+          </div>
           <table class="caption-2">
-            <caption class="sr-only">First three invoices in the starter API</caption>
-            <thead><tr><th>invoiceId</th><th>vendorId</th><th>amount</th></tr></thead>
-            <tbody id="rows">{{INVOICES}}</tbody>
+            <caption class="sr-only" id="sample-caption">First three tasks in the starter API</caption>
+            <thead><tr><th>taskId</th><th>projectId</th><th>priority</th></tr></thead>
+            <tbody id="rows">{{SAMPLE_ROWS}}</tbody>
           </table>
-          <div class="paper-base caption-5"><span>3 / 200 invoices</span><span class="barcode" aria-hidden="true"></span></div>
         </div>
         <p role="status" class="sr-only" id="sample-update"></p>
       </div>
@@ -151,30 +157,30 @@
           <p>Use Python 3.11 or newer and <a href="https://docs.astral.sh/uv/">uv</a>. Start in an empty directory.</p>
           <div class="steps-list" hidden role="group" aria-label="Quickstart commands">
             <button data-code="start-code" aria-pressed="true" class="title-3"><span class="mono caption-3">1</span> Start the server <svg class="icon" aria-hidden="true"><use href="./icons.svg#caret-right"></use></svg></button>
-            <button data-code="read-code" aria-pressed="false" class="title-3"><span class="mono caption-3">2</span> Read invoices <svg class="icon" aria-hidden="true"><use href="./icons.svg#caret-right"></use></svg></button>
+            <button data-code="read-code" aria-pressed="false" class="title-3"><span class="mono caption-3">2</span> Read tasks <svg class="icon" aria-hidden="true"><use href="./icons.svg#caret-right"></use></svg></button>
             <button data-code="fault-code" aria-pressed="false" class="title-3"><span class="mono caption-3">3</span> Add a rate limit <svg class="icon" aria-hidden="true"><use href="./icons.svg#caret-right"></use></svg></button>
           </div>
-          <p class="caption-2">Once the server starts, open the <a href="http://127.0.0.1:9999/_datathor">web UI</a> to inspect 200 invoices and 25 vendors.</p>
+          <p class="caption-2">Once the server starts, open the <a href="http://127.0.0.1:9999/_datathor">web UI</a> to inspect 200 tasks and 25 projects.</p>
         </div>
         <div class="terminal">
           <div class="bar mono caption-2" hidden><span id="shell">Terminal 1</span><button class="button-sm" id="copy" aria-live="polite" hidden><svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg> <span>Copy commands</span></button></div>
-          <pre id="start-code"><code>uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.2.1/datathor-0.2.1-py3-none-any.whl
+          <pre id="start-code"><code>uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.3.0/datathor-0.3.0-py3-none-any.whl
 datathor init --name demo --out demo.json
 datathor validate demo.json --strict
 datathor serve demo.json --seed 42</code></pre>
           <pre id="read-code"><code>TOKEN=$(curl -fsS -X POST http://127.0.0.1:9999/oauth/token | jq -r .access_token)
-curl -i 'http://127.0.0.1:9999/api/v1/invoices?page-size=2' \
+curl -i 'http://127.0.0.1:9999/api/v1/tasks?page-size=2' \
   -H "Authorization: Bearer $TOKEN"</code></pre>
           <pre id="fault-code"><code>curl -fsS http://127.0.0.1:9999/_datathor/api/faults \
   -H 'Content-Type: application/json' \
-  -d '{"path":"/invoices","status":429,"retry_after":1,"times":1}'</code></pre>
+  -d '{"path":"/tasks","status":429,"retry_after":1,"times":1}'</code></pre>
           <p class="tip caption-2" id="tip" hidden aria-live="polite">Leave the server running. Send requests from a second terminal.</p>
         </div>
       </div>
     </section>
     <section class="wrap statement" aria-labelledby="claim">
-      <div class="trace-strip mono caption-4" role="group" aria-label="Invoice replay HTTP status codes"></div>
-      <h2 class="heading-2" id="claim">A retry can skip an invoice.<br>Check every row in order.</h2>
+      <div class="trace-strip mono caption-4" role="group" aria-label="Task replay HTTP status codes"></div>
+      <h2 class="heading-2" id="claim">A retry can skip a record.<br>Check every row in order.</h2>
     </section>
 
     <section class="wrap block" id="examples" aria-labelledby="examples-title">
@@ -182,19 +188,19 @@ curl -i 'http://127.0.0.1:9999/api/v1/invoices?page-size=2' \
         <div>
           <p class="kicker caption-3 mono">03 / Examples</p>
           <h2 class="heading-2" id="examples-title">Test a retry in Python.</h2>
-          <p>The Ledger example selects 24 of 120 invoices by date. Page two returns a 429. The client keeps the cursor and filter, retries and checks each invoice.</p>
+          <p>The Tracker example selects 28 of 120 tasks by date. Page two returns a 429. The client keeps the cursor and filter, retries and checks each task.</p>
           <a class="text-link button-sm" download href="./retry.zip"><svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg> Download the example <span class="caption-4 mono">ZIP</span></a>
         </div>
         <div class="replay-code">
           <p class="body-2">Unzip the example and run this command in the extracted directory.</p>
-          <div class="snippet"><pre><code>uv run --with https://github.com/Warkanlock/datathor/releases/download/v0.2.1/datathor-0.2.1-py3-none-any.whl python retry.py</code></pre>
+          <div class="snippet"><pre><code>uv run --with https://github.com/Warkanlock/datathor/releases/download/v0.3.0/datathor-0.3.0-py3-none-any.whl python retry.py</code></pre>
           <a href="https://github.com/Warkanlock/datathor/blob/main/examples/retry.py">Inspect the Python client <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a></div>
         </div>
       </div>
       <ul class="examples">
-        <li><a href="./minimal.json" download>Invoice lines</a><span>Compare the lines in each invoice with the lines from its own endpoint.</span><small class="caption-4 mono">JSON <svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg></small></li>
-        <li><a href="./pagination-styles.json" download>Pagination</a><span>Fetch the same 47 payments with seven paging styles.</span><small class="caption-4 mono">JSON <svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg></small></li>
-        <li><a href="./guides/Point-a-Connector-at-the-Mock.html">Your own client</a><span>Fail the second request and compare all 120 bills with a fixture.</span><small class="caption-4 mono">Guide <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></small></li>
+        <li><a href="./minimal.json" download>Task comments</a><span>Compare embedded comments with the rows from the comments endpoint.</span><small class="caption-4 mono">JSON <svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg></small></li>
+        <li><a href="./pagination-styles.json" download>Pagination</a><span>Fetch the same 47 events with seven paging styles.</span><small class="caption-4 mono">JSON <svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg></small></li>
+        <li><a href="./guides/Point-a-Connector-at-the-Mock.html">Your own client</a><span>Fail the second request and compare all 120 documents with a fixture.</span><small class="caption-4 mono">Guide <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></small></li>
         <li><a href="./guides/Make-the-API-Fail.html">Fault injection</a><span>Distinguish a slow response from a broken connection.</span><small class="caption-4 mono">Guide <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></small></li>
         <li><a href="https://github.com/Warkanlock/datathor/blob/main/docs/recipes/ci.md">CI setup</a><span>Start a server per job and wait for it to respond.</span><small class="caption-4 mono">Guide <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></small></li>
       </ul>
@@ -202,7 +208,7 @@ curl -i 'http://127.0.0.1:9999/api/v1/invoices?page-size=2' \
     <section class="wrap block" id="benchmarks" aria-labelledby="bench-title">
       <p class="kicker caption-3 mono">04 / Benchmarks</p>
       <h2 class="heading-2" id="bench-title">Local benchmark results</h2>
-      <p>Median of nine runs with datathor 0.2.0 and Python 3.13.18 on one arm64 machine. The sync reads 25 pages in memory. Timings exclude the network and server startup.</p>
+      <p>Median of nine runs with datathor 0.3.0 and Python 3.13.18 on one arm64 machine. The sync reads 25 pages in memory. Timings exclude the network and server startup.</p>
       <figure class="chart" aria-label="Workload times in milliseconds">
         <figcaption class="mono caption-3"><span>Workload</span><span>Median</span><span>Min to max</span></figcaption>
         {{MEASUREMENTS}}
@@ -219,8 +225,12 @@ curl -i 'http://127.0.0.1:9999/api/v1/invoices?page-size=2' \
           <dd>Any HTTP client can call the local server. Python tests can also <a href="./guides/Test-a-Client.html">run the mock in memory</a> without opening a port.</dd>
         </div>
         <div>
+          <dt>Can I choose my own collection name?</dt>
+          <dd>Yes. Run <code>datathor init --collection devices --out devices.json</code>. Replace <code>devices</code> with your route name. <a href="./guides/Install-and-Run.html">Start the server</a> to list records or look one up by ID.</dd>
+        </div>
+        <div>
           <dt>Can I use a different page format on each route?</dt>
-          <dd>Yes. Choose one of <a href="./guides/Pagination.html">seven pagination styles</a> per endpoint. For example, use cursors for invoices and offsets for vendors.</dd>
+          <dd>Yes. Choose one of <a href="./guides/Pagination.html">seven pagination styles</a> per endpoint. For example, use cursors for tasks and offsets for projects.</dd>
         </div>
         <div>
           <dt>How do I trigger a failure on page two?</dt>

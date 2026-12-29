@@ -76,9 +76,9 @@ VIRTUAL_ENV="$WORK/venv" uv pip install "$WHEEL" >"$WORK/install.log" 2>&1 \
   && ok "installed from the wheel" || bad "install failed: $(tail -3 "$WORK/install.log")" blocker
 
 if "$WORK/venv/bin/python" -I -W error "$REPO/examples/retry.py" >"$WORK/replay.log" 2>&1; then
-  ok "the installed wheel replays the invoice sync without warnings"
+  ok "the installed wheel replays the task sync without warnings"
 else
-  bad "invoice replay failed: $(tail -3 "$WORK/replay.log")" blocker
+  bad "task replay failed: $(tail -3 "$WORK/replay.log")" blocker
 fi
 
 # The UI ships as package data. A path move silently drops it, and the failure only
@@ -146,14 +146,14 @@ fi
 step "auth guard and handshake"
 port=$((port + 1))
 if start_server examples/minimal.json "$port"; then
-  check "a call with no token is refused" 401 "$(code "127.0.0.1:$port/api/v1/invoices")"
-  check "an invented token is refused" 401 "$(code "127.0.0.1:$port/api/v1/invoices" -H 'Authorization: Bearer made-up')"
+  check "a call with no token is refused" 401 "$(code "127.0.0.1:$port/api/v1/tasks")"
+  check "an invented token is refused" 401 "$(code "127.0.0.1:$port/api/v1/tasks" -H 'Authorization: Bearer made-up')"
   TOKEN=$(token_for "$port" /oauth/token)
-  check "a token from the handshake is accepted" 200 "$(code "127.0.0.1:$port/api/v1/invoices" -H "Authorization: Bearer $TOKEN")"
+  check "a token from the handshake is accepted" 200 "$(code "127.0.0.1:$port/api/v1/tasks" -H "Authorization: Bearer $TOKEN")"
   curl -s -X POST "127.0.0.1:$port/oauth/token" -d '{}' -H 'content-type: application/json' | grep -q expires_in \
     && ok "the handshake states expires_in" || bad "the handshake omits expires_in" blocker
-  check "a forged cursor is rejected" 400 "$(code "127.0.0.1:$port/api/v1/invoices?page-cursor=ZmFrZQ" -H "Authorization: Bearer $TOKEN")"
-  check "an unknown sub-collection parent gives 404" 404 "$(code "127.0.0.1:$port/api/v1/invoices/nope-9999/lines" -H "Authorization: Bearer $TOKEN")"
+  check "a forged cursor is rejected" 400 "$(code "127.0.0.1:$port/api/v1/tasks?page-cursor=ZmFrZQ" -H "Authorization: Bearer $TOKEN")"
+  check "an unknown sub-collection parent gives 404" 404 "$(code "127.0.0.1:$port/api/v1/tasks/nope-9999/comments" -H "Authorization: Bearer $TOKEN")"
   stop_server
 fi
 
@@ -165,20 +165,20 @@ if start_server examples/minimal.json "$port"; then
   A="Authorization: Bearer $TOKEN"
   fault() { curl -s -o /dev/null -X POST "127.0.0.1:$port/_datathor/api/faults" -H 'content-type: application/json' -d "$1"; }
 
-  fault '{"path":"/invoices","status":429,"retry_after":1,"after":1,"times":2}'
-  check "a scheduled fault lets the first call through" 200 "$(code "127.0.0.1:$port/api/v1/invoices" -H "$A")"
-  check "the scheduled fault fires on call two" 429 "$(code "127.0.0.1:$port/api/v1/invoices" -H "$A")"
-  check "the scheduled fault fires again on call three" 429 "$(code "127.0.0.1:$port/api/v1/invoices" -H "$A")"
-  check "a spent fault stops firing" 200 "$(code "127.0.0.1:$port/api/v1/invoices" -H "$A")"
+  fault '{"path":"/tasks","status":429,"retry_after":1,"after":1,"times":2}'
+  check "a scheduled fault lets the first call through" 200 "$(code "127.0.0.1:$port/api/v1/tasks" -H "$A")"
+  check "the scheduled fault fires on call two" 429 "$(code "127.0.0.1:$port/api/v1/tasks" -H "$A")"
+  check "the scheduled fault fires again on call three" 429 "$(code "127.0.0.1:$port/api/v1/tasks" -H "$A")"
+  check "a spent fault stops firing" 200 "$(code "127.0.0.1:$port/api/v1/tasks" -H "$A")"
 
-  fault '{"path":"/invoices","status":400,"body":{"error_code":"INVALID_REQUEST"}}'
-  curl -s "127.0.0.1:$port/api/v1/invoices" -H "$A" | grep -q INVALID_REQUEST \
+  fault '{"path":"/tasks","status":400,"body":{"error_code":"INVALID_REQUEST"}}'
+  curl -s "127.0.0.1:$port/api/v1/tasks" -H "$A" | grep -q INVALID_REQUEST \
     && ok "a fault can replace the response body" || bad "a fault body did not reach the client" blocker
 
-  fault '{"path":"/invoices","mode":"truncate","truncate_to":1}'
+  fault '{"path":"/tasks","mode":"truncate","truncate_to":1}'
   python3 -c "
 import json, urllib.request
-request = urllib.request.Request('http://127.0.0.1:$port/api/v1/invoices?page-size=10', headers={'Authorization': 'Bearer $TOKEN'})
+request = urllib.request.Request('http://127.0.0.1:$port/api/v1/tasks?page-size=10', headers={'Authorization': 'Bearer $TOKEN'})
 body = json.loads(urllib.request.urlopen(request, timeout=5).read())
 # A short page that keeps its cursor is the trap: correct stop signal for offset and page,
 # wrong for cursor. Both must be observable.
@@ -186,16 +186,16 @@ assert len(body['items']) == 1, body
 assert body['pageInfo']['nextPageCursor'], 'the truncated page dropped its cursor'
 " 2>/dev/null && ok "truncate shortens the page and keeps the paging keys" || bad "truncate did not keep the paging keys" blocker
 
-  fault '{"path":"/invoices","mode":"slow","delay_ms":600}'
-  elapsed=$(curl -s -o /dev/null -w '%{time_total}' "127.0.0.1:$port/api/v1/invoices" -H "$A")
+  fault '{"path":"/tasks","mode":"slow","delay_ms":600}'
+  elapsed=$(curl -s -o /dev/null -w '%{time_total}' "127.0.0.1:$port/api/v1/tasks" -H "$A")
   python3 -c "import sys; sys.exit(0 if float('$elapsed') >= 0.5 else 1)" \
     && ok "slow delays the answer (${elapsed}s)" || bad "slow did not delay the answer (${elapsed}s)" blocker
 
-  fault '{"path":"/invoices","mode":"close"}'
+  fault '{"path":"/tasks","mode":"close"}'
   python3 -c "
 from http.client import HTTPConnection, IncompleteRead
 connection = HTTPConnection('127.0.0.1:$port', timeout=5)
-connection.request('GET', '/api/v1/invoices', headers={'Authorization': 'Bearer $TOKEN'})
+connection.request('GET', '/api/v1/tasks', headers={'Authorization': 'Bearer $TOKEN'})
 response = connection.getresponse()
 # The status line is already written, so it reads 200. What matters is the read failing,
 # so a client cannot route this to its auth-failure branch.
@@ -208,7 +208,7 @@ raise SystemExit('the aborted body was readable')
 " 2>/dev/null && ok "close aborts the body and never reads as a refusal" || bad "close did not abort the body" blocker
 
   curl -s -o /dev/null -X DELETE "127.0.0.1:$port/_datathor/api/faults"
-  check "clearing faults restores the route" 200 "$(code "127.0.0.1:$port/api/v1/invoices" -H "$A")"
+  check "clearing faults restores the route" 200 "$(code "127.0.0.1:$port/api/v1/tasks" -H "$A")"
   stop_server
 fi
 
@@ -231,8 +231,8 @@ step "CLI round trips"
 python3 -c "import json; json.load(open('$WORK/w.json'))" 2>/dev/null \
   && ok "init writes plain JSON to standard output" || bad "init output is not parseable JSON" blocker
 
-ARTIFACT=examples/connectors/ledger-entities.json
-"$WORK/venv/bin/datathor" import "$ARTIFACT" --name ledger 2>"$WORK/gaps.txt" >"$WORK/skel.json"
+ARTIFACT=examples/connectors/tracker-entities.json
+"$WORK/venv/bin/datathor" import "$ARTIFACT" --name tracker 2>"$WORK/gaps.txt" >"$WORK/skel.json"
 python3 -c "import json; json.load(open('$WORK/skel.json'))" 2>/dev/null \
   && ok "import keeps standard output valid JSON while gaps go to standard error" \
   || bad "import polluted standard output" blocker

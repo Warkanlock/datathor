@@ -56,17 +56,17 @@ def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path
 def test_replay_contains_the_runnable_example_and_its_actual_trace(tmp_path: Path) -> None:
     stage_site(tmp_path)
     with zipfile.ZipFile(tmp_path / "retry.zip") as archive:
-        assert set(archive.namelist()) == {"retry.py", "connectors/ledger.json", "LICENSE"}
-        for name in ("retry.py", "connectors/ledger.json"):
+        assert set(archive.namelist()) == {"retry.py", "connectors/tracker.json", "LICENSE"}
+        for name in ("retry.py", "connectors/tracker.json"):
             assert archive.read(name) == (ROOT / "examples" / name).read_bytes()
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     events = json.loads(re.search(r"data-events='([^']+)'", html)[1])
     scenarios = json.loads(unescape(re.search(r"data-scenarios='([^']+)'", html)[1]))
     assert events == scenarios["429"]
     assert {status: [(event["status"], event["rows"]) for event in trace] for status, trace in scenarios.items()} == {
-        "200": [(200, 10), (200, 10), (200, 4)],
-        "429": [(200, 10), (429, 0), (200, 10), (200, 4)],
-        "503": [(200, 10), (503, 0), (200, 10), (200, 4)],
+        "200": [(200, 10), (200, 10), (200, 8)],
+        "429": [(200, 10), (429, 0), (200, 10), (200, 8)],
+        "503": [(200, 10), (503, 0), (200, 10), (200, 8)],
     }
 
 
@@ -74,14 +74,17 @@ def test_seed_preview_matches_the_starter_api(tmp_path: Path) -> None:
     stage_site(tmp_path)
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     samples = json.loads(unescape(re.search(r"data-samples='([^']+)'", html)[1]))
-    assert set(samples) == {"42", "17", "89"}
+    fields = {"tasks": ("taskId", "projectId", "priority"), "projects": ("id", "region", "status")}
+    assert set(samples) == fields.keys()
+    assert all(set(group) == {"42", "17", "89"} for group in samples.values())
     spec = loads(CliRunner().invoke(app, ["init", "--name", "demo"]).stdout)
-    for seed, preview in samples.items():
+    for seed in samples["tasks"]:
         with TestClient(build_app(spec, generate(spec, seed=int(seed)))) as client:
             token = client.post("/oauth/token", json={"grant_type": "client_credentials"}).raise_for_status().json()["access_token"]
-            response = client.get("/api/v1/invoices?page-size=3", headers={"Authorization": f"Bearer {token}"})
-            invoices = response.raise_for_status().json()["items"]
-            assert preview == [{key: row[key] for key in ("invoiceId", "vendorId", "amount")} for row in invoices]
+            for collection, columns in fields.items():
+                response = client.get(f"/api/v1/{collection}?page-size=3", headers={"Authorization": f"Bearer {token}"})
+                records = response.raise_for_status().json()["items"]
+                assert samples[collection][seed] == [{key: row[key] for key in columns} for row in records]
 
 
 def test_the_chart_matches_the_measured_times_and_scale(tmp_path: Path) -> None:

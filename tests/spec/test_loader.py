@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from datathor.spec import PaginationStyle, RefField, SpecError, load, loads
-from datathor.spec.models import DecimalField, EmbedField, EnumField, ScalarField
+from datathor.spec.models import DecimalField, EmbedField, EnumField, IntegerRangeField, ScalarField
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
 
@@ -16,10 +16,10 @@ MINIMAL = """
   "name": "demo",
   "base_path": "/api/v1",
   "entities": [
-    {"name": "vendor", "id_field": "id", "count": 3,
-     "fields": {"id": "string", "name": "company_name"}}
+    {"name": "project", "id_field": "id", "count": 3,
+     "fields": {"id": "string", "name": "word"}}
   ],
-  "endpoints": [{"path": "/vendors", "entity": "vendor"}]
+  "endpoints": [{"path": "/projects", "entity": "project"}]
 }
 """
 
@@ -35,14 +35,14 @@ def test_minimal_spec_loads():
     assert spec.name == "demo"
     assert spec.base_path == "/api/v1"
     assert len(spec.entities) == 1
-    assert spec.entity("vendor").count == 3
+    assert spec.entity("project").count == 3
 
 
 def test_shorthand_string_becomes_a_scalar_field():
     spec = loads(MINIMAL)
-    field = spec.entity("vendor").fields["name"]
+    field = spec.entity("project").fields["name"]
     assert isinstance(field, ScalarField)
-    assert field.type == "company_name"
+    assert field.type == "word"
 
 
 def test_unknown_field_type_names_the_path():
@@ -81,10 +81,10 @@ def test_ref_must_be_a_dotted_pair():
 
 def test_id_field_must_be_declared():
     body = json.loads(MINIMAL)
-    body["entities"][0]["id_field"] = "vendorId"
+    body["entities"][0]["id_field"] = "projectId"
     with pytest.raises(SpecError) as exc:
         loads(json.dumps(body))
-    assert "id_field 'vendorId' is not in fields" in exc.value.render()
+    assert "id_field 'projectId' is not in fields" in exc.value.render()
 
 
 def test_duplicate_entity_names_are_rejected():
@@ -92,7 +92,7 @@ def test_duplicate_entity_names_are_rejected():
     body["entities"].append(dict(body["entities"][0]))
     with pytest.raises(SpecError) as exc:
         loads(json.dumps(body))
-    assert "duplicate entity names: vendor" in exc.value.render()
+    assert "duplicate entity names: project" in exc.value.render()
 
 
 def test_endpoint_entity_must_exist():
@@ -113,23 +113,23 @@ def test_single_endpoint_needs_a_path_parameter():
 
 def test_path_parameter_must_name_a_field():
     body = json.loads(MINIMAL)
-    body["endpoints"][0] = {"path": "/vendors/{vendorId}", "entity": "vendor", "single": True}
+    body["endpoints"][0] = {"path": "/projects/{projectId}", "entity": "project", "single": True}
     with pytest.raises(SpecError) as exc:
         loads(json.dumps(body))
-    assert "path parameter 'vendorId' is not a field" in exc.value.render()
+    assert "path parameter 'projectId' is not a field" in exc.value.render()
 
 
 def test_filter_must_name_a_field():
     body = json.loads(MINIMAL)
-    body["endpoints"][0]["filters"] = {"companyId": "company"}
+    body["endpoints"][0]["filters"] = {"teamId": "team"}
     with pytest.raises(SpecError) as exc:
         loads(json.dumps(body))
-    assert "endpoints.0.filters.companyId points at unknown field 'company'" in exc.value.render()
+    assert "endpoints.0.filters.teamId points at unknown field 'team'" in exc.value.render()
 
 
 def test_path_must_start_with_a_slash():
     body = json.loads(MINIMAL)
-    body["endpoints"][0]["path"] = "vendors"
+    body["endpoints"][0]["path"] = "projects"
     with pytest.raises(SpecError) as exc:
         loads(json.dumps(body))
     assert "must start with '/'" in exc.value.render()
@@ -143,8 +143,8 @@ def test_unsupported_spec_version_is_rejected():
 
 def test_unknown_top_level_key_is_rejected():
     with pytest.raises(SpecError) as exc:
-        loads(_spec(vendor_notes="anything"))
-    assert "vendor_notes" in exc.value.render()
+        loads(_spec(project_notes="anything"))
+    assert "project_notes" in exc.value.render()
 
 
 def test_broken_json_reports_the_line_and_column():
@@ -171,15 +171,23 @@ def test_several_problems_are_all_reported():
 
 def test_embed_to_missing_entity_is_rejected():
     body = json.loads(MINIMAL)
-    body["entities"][0]["fields"]["lines"] = {"embed": "vendor_line"}
+    body["entities"][0]["fields"]["comments"] = {"embed": "project_note"}
     with pytest.raises(SpecError) as exc:
         loads(json.dumps(body))
-    assert "unknown entity 'vendor_line'" in exc.value.render()
+    assert "unknown entity 'project_note'" in exc.value.render()
+
+
+def test_decimal_range_preserves_the_requested_scale() -> None:
+    body = json.loads(MINIMAL)
+    body["entities"][0]["fields"]["duration"] = {"decimal": 3, "min": 10, "max": 100}
+    field = loads(json.dumps(body)).entity("project").fields["duration"]
+    assert isinstance(field, DecimalField)
+    assert field.decimal == 3
 
 
 def test_decimal_range_must_be_ordered():
     body = json.loads(MINIMAL)
-    body["entities"][0]["fields"]["amount"] = {"decimal": 2, "min": 100, "max": 10}
+    body["entities"][0]["fields"]["duration"] = {"decimal": 2, "min": 100, "max": 10}
     with pytest.raises(SpecError) as exc:
         loads(json.dumps(body))
     assert "is above max" in exc.value.render()
@@ -187,8 +195,8 @@ def test_decimal_range_must_be_ordered():
 
 def test_embed_count_must_be_ordered():
     body = json.loads(MINIMAL)
-    body["entities"].append({"name": "line", "id_field": "id", "embedded_only": True, "count": 0, "fields": {"id": "string"}})
-    body["entities"][0]["fields"]["lines"] = {"embed": "line", "count": [5, 1]}
+    body["entities"].append({"name": "comment", "id_field": "id", "embedded_only": True, "count": 0, "fields": {"id": "string"}})
+    body["entities"][0]["fields"]["comments"] = {"embed": "comment", "count": [5, 1]}
     with pytest.raises(SpecError) as exc:
         loads(json.dumps(body))
     assert "is above upper bound" in exc.value.render()
@@ -218,18 +226,18 @@ def test_object_and_array_types_need_an_explicit_shape():
 
 def test_depends_on_is_derived_from_refs_and_embeds():
     body = json.loads(MINIMAL)
-    body["entities"].append({"name": "line", "id_field": "id", "embedded_only": True, "count": 0, "fields": {"id": "string"}})
+    body["entities"].append({"name": "comment", "id_field": "id", "embedded_only": True, "count": 0, "fields": {"id": "string"}})
     body["entities"].append(
         {
-            "name": "invoice",
+            "name": "task",
             "id_field": "id",
             "count": 2,
-            "fields": {"id": "string", "vendorId": {"ref": "vendor.id"}, "lines": {"embed": "line"}},
+            "fields": {"id": "string", "projectId": {"ref": "project.id"}, "comments": {"embed": "comment"}},
         },
     )
     spec = loads(json.dumps(body))
-    assert spec.entity("invoice").depends_on == ("vendor", "line")
-    assert spec.entity("vendor").depends_on == ()
+    assert spec.entity("task").depends_on == ("project", "comment")
+    assert spec.entity("project").depends_on == ()
 
 
 def test_warning_for_a_short_token_life():
@@ -262,12 +270,12 @@ def test_bare_array_envelope_is_recognised():
 def test_example_minimal_loads_with_no_warnings():
     spec = load(EXAMPLES / "minimal.json")
     assert spec.warnings == ()
-    assert {entity.name for entity in spec.entities} == {"vendor", "invoice", "invoice_line"}
-    invoice = spec.entity("invoice")
-    assert isinstance(invoice.fields["vendorId"], RefField)
-    assert isinstance(invoice.fields["amount"], DecimalField)
-    assert isinstance(invoice.fields["lines"], EmbedField)
-    assert isinstance(spec.entity("vendor").fields["status"], EnumField)
+    assert {entity.name for entity in spec.entities} == {"project", "task", "comment"}
+    task = spec.entity("task")
+    assert isinstance(task.fields["projectId"], RefField)
+    assert isinstance(task.fields["priority"], IntegerRangeField)
+    assert isinstance(task.fields["comments"], EmbedField)
+    assert isinstance(spec.entity("project").fields["status"], EnumField)
 
 
 def test_example_pagination_styles_covers_every_style():
@@ -279,19 +287,19 @@ def test_example_pagination_styles_covers_every_style():
 def test_endpoint_path_parameters_are_extracted():
     spec = load(EXAMPLES / "minimal.json")
     single = next(endpoint for endpoint in spec.endpoints if endpoint.single)
-    assert single.path_params == ("invoiceId",)
+    assert single.path_params == ("taskId",)
 
 
-@pytest.mark.parametrize("field", [{"ref": "missing.id"}, {"ref": "vendor.missing"}, {"embed": "missing"}])
+@pytest.mark.parametrize("field", [{"ref": "missing.id"}, {"ref": "project.missing"}, {"embed": "missing"}])
 def test_an_invalid_nested_target_names_the_full_path(field: dict) -> None:
-    entity = {"name": "vendor", "fields": {"id": "string", "details": {"fields": {"owner": field}}}}
+    entity = {"name": "project", "fields": {"id": "string", "details": {"fields": {"owner": field}}}}
     with pytest.raises(SpecError) as exc:
         loads(_spec(entities=[entity]))
-    assert "entities.vendor.fields.details.owner" in exc.value.render()
+    assert "entities.project.fields.details.owner" in exc.value.render()
 
 
 def test_an_invalid_object_shape_raises_a_spec_error() -> None:
-    entity = {"name": "vendor", "fields": {"id": "string", "details": {"fields": []}}}
+    entity = {"name": "project", "fields": {"id": "string", "details": {"fields": []}}}
     with pytest.raises(SpecError) as exc:
         loads(_spec(entities=[entity]))
     assert "entities.0.fields.details.fields" in exc.value.render()
@@ -321,9 +329,9 @@ def test_many_bad_fields_keep_every_leaf_in_input_order() -> None:
 
 @pytest.mark.parametrize("low, high", [(0.001, 0.009), (-0.009, -0.001), (1e100, 1e101), (0, float("inf"))])
 def test_decimal_range_must_contain_a_value_at_the_requested_scale(low: float, high: float) -> None:
-    fields = {"id": "string", "price": {"decimal": 2, "min": low, "max": high}}
-    with pytest.raises(SpecError, match=r"entities\.0\.fields\.price"):
-        loads(_spec(entities=[{"name": "vendor", "fields": fields}]))
+    fields = {"id": "string", "duration": {"decimal": 2, "min": low, "max": high}}
+    with pytest.raises(SpecError, match=r"entities\.0\.fields\.duration"):
+        loads(_spec(entities=[{"name": "project", "fields": fields}]))
 
 
 @pytest.mark.parametrize("name", ["../other", "nested/name", "nested\\name", "bad\x00name"])

@@ -9,7 +9,7 @@ import pytest
 from datathor.importers import ArtifactError, import_entities, import_entities_body
 from datathor.spec import FieldType, loads
 
-LEDGER = Path(__file__).resolve().parents[2] / "examples" / "connectors" / "ledger-entities.json"
+TRACKER = Path(__file__).resolve().parents[2] / "examples" / "connectors" / "tracker-entities.json"
 
 
 def _body(fields: list[dict[str, Any]], **overrides: Any) -> dict[str, Any]:
@@ -17,10 +17,10 @@ def _body(fields: list[dict[str, Any]], **overrides: Any) -> dict[str, Any]:
 
 
 def test_sample_loads_and_reports_gaps() -> None:
-    result = import_entities(LEDGER)
+    result = import_entities(TRACKER)
     spec = loads(json.dumps(result.spec))
 
-    assert spec.name == "ledger"
+    assert spec.name == "tracker"
     assert spec.endpoints == ()
     assert {"response envelope", "endpoint routes", "auth handshake", "enum values", "nested object shape", "relationship target", "format inference"} <= {
         gap.what for gap in result.gaps
@@ -104,21 +104,21 @@ def test_entity_without_fields_is_skipped_and_reported() -> None:
 
 
 def test_container_fields_are_dropped_and_reported() -> None:
-    result = import_entities(LEDGER)
-    invoice = loads(json.dumps(result.spec)).entity("invoice")
+    result = import_entities(TRACKER)
+    task = loads(json.dumps(result.spec)).entity("task")
 
-    assert {"totalAmount", "lines"}.isdisjoint(invoice.fields)
+    assert {"metrics", "comments"}.isdisjoint(task.fields)
     shape = next(gap for gap in result.gaps if gap.what == "nested object shape")
-    assert shape.path == "entities.invoice"
-    assert "totalAmount" in shape.why
-    assert "lines" in shape.why
+    assert shape.path == "entities.task"
+    assert "metrics" in shape.why
+    assert "comments" in shape.why
 
 
 def test_name_inference_records_a_gap_for_every_guess() -> None:
     fields = [
         {"name": "id", "type": "string"},
         {"name": "contact.email", "type": "string"},
-        {"name": "price.currency", "type": "string"},
+        {"name": "locale.currency", "type": "string"},
         {"name": "countryCode", "type": "string"},
         {"name": "startDate", "type": "string"},
         {"name": "created_at", "type": "string"},
@@ -129,7 +129,7 @@ def test_name_inference_records_a_gap_for_every_guess() -> None:
     entity = loads(json.dumps(result.spec)).entity("project")
 
     assert entity.fields["contact.email"].type is FieldType.EMAIL
-    assert entity.fields["price.currency"].type is FieldType.CURRENCY_CODE
+    assert entity.fields["locale.currency"].type is FieldType.CURRENCY_CODE
     assert entity.fields["countryCode"].type is FieldType.COUNTRY_CODE
     assert entity.fields["startDate"].type is FieldType.ISO_DATE
     assert entity.fields["created_at"].type is FieldType.ISO_DATETIME
@@ -139,7 +139,7 @@ def test_name_inference_records_a_gap_for_every_guess() -> None:
     inferred = {gap.path for gap in result.gaps if gap.what == "format inference"}
     assert inferred == {
         "entities.project.fields.contact.email",
-        "entities.project.fields.price.currency",
+        "entities.project.fields.locale.currency",
         "entities.project.fields.countryCode",
         "entities.project.fields.startDate",
         "entities.project.fields.created_at",
@@ -194,9 +194,9 @@ def test_malformed_file_names_the_file(tmp_path: Path, content: bytes) -> None:
 
 
 def test_import_is_deterministic() -> None:
-    body = json.loads(LEDGER.read_text(encoding="utf-8"))
+    body = json.loads(TRACKER.read_text(encoding="utf-8"))
 
-    first = import_entities_body(body, "ledger")
-    second = import_entities_body(body, "ledger")
+    first = import_entities_body(body, "tracker")
+    second = import_entities_body(body, "tracker")
 
     assert first == second

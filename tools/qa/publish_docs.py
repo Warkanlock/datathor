@@ -76,15 +76,22 @@ def stage_guides(output: Path) -> None:
         (output / filename).write_text(page, encoding="utf-8")
 
 
-def starter_samples() -> dict[int, list[dict[str, str]]]:
-    """Preview the first three invoices from the quickstart for each seed."""
-    from datathor.cli.starter import STARTER_SPEC
+def starter_samples() -> dict[str, dict[int, list[dict[str, object]]]]:
+    """Preview three rows per collection and seed from the starter API."""
     from datathor.generate import generate
     from datathor.spec import loads
+    from datathor.spec.starter import starter_spec
 
-    spec = loads(json.dumps(STARTER_SPEC))
-    fields = ("invoiceId", "vendorId", "amount")
-    return {seed: [{key: row[key] for key in fields} for row in generate(spec, seed=seed).of("invoice")[:3]] for seed in (42, 17, 89)}
+    spec = loads(json.dumps(starter_spec()))
+    fields = {"task": ("taskId", "projectId", "priority"), "project": ("id", "region", "status")}
+    routes = {route.path.lstrip("/"): route.entity for route in spec.endpoints if not route.single}
+    samples: dict[str, dict[int, list[dict[str, object]]]] = {route: {} for route in routes}
+    for seed in (42, 17, 89):
+        dataset = generate(spec, seed=seed)
+        for route, entity in routes.items():
+            columns = fields[entity]
+            samples[route][seed] = [{key: row[key] for key in columns} for row in dataset.of(entity)[:3]]
+    return samples
 
 
 def json_attribute(value: object) -> str:
@@ -102,7 +109,7 @@ def stage_site(output: Path) -> None:
         shutil.copyfile(examples / name, output / name)
 
     with zipfile.ZipFile(output / "retry.zip", "w") as archive:
-        for path in [examples / "retry.py", examples / "connectors/ledger.json", ROOT / "LICENSE"]:
+        for path in [examples / "retry.py", examples / "connectors/tracker.json", ROOT / "LICENSE"]:
             name = str(path.relative_to(examples)) if path.is_relative_to(examples) else path.name
             archive.writestr(zipfile.ZipInfo(name), path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
 
@@ -123,12 +130,12 @@ def stage_site(output: Path) -> None:
             f"<small>{low:.2f} to {high:.2f} ms</small></div>"
         )
     samples = starter_samples()
-    preview = "".join("<tr>" + "".join(f"<td>{html.escape(value)}</td>" for value in invoice.values()) + "</tr>" for invoice in samples[42])
+    preview = "".join("<tr>" + "".join(f"<td>{html.escape(str(value))}</td>" for value in record.values()) + "</tr>" for record in samples["tasks"][42])
     page = (
         template.replace("{{EVENTS}}", json_attribute(scenarios[429]))
         .replace("{{SCENARIOS}}", json_attribute(scenarios))
         .replace("{{SAMPLES}}", json_attribute(samples))
-        .replace("{{INVOICES}}", preview)
+        .replace("{{SAMPLE_ROWS}}", preview)
         .replace("{{MEASUREMENTS}}", "\n".join(chart))
     )
     (output / "index.html").write_text(page, encoding="utf-8")

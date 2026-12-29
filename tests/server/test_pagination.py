@@ -5,11 +5,11 @@ import pytest
 from datathor.server.pagination import HTTP_BAD_REQUEST, HTTP_OK, build_page, decode_cursor, encode_cursor, resolve_size
 from datathor.server.paths import get_path, set_path
 from datathor.spec.models import NEXT_PAGE_FIELDS, Endpoint, Envelope, Pagination, PaginationStyle
-from tests.server.conftest import endpoint_named, payment_rows, payment_spec
+from tests.server.conftest import endpoint_named, event_rows, event_spec
 
 
 def _endpoint(**paging: object) -> Endpoint:
-    return Endpoint(path="/payments", entity="payment", envelope=Envelope(items="items", cursor="pageInfo.nextPageCursor", total="totalCount"), pagination=Pagination(**paging))
+    return Endpoint(path="/events", entity="event", envelope=Envelope(items="items", cursor="pageInfo.nextPageCursor", total="totalCount"), pagination=Pagination(**paging))
 
 
 class TestPaths:
@@ -85,7 +85,7 @@ class TestSize:
 class TestBuildPage:
     def test_cursor_page_carries_the_token_at_the_dotted_path(self):
         endpoint = _endpoint(style=PaginationStyle.CURSOR, param="cursor", size_param="limit", default_size=10)
-        body, status = build_page(endpoint, payment_rows(47), {}, "http://mock/payments")
+        body, status = build_page(endpoint, event_rows(47), {}, "http://mock/events")
         assert status == HTTP_OK
         assert len(body["items"]) == 10
         assert body["totalCount"] == 47
@@ -93,42 +93,42 @@ class TestBuildPage:
 
     def test_cursor_is_none_on_the_last_page(self):
         endpoint = _endpoint(style=PaginationStyle.CURSOR, param="cursor", size_param="limit", default_size=10)
-        body, _ = build_page(endpoint, payment_rows(47), {"cursor": encode_cursor(40)}, "http://mock/payments")
+        body, _ = build_page(endpoint, event_rows(47), {"cursor": encode_cursor(40)}, "http://mock/events")
         assert len(body["items"]) == 7
         assert body["pageInfo"]["nextPageCursor"] is None
 
     def test_a_forged_cursor_is_a_client_error(self):
         endpoint = _endpoint(style=PaginationStyle.CURSOR, param="cursor", default_size=10)
-        body, status = build_page(endpoint, payment_rows(47), {"cursor": "10"}, "http://mock/payments")
+        body, status = build_page(endpoint, event_rows(47), {"cursor": "10"}, "http://mock/events")
         assert status == HTTP_BAD_REQUEST
         assert body["error"] == "invalid_request"
 
     def test_total_is_the_full_count_not_the_page_count(self):
         endpoint = _endpoint(style=PaginationStyle.CURSOR, default_size=10)
-        body, _ = build_page(endpoint, payment_rows(47), {}, "http://mock/payments")
+        body, _ = build_page(endpoint, event_rows(47), {}, "http://mock/events")
         assert body["totalCount"] == 47
 
     def test_static_keys_merge_in_and_declared_paths_win(self):
         endpoint = Endpoint(
-            path="/payments",
-            entity="payment",
+            path="/events",
+            entity="event",
             envelope=Envelope(items="Items", total="Total", static={"ApiVersion": "2", "Total": 0}),
             pagination=Pagination(style=PaginationStyle.NONE),
         )
-        body, _ = build_page(endpoint, payment_rows(3), {}, "http://mock/payments")
+        body, _ = build_page(endpoint, event_rows(3), {}, "http://mock/events")
         assert body["ApiVersion"] == "2"
         assert body["Total"] == 3
         assert len(body["Items"]) == 3
 
     def test_truncate_shortens_the_page_and_keeps_the_paging_keys(self):
         endpoint = _endpoint(style=PaginationStyle.CURSOR, default_size=10)
-        body, _ = build_page(endpoint, payment_rows(47), {}, "http://mock/payments", truncate_to=3)
+        body, _ = build_page(endpoint, event_rows(47), {}, "http://mock/events", truncate_to=3)
         assert len(body["items"]) == 3
         assert decode_cursor(body["pageInfo"]["nextPageCursor"]) == 10
 
     def test_an_offset_past_the_end_gives_an_empty_page(self):
         endpoint = _endpoint(style=PaginationStyle.OFFSET, param="startIndex", page_base=1, default_size=10)
-        body, status = build_page(endpoint, payment_rows(40), {"startIndex": "41"}, "http://mock/payments")
+        body, status = build_page(endpoint, event_rows(40), {"startIndex": "41"}, "http://mock/events")
         assert status == HTTP_OK
         assert body["items"] == []
 
@@ -167,8 +167,8 @@ class TestValidatorAndWriterShareOneTable:
     def test_a_style_with_the_wrong_envelope_field_is_flagged(self, style: str, envelope: dict, param: str):
         paging = {"style": style, "param": param, "size_param": "limit"}
         if style == "next_route":
-            paging["next_route"] = "/payments"
-        spec = payment_spec({"path": "/payments", "entity": "payment", "envelope": envelope, "pagination": paging})
+            paging["next_route"] = "/events"
+        spec = event_spec({"path": "/events", "entity": "event", "envelope": envelope, "pagination": paging})
         assert any("cannot reach the next page" in warning for warning in spec.warnings), spec.warnings
 
     @pytest.mark.parametrize(
@@ -184,11 +184,11 @@ class TestValidatorAndWriterShareOneTable:
     def test_a_style_that_validates_clean_serves_its_paging_key(self, style: str, envelope: dict, param: str, expected_key: str):
         paging = {"style": style, "param": param, "size_param": "limit"}
         if style == "next_route":
-            paging["next_route"] = "/payments"
-        endpoint = {"path": "/payments", "entity": "payment", "envelope": envelope, "pagination": paging}
-        spec = payment_spec(endpoint)
+            paging["next_route"] = "/events"
+        endpoint = {"path": "/events", "entity": "event", "envelope": envelope, "pagination": paging}
+        spec = event_spec(endpoint)
         assert spec.warnings == (), spec.warnings
 
-        body, status = build_page(endpoint_named(spec, "/payments"), payment_rows(), {"limit": "5"}, "http://t/payments")
+        body, status = build_page(endpoint_named(spec, "/events"), event_rows(), {"limit": "5"}, "http://t/events")
         assert status == HTTP_OK
         assert get_path(body, expected_key) is not None, f"{style} validated clean and served no {expected_key}: {body}"

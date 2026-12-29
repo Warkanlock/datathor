@@ -4,7 +4,7 @@
 
 - [Install and run](Install-and-Run.md)
 - [Compare examples](Compare-Examples.md)
-- [Build a ledger mock](Build-a-Ledger-Mock.md)
+- [Build a tracker mock](Build-a-Tracker-Mock.md)
 
 **Define the API**
 
@@ -18,7 +18,7 @@
 - [Point a connector at the mock](Point-a-Connector-at-the-Mock.md)
 - [Control the mock](Control-the-Mock.md)
 - [Make the API fail](Make-the-API-Fail.md)
-- [Test an invoice sync](Test-an-Invoice-Sync.md)
+- [Test a task sync](Test-a-Task-Sync.md)
 - [Test a client](Test-a-Client.md)
 
 **Develop datathor**

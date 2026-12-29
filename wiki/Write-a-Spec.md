@@ -5,61 +5,66 @@ Each entity lists the fields for one kind of record. Each endpoint selects recor
 
 ## Complete example
 
-Save this example as `spec.json`. Each invoice refers to a vendor and contains one to five lines.
-The final endpoint reads the same lines as a separate collection.
+Save this example as `spec.json`. Each task refers to a project and contains one to five comments.
+The final endpoint reads the same comments as a separate collection.
 
 ```json
 {
   "datathor": "1",
-  "name": "billing",
+  "name": "demo",
   "base_path": "/api/v1",
   "auth": { "kind": "client_credentials", "token_path": "/oauth/token", "expires_in": 1800 },
   "entities": [
     {
-      "name": "vendor",
+      "name": "project",
       "id_field": "id",
-      "id_format": "slug:vendor",
+      "id_format": "slug:project",
       "count": 25,
       "fields": {
         "id": "string",
-        "name": "company_name",
+        "name": "word",
         "status": { "enum": ["ACTIVE", "INACTIVE"], "unconfirmed": true }
       }
     },
     {
-      "name": "invoice_line",
-      "id_field": "lineId",
-      "id_format": "slug:line",
+      "name": "comment",
+      "id_field": "commentId",
+      "id_format": "slug:comment",
       "embedded_only": true,
-      "fields": { "lineId": "string", "amount": { "decimal": 2, "min": 5, "max": 900 } }
+      "fields": { "commentId": "string", "body": "sentence", "createdAt": "iso_datetime" }
     },
     {
-      "name": "invoice",
-      "id_field": "invoiceId",
-      "id_format": "slug:inv",
+      "name": "task",
+      "id_field": "taskId",
+      "id_format": "slug:task",
       "count": 200,
       "fields": {
-        "invoiceId": "string",
-        "vendorId": { "ref": "vendor.id" },
-        "total": { "fields": { "amount": { "decimal": 2 }, "currency": "currency_code" } },
-        "issuedAt": "iso_datetime",
-        "lines": { "embed": "invoice_line", "count": [1, 5], "cap": 1000 }
+        "taskId": "string",
+        "projectId": { "ref": "project.id" },
+        "metrics": {
+          "fields": {
+            "estimatedHours": { "decimal": 2 },
+            "progress": { "integer": true, "min": 0, "max": 100 }
+          }
+        },
+        "createdAt": "iso_datetime",
+        "comments": { "embed": "comment", "count": [1, 5], "cap": 1000 }
       }
     }
   ],
   "endpoints": [
     {
-      "path": "/invoices",
-      "entity": "invoice",
+      "path": "/tasks",
+      "entity": "task",
       "envelope": { "items": "items", "cursor": "pageInfo.nextPageCursor", "total": "totalCount" },
       "pagination": { "style": "cursor", "param": "page-cursor", "size_param": "page-size" },
-      "filters": { "issued_after": "issuedAt:gte" }
+      "filters": { "created_after": "createdAt:gte" }
     },
-    { "path": "/invoices/{invoiceId}", "entity": "invoice", "single": true },
+    { "path": "/tasks/{taskId}", "entity": "task", "single": true },
     {
-      "path": "/invoices/{invoiceId}/lines",
-      "entity": "invoice_line",
-      "from_embed": "invoice.lines",
+      "path": "/tasks/{taskId}/comments",
+      "entity": "comment",
+      "from_embed": "task.comments",
       "envelope": { "items": "items", "cursor": "pageInfo.nextPageCursor" },
       "pagination": { "style": "cursor", "param": "page-cursor", "size_param": "page-size" }
     }
@@ -74,13 +79,13 @@ datathor validate spec.json
 datathor serve spec.json --port 9999 --seed 42
 ```
 
-In a second terminal, compare the first invoice's `lines` array with the records from `/api/v1/invoices/inv-0001/lines`.
+In a second terminal, compare the first task's `comments` array with the records from `/api/v1/tasks/task-0001/comments`.
 
 ```bash
 TOKEN=$(curl -fsS localhost:9999/oauth/token -d '{}' | jq -er '.access_token')
-INVOICE=$(curl -fsS 'localhost:9999/api/v1/invoices/inv-0001' -H "Authorization: Bearer $TOKEN")
-curl -fsS 'localhost:9999/api/v1/invoices/inv-0001/lines' -H "Authorization: Bearer $TOKEN" \
-  | jq -e --argjson invoice "$INVOICE" '.items == $invoice.lines'
+TASK=$(curl -fsS 'localhost:9999/api/v1/tasks/task-0001' -H "Authorization: Bearer $TOKEN")
+curl -fsS 'localhost:9999/api/v1/tasks/task-0001/comments' -H "Authorization: Bearer $TOKEN" \
+  | jq -e --argjson task "$TASK" '.items == $task.comments'
 ```
 
 Expect `true`. [Control the mock](Control-the-Mock.md) explains how to inspect and export the active spec.
@@ -111,7 +116,7 @@ Expect `true`. [Control the mock](Control-the-Mock.md) explains how to inspect a
 
 | `id_format` | Result |
 |---|---|
-| `"slug:inv"` | Sequential strings such as `inv-0001`. |
+| `"slug:task"` | Sequential strings such as `task-0001`. |
 | `"numeric:8"` | Numeric strings such as `00000001`, padded to at least eight digits. |
 | `"uuid"` | A UUID string. |
 
@@ -128,15 +133,17 @@ The loader assigns a `kind` tag to each shorthand definition.
 | `"email": "email"` | An address at `example.org`, `example.com` or `example.net`. |
 | `"link": "url"` | An HTTPS URL with a host under `.invalid`. |
 | `"note": {"type": "sentence", "nullable": true, "null_rate": 0.3}` | A sentence with a 30% chance of a null value. |
-| `"status": {"enum": ["OPEN", "PAID"], "unconfirmed": true}` | One of the two values. |
-| `"amount": {"decimal": 2, "min": 10, "max": 5000}` | A decimal string with two places. |
-| `"quantity": {"integer": true, "min": 1, "max": 10}` | An integer between 1 and 10 inclusive. |
-| `"vendorId": {"ref": "vendor.id"}` | An ID from a generated vendor. |
-| `"lines": {"embed": "invoice_line", "count": [1, 5], "cap": 1000}` | An array of generated invoice lines. |
+| `"status": {"enum": ["OPEN", "DONE"], "unconfirmed": true}` | One of the two values. |
+| `"estimatedHours": {"decimal": 2, "min": 0, "max": 80}` | A decimal string with two places. |
+| `"priority": {"integer": true, "min": 1, "max": 5}` | An integer between 1 and 5 inclusive. |
+| `"projectId": {"ref": "project.id"}` | An ID from a generated project. |
+| `"comments": {"embed": "comment", "count": [1, 5], "cap": 1000}` | An array of generated task comments. |
 | `"tags": {"list": "word", "count": [1, 3]}` | An array of one to three words. |
 | `"address": {"fields": {"city": "city", "code": "postal_code"}}` | An object with two fields. |
 
 ### Scalar types
+
+The table lists common types. See [`FieldType`](https://github.com/Warkanlock/datathor/blob/main/src/datathor/spec/models.py) for the full list.
 
 | Group | Values for `type` |
 |---|---|
@@ -145,31 +152,31 @@ The loader assigns a `kind` tag to each shorthand definition.
 | Dates and times | `iso_date`, `iso_datetime`, `unix_timestamp` |
 | Names | `company_name`, `person_name`, `first_name`, `last_name`, `job_title` |
 | Addresses | `city`, `street_address`, `postal_code` |
-| Codes and accounts | `currency_code`, `country_code`, `language_code`, `iban`, `bic` |
+| Locale | `country_code`, `language_code` |
 
 Use `fields` for objects, `list` for arrays of scalars, and `embed` for arrays of child records.
 
-### Numbers and amounts
+### Integers and decimals
 
 For a bounded integer, `{"type": "integer", "min": 1, "max": 10}` also works.
 The default bounds for integer ranges and decimals are `0` and `1000`.
 
 A `decimal` field takes a precision of zero to eight decimal places.
 It returns a string by default. Set `as_string` to `false` for a JSON number.
-Use a nested object to pair a decimal value with a currency.
+Use a nested object to group related fields.
 
 ```json
 {
-  "total": {
+  "metrics": {
     "fields": {
-      "amount": {"decimal": 2},
-      "currency": "currency_code"
+      "estimatedHours": {"decimal": 2},
+      "progress": {"integer": true, "min": 0, "max": 100}
     }
   }
 }
 ```
 
-The generator draws each field independently. It does not calculate an invoice total from the line amounts.
+The generator draws each field independently. A task can have any progress value regardless of its estimated hours.
 
 ### References and child records
 
@@ -177,13 +184,13 @@ A `ref` names a top-level field as `<entity>.<field>`. The referenced entity nee
 References can appear inside nested objects. Avoid circular dependencies.
 
 ```json
-{"details": {"fields": {"vendorId": {"ref": "vendor.id"}}}}
+{"details": {"fields": {"projectId": {"ref": "project.id"}}}}
 ```
 
 For `embed` and `list`, `count` is an inclusive range per row. Its default is `[1, 3]`.
 An embedded field also has a `cap` of `1000` children across all parents by default.
 After the field reaches that cap, subsequent parents receive an empty array.
-To allow five lines on each of 200 invoices, set the cap to at least 1000.
+To allow five comments on each of 200 tasks, set the cap to at least 1000.
 
 ### Closed sets and null values
 
@@ -213,21 +220,21 @@ The server uses query parameters for filters and pagination, including on `POST`
 
 ### Single records and sub-collections
 
-A single-record path such as `/invoices/{invoiceId}` names a field on the entity.
+A single-record path such as `/tasks/{taskId}` names a field on the entity.
 With `single: true`, omit the envelope to return the record directly.
 Set `"envelope": {"items": "data"}` to wrap the record under `data`.
 
-For `/invoices/{invoiceId}/lines`, the path parameter identifies the parent invoice.
-Set `from_embed` to `invoice.lines` and `entity` to `invoice_line`.
+For `/tasks/{taskId}/comments`, the path parameter identifies the parent task.
+Set `from_embed` to `task.comments` and `entity` to `comment`.
 The server returns `404` if it cannot find the parent. The child collection supports filters and pagination.
 
 ### Filters
 
 Each key in `filters` is a query parameter. The value is a field name or `field:operator`.
-The example maps `issued_after` to `issuedAt:gte`, so the server includes invoices issued at the cutoff.
+The example maps `created_after` to `createdAt:gte`, so the server includes tasks created at the cutoff.
 
 ```http
-GET /api/v1/invoices?issued_after=2024-01-01T00:00:00Z
+GET /api/v1/tasks?created_after=2024-01-01T00:00:00Z
 ```
 
 The default operator is `eq`. Other operators are `ne`, `gt`, `gte`, `lt`, `lte`, and `contains`.
@@ -245,7 +252,7 @@ Use the same UTC format for both timestamps. For an incremental sync, keep the c
 | `has_more` | None | Dotted path to a boolean that indicates another page. |
 | `static` | `{}` | Fixed values to include in a wrapped response. |
 
-For example, `{"items": "data.invoices"}` nests the array under `data`.
+For example, `{"items": "data.tasks"}` nests the array under `data`.
 A bare array has no space for pagination fields. Use an envelope for cursor responses.
 
 ## Pagination
@@ -296,6 +303,6 @@ Use `datathor validate spec.json --strict` to treat warnings as failures in cont
 ## Validate a nested route
 
 To fetch one embedded record, give the parent and child separate path parameters.
-For example, `/invoices/{id}/lines/{lineId}` takes `id` from the invoice and `lineId` from the child.
-Set `from_embed` to `invoice.lines` and `single` to `true`.
+For example, `/tasks/{taskId}/comments/{commentId}` takes `taskId` from the task and `commentId` from the child.
+Set `from_embed` to `task.comments` and `single` to `true`.
 Use a local path for each route and token endpoint, such as `/oauth/token`.

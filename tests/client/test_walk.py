@@ -103,7 +103,7 @@ def test_a_page_carries_the_body_it_came_from(styles: Spec, client: TestClient):
     assert first.body["totalCount"] == TOTAL
 
 
-@pytest.mark.parametrize("example", ["ledger", "treasury", "expenses", "cards"])
+@pytest.mark.parametrize("example", ["tracker", "monitoring", "directory", "library"])
 def test_the_walker_reads_every_example_collection(example: str) -> None:
     spec = load(EXAMPLES / "connectors" / f"{example}.json")
     dataset = generate(spec, seed=42)
@@ -120,11 +120,11 @@ def test_the_walker_reads_every_example_collection(example: str) -> None:
 @pytest.mark.parametrize("style", ["page", "offset"])
 @pytest.mark.parametrize(("size_param", "size"), [("limit", 100), ("limit", 0), ("limit", -1), (None, 100), (None, 2)])
 def test_walk_uses_the_size_the_endpoint_serves(style: str, size_param: str | None, size: int) -> None:
-    from tests.server.conftest import client_for, payment_rows, payment_spec
+    from tests.server.conftest import client_for, event_rows, event_spec
 
     paging = {"style": style, "param": "position", "default_size": 4, "max_size": 6, "size_param": size_param, "page_base": 0}
-    spec = payment_spec({"path": "/payments", "entity": "payment", "pagination": paging}, count=12)
-    rows = payment_rows(12)
+    spec = event_spec({"path": "/events", "entity": "event", "pagination": paging}, count=12)
+    rows = event_rows(12)
     client = client_for(spec, rows)
     pages = list(walk_pages(spec, spec.endpoints[0], getter(client), size=size, ceiling=5))
     assert [row for page in pages for row in page.rows] == rows
@@ -132,11 +132,11 @@ def test_walk_uses_the_size_the_endpoint_serves(style: str, size_param: str | No
 
 
 def test_row_walk_can_include_the_final_empty_page_beyond_the_default_limit() -> None:
-    from tests.server.conftest import payment_rows, payment_spec
+    from tests.server.conftest import event_rows, event_spec
 
     paging = {"style": "offset", "param": "offset", "size_param": "limit", "page_base": 0}
-    spec = payment_spec({"path": "/payments", "entity": "payment", "pagination": paging}, count=200)
-    rows = payment_rows(200)
+    spec = event_spec({"path": "/events", "entity": "event", "pagination": paging}, count=200)
+    rows = event_rows(200)
 
     def get(request: PageRequest) -> dict:
         offset = int(request.params.get("offset", "0"))

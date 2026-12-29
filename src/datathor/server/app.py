@@ -119,9 +119,8 @@ def _rows_for(dataset: Dataset, endpoint: Endpoint, spec: Spec, request: Request
     """
     The collection this call serves. `None` means the parent in the path does not exist.
 
-    A sub-collection route such as `/invoices/{id}/lines` reads the children out of the
-    parent row, because that is where they live: an embedded entity holds no rows of its
-    own, and the vendor serves the same objects at both the parent and the child route.
+    A sub-collection such as `/tasks/{id}/comments` reads the same children as the parent route.
+    Only the parent row stores them.
     """
     if not endpoint.from_embed:
         return dataset.of(endpoint.entity)

@@ -71,7 +71,7 @@ def test_the_shipped_examples_carry_no_warnings():
     examples = Path(__file__).resolve().parents[2] / "examples"
     # Every JSON file under examples/ is a spec, except the entity list the
     # importer example reads. The recursive glob keeps a spec in a new sub-folder covered.
-    found = [path for path in sorted(examples.rglob("*.json")) if path.name != "ledger-entities.json"]
+    found = [path for path in sorted(examples.rglob("*.json")) if path.name != "tracker-entities.json"]
     assert len(found) >= 4, f"the glob found {len(found)} specs, so it stopped covering the examples"
     for spec_file in found:
         spec = loads(spec_file.read_text(encoding="utf-8"))
@@ -81,11 +81,9 @@ def test_the_shipped_examples_carry_no_warnings():
 def test_every_shipped_example_serves_a_route():
     from pathlib import Path
 
-    # "Serve any of these straight away" is the first line of examples/README.md. A spec with
-    # no endpoint answers nothing, so it belongs in tests/, not here.
     examples = Path(__file__).resolve().parents[2] / "examples"
     for spec_file in sorted(examples.rglob("*.json")):
-        if spec_file.name == "ledger-entities.json":
+        if spec_file.name == "tracker-entities.json":
             continue
         spec = loads(spec_file.read_text(encoding="utf-8"))
         assert spec.endpoints, f"{spec_file.name} declares no endpoint, so it cannot be served"
@@ -95,8 +93,8 @@ def test_a_narrow_id_type_warns_when_a_single_record_route_looks_it_up():
     body = {
         "datathor": "1",
         "name": "t",
-        "entities": [{"name": "balance", "id_field": "currency", "count": 20, "fields": {"currency": "currency_code"}}],
-        "endpoints": [{"path": "/balances", "entity": "balance"}, {"path": "/balances/{currency}", "entity": "balance", "single": True}],
+        "entities": [{"name": "region", "id_field": "country", "count": 20, "fields": {"country": "country_code"}}],
+        "endpoints": [{"path": "/regions", "entity": "region"}, {"path": "/regions/{country}", "entity": "region", "single": True}],
     }
     warnings = loads(json.dumps(body)).warnings
     assert any("draws from a small set" in warning for warning in warnings), warnings
@@ -107,21 +105,20 @@ def test_a_narrow_id_type_warns_when_a_ref_points_at_it():
         "datathor": "1",
         "name": "t",
         "entities": [
-            {"name": "balance", "id_field": "currency", "count": 20, "fields": {"currency": "currency_code"}},
-            {"name": "entry", "id_field": "id", "count": 5, "fields": {"id": "uuid", "currency": {"ref": "balance.currency"}}},
+            {"name": "region", "id_field": "country", "count": 20, "fields": {"country": "country_code"}},
+            {"name": "entry", "id_field": "id", "count": 5, "fields": {"id": "uuid", "country": {"ref": "region.country"}}},
         ],
     }
     assert any("draws from a small set" in warning for warning in loads(json.dumps(body)).warnings)
 
 
 def test_a_narrow_id_type_is_silent_when_nothing_looks_a_row_up():
-    # A spec can serve a balance keyed by currency and offers no single-record route. A
-    # warning there would push the reader to invent a field the vendor does not send.
+    # A spec can serve a list of regions without a lookup by country code.
     body = {
         "datathor": "1",
         "name": "t",
-        "entities": [{"name": "balance", "id_field": "currency", "count": 20, "fields": {"currency": "currency_code"}}],
-        "endpoints": [{"path": "/balances", "entity": "balance", "envelope": {"items": ""}}],
+        "entities": [{"name": "region", "id_field": "country", "count": 20, "fields": {"country": "country_code"}}],
+        "endpoints": [{"path": "/regions", "entity": "region", "envelope": {"items": ""}}],
     }
     assert loads(json.dumps(body)).warnings == ()
 

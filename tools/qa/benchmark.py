@@ -51,18 +51,18 @@ def measure(name: str, run: Callable[[], object], repeats: int) -> None:
 
 
 def measure_sync(repeats: int) -> None:
-    """Read every open invoice since the cutoff, in order, through the ASGI app."""
+    """Read every open task since the cutoff, in order, through the ASGI app."""
     fields = {"id": "integer", "updated": "iso_date", "status": "string"}
     endpoint = {
-        "path": "/invoices",
-        "entity": "invoice",
+        "path": "/tasks",
+        "entity": "task",
         "filters": {"since": "updated:gte", "status": "status"},
         "pagination": {"style": "offset", "param": "offset", "page_base": 0, "default_size": PAGE_SIZE},
     }
-    spec = loads(json.dumps({"name": "sync", "entities": [{"name": "invoice", "fields": fields, "count": ROWS}], "endpoints": [endpoint]}))
-    rows = [{"id": i, "updated": f"2024-{i % 12 + 1:02d}-01", "status": "OPEN" if i % 2 else "PAID"} for i in range(ROWS)]
+    spec = loads(json.dumps({"name": "sync", "entities": [{"name": "task", "fields": fields, "count": ROWS}], "endpoints": [endpoint]}))
+    rows = [{"id": i, "updated": f"2024-{i % 12 + 1:02d}-01", "status": "OPEN" if i % 2 else "DONE"} for i in range(ROWS)]
     expected = [row for row in rows if row["updated"] >= "2024-07-01" and row["status"] == "OPEN"]
-    with TestClient(build_app(spec, Dataset(seed=SEED, rows={"invoice": rows}))) as client:
+    with TestClient(build_app(spec, Dataset(seed=SEED, rows={"task": rows}))) as client:
 
         def get(request: PageRequest) -> dict:
             response = client.get(request.url, params={**request.params, "since": "2024-07-01", "status": "OPEN"})
@@ -73,12 +73,12 @@ def measure_sync(repeats: int) -> None:
             return walk_rows(spec, spec.endpoints[0], get)
 
         assert sync() == expected
-        measure(f"sync {len(expected)} of {ROWS} invoices", sync, repeats)
+        measure(f"sync {len(expected)} of {ROWS} tasks", sync, repeats)
 
 
 def measure_validation(repeats: int) -> None:
     fields = {f"bad_{index}": "unknown_kind" for index in range(1000)}
-    text = json.dumps({"name": "bulk", "entities": [{"name": "invoice", "fields": fields}]})
+    text = json.dumps({"name": "bulk", "entities": [{"name": "task", "fields": fields}]})
 
     def validate() -> list[tuple[str, str]]:
         try:
@@ -99,7 +99,7 @@ def main() -> None:
         parser.error("--repeat must be positive")
     print(f"Python {sys.version.split()[0]} on {platform.machine()}, seed {SEED}, {args.repeat} timed calls per case, peak traced separately")
     print(f"{'Workload':<35} {'Min (ms)':>10} {'Median (ms)':>11} {'Max (ms)':>10} {'Peak (KiB)':>10}")
-    for path in ("minimal.json", "connectors/ledger.json", "connectors/treasury.json"):
+    for path in ("minimal.json", "connectors/tracker.json", "connectors/monitoring.json"):
         spec = load(EXAMPLES / path)
         measure(f"generate {spec.name}", lambda spec=spec: generate(spec, seed=SEED), args.repeat)
     measure_sync(args.repeat)

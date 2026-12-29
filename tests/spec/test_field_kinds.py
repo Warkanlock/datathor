@@ -21,11 +21,11 @@ def _spec(fields: dict, extra_entities: list | None = None, **top) -> str:
 
 
 def test_a_list_of_scalars_generates_an_array():
-    spec = loads(_spec({"receiptIds": {"list": "uuid", "count": [2, 2]}}))
-    assert isinstance(spec.entity("a").fields["receiptIds"], ListField)
+    spec = loads(_spec({"attachmentIds": {"list": "uuid", "count": [2, 2]}}))
+    assert isinstance(spec.entity("a").fields["attachmentIds"], ListField)
     for row in generate(spec, 3).of("a"):
-        assert len(row["receiptIds"]) == 2
-        assert all(isinstance(value, str) for value in row["receiptIds"])
+        assert len(row["attachmentIds"]) == 2
+        assert all(isinstance(value, str) for value in row["attachmentIds"])
 
 
 def test_a_list_honours_its_count_range():

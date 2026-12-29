@@ -1,4 +1,4 @@
-"""Run the invoice sync locally without opening a port."""
+"""Run the task sync locally without opening a port."""
 
 from __future__ import annotations
 
@@ -17,10 +17,10 @@ CUTOFF = "2024-01-01T00:00:00Z"
 
 
 def replay(fault_status: Literal[429, 503] | None = 429) -> list[dict[str, int]]:
-    spec = load(Path(__file__).parent / "connectors" / "ledger.json")
+    spec = load(Path(__file__).parent / "connectors" / "tracker.json")
     dataset = generate(spec, seed=42)
-    endpoint = next(route for route in spec.endpoints if route.path == "/invoices")
-    expected = [row for row in dataset.of("invoice") if row["updatedDate"] >= CUTOFF]
+    endpoint = next(route for route in spec.endpoints if route.path == "/tasks")
+    expected = [row for row in dataset.of("task") if row["updatedDate"] >= CUTOFF]
     events: list[dict[str, int]] = []
 
     with TestClient(build_app(spec, dataset)) as client:
@@ -48,7 +48,7 @@ def replay(fault_status: Literal[429, 503] | None = 429) -> list[dict[str, int]]
     if statuses != expected_statuses:
         raise RuntimeError(f"Expected HTTP statuses {expected_statuses}, got {statuses}.")
     if received != expected:
-        raise RuntimeError("The client lost, changed, or repeated an invoice.")
+        raise RuntimeError("The client lost, changed, or repeated a task.")
     return events
 
 
