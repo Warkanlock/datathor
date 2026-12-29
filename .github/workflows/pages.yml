@@ -3,7 +3,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: [site/**, wiki/**, examples/**, src/**, tools/qa/publish_docs.py, tests/site/**, tests/test_snippets.py, pyproject.toml, uv.lock, LICENSE, .github/workflows/pages.yml]
+    paths: [site/**, wiki/**, examples/**, src/**, tools/qa/publish_docs.py, tools/qa/check_landing.py, tests/site/**, tests/test_public_docs.py, tests/test_snippets.py, pyproject.toml, uv.lock, LICENSE, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions: {}
@@ -38,6 +38,12 @@ jobs:
           unzip -q public/retry.zip -d "$RUNNER_TEMP/retry"
           uv run --locked python "$RUNNER_TEMP/retry/retry.py"
           (cd public && sha256sum ./*.* guides/*.html)
+      - name: Test the staged playground in Chrome
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory public &
+          server=$!
+          trap 'kill "$server"' EXIT
+          uv run --locked --with playwright==1.66.1 python tools/qa/check_landing.py http://127.0.0.1:8080/
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: public

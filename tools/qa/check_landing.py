@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -26,18 +27,62 @@ def check_replay(page: Page) -> None:
         expect(count).to_have_text(f"{20 if code == 200 else 10} of 28 tasks")
 
 
+def check_seed_switch(page: Page) -> None:
+    rows = page.locator("#sample-table tbody:visible")
+    expect(rows.locator("tr")).to_have_count(3)
+    original = rows.inner_text()
+    expect(rows).to_contain_text("project-0020")
+    for seed, project in (("17", "project-0013"), ("89", "project-0010")):
+        page.get_by_role("radio", name=seed, exact=True).check()
+        expect(rows).to_contain_text(project)
+    page.get_by_role("radio", name="42", exact=True).check()
+    expect(rows).to_have_text(original, use_inner_text=True)
+
+
 def check_seeds(page: Page) -> None:
-    rows = page.locator("#rows")
-    collection = page.get_by_role("combobox", name="Preview collection")
-    for route, first_column in (("projects", "id"), ("tasks", "taskId")):
-        collection.select_option(route)
-        expect(page.locator(".sample th").first).to_have_text(first_column)
+    check_seed_switch(page)
+    lab = page.locator(".seed-lab")
+    rows = lab.locator("tbody")
+    route = lab.get_by_role("combobox", name="Preview collection")
+    for collection, first_id, next_id in (("projects", "project-0001", "project-0004"), ("tasks", "task-0001", "task-0004")):
+        route.select_option(collection)
+        expect(rows.locator("td").first).to_have_text(first_id)
         first = rows.inner_text()
-        for seed in ("17", "89"):
-            page.get_by_role("button", name=seed, exact=True).click()
-            expect(rows).not_to_have_text(first, use_inner_text=True)
-        page.get_by_role("button", name="42", exact=True).click()
+        lab.get_by_role("radio", name="42").press("ArrowRight")
+        expect(lab.locator(".changed").first).to_be_visible()
+        expect(rows).not_to_have_text(first, use_inner_text=True)
+        lab.get_by_role("radio", name="42").check()
         expect(rows).to_have_text(first, use_inner_text=True)
+        lab.get_by_role("button", name="Next page").click()
+        expect(rows.locator("td").first).to_have_text(next_id)
+        lab.get_by_role("radio", name="89").check()
+        expect(rows.locator("td").first).to_have_text(next_id)
+        lab.get_by_role("button", name="Previous page").click()
+        lab.get_by_role("radio", name="42").check()
+        expect(rows).to_have_text(first, use_inner_text=True)
+
+
+def check_rate_limit(page: Page) -> None:
+    lab = page.locator(".seed-lab")
+    lab.get_by_role("button", name="JSON", exact=True).click()
+    preview = lab.locator("pre")
+    cursor = json.loads(preview.inner_text())["pageInfo"]["nextPageCursor"]
+    lab.get_by_role("button", name="Fail page 2").click()
+    expect(lab.locator(".sample-status")).to_have_text("429")
+    expect(lab.locator("#sample-param")).to_have_text(f"page-cursor={cursor}")
+    expect(preview).to_contain_text("datathor fault returned status 429")
+    retry = lab.get_by_role("button", name="Retry page 2")
+    expect(retry).to_be_disabled()
+    retry.click()
+    expect(lab.locator(".sample-status")).to_have_text("200 OK")
+    expect(lab.locator("#sample-param")).to_have_text(f"page-cursor={cursor}")
+    expect(preview).to_contain_text("task-0004")
+    lab.get_by_role("button", name="Table").click()
+    lab.get_by_role("button", name="Fail page 3").click()
+    expect(lab.locator("tbody td").first).to_have_text("task-0004")
+    lab.get_by_role("radio", name="17").check()
+    expect(lab.get_by_role("button", name="Next page")).to_be_enabled()
+    expect(lab.locator(".sample-status")).to_have_text("200 OK")
 
 
 COMMANDS = {"start": ("start", "read", "fault"), "examples": ("events", "limit", "verify")}
@@ -59,6 +104,12 @@ def check_commands(page: Page) -> None:
 def check_copy(page: Page) -> None:
     # Avoid changing the user's clipboard.
     page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: {writeText: text => {window.copied = text;}}})")
+    lab = page.locator(".seed-lab")
+    lab.get_by_role("button", name="JSON", exact=True).click()
+    lab.get_by_role("button", name="Copy JSON").click()
+    expect(lab.locator("#copy-page")).to_have_text("Copied")
+    if page.evaluate("window.copied") != lab.locator("pre").text_content():
+        raise ValueError("Copy changed the JSON response")
     for section, steps in COMMANDS.items():
         terminal = page.locator(f"#{section} .terminal")
         for index, code in enumerate(steps):
@@ -95,12 +146,20 @@ def main() -> None:
             page.goto(args.url)
             check_replay(page)
             check_seeds(page)
+            check_rate_limit(page)
             check_commands(page)
             check_copy(page)
             if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
                 raise ValueError(f"Horizontal overflow at {width}px")
+        missing = browser.new_page(reduced_motion="reduce")
+        missing.route("**/playground-data.js*", lambda route: route.abort())
+        missing.goto(args.url)
+        expect(missing.locator("#collection")).to_be_hidden()
+        check_seed_switch(missing)
+        missing.close()
         fallback = browser.new_page(java_script_enabled=False)
         fallback.goto(args.url)
+        check_seed_switch(fallback)
         link = fallback.get_by_role("figure", name="Interactive task sync replay").get_by_role("link", name="Test a retry")
         expect(link).to_have_attribute("href", "#examples")
         with fallback.expect_download() as event:

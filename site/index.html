@@ -23,6 +23,8 @@
   <link rel="stylesheet" href="./tester.css?v={{TESTER_VERSION}}">
   <script defer src="./common.js"></script>
   <script defer src="./site.js?v={{SCRIPT_VERSION}}"></script>
+  <script defer src="./playground-data.js?v={{PAGES_VERSION}}"></script>
+  <script defer src="./playground.js?v={{PLAYGROUND_VERSION}}"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -135,36 +137,80 @@
     <section class="wrap block split" id="playground" aria-labelledby="seed-title">
       <div>
         <p class="kicker caption-3 mono">01 / Seed playground</p>
-        <h2 class="heading-2" id="seed-title">Repeat a test with the same data.</h2>
-        <p>Choose a collection and change the seed. Switch back to 42 to see the original three rows again.</p>
-        <p>Keep the spec, seed and package versions fixed to replay a failing test in CI.</p>
-        <a class="text-link button-sm" href="./guides/Write-a-Spec.html">Write your JSON spec <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a>
+        <h2 class="heading-2" id="seed-title">Replay the same request.</h2>
+        <p>Switch seeds to highlight changes. Pick 42 to restore the original rows.</p>
+        <p data-enhanced hidden>Trigger a 429 on the next page, then retry with the same cursor.</p>
+        <a class="text-link button-sm" href="#start">Run this API locally <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg></a>
       </div>
-      <div class="sample" data-samples='{{SAMPLES}}'>
-        <div class="sample-tools" hidden>
-          <span class="title-4"><svg class="icon" aria-hidden="true"><use href="./icons.svg#database"></use></svg> Seed</span>
-          <div class="selector mono" role="group" aria-label="Data seed">
-            <button class="button-sm" data-seed="42" aria-pressed="true">42</button>
-            <button class="button-sm" data-seed="17" aria-pressed="false">17</button>
-            <button class="button-sm" data-seed="89" aria-pressed="false">89</button>
+      <div class="seed-lab">
+        <div class="sample-tools">
+          <div class="seed-picker">
+            <span class="title-4"><svg class="icon" aria-hidden="true"><use href="./icons.svg#database"></use></svg> Seed</span>
+            <div class="selector mono" role="group" aria-label="Data seed">
+              <label><input type="radio" name="seed" value="42" checked>42</label>
+              <label><input type="radio" name="seed" value="17">17</label>
+              <label><input type="radio" name="seed" value="89">89</label>
+            </div>
+          </div>
+          <div class="selector" role="group" aria-label="Preview format" data-enhanced hidden>
+            <button type="button" aria-pressed="true" aria-controls="sample-table">Table</button>
+            <button type="button" aria-pressed="false" aria-controls="sample-json">JSON</button>
           </div>
         </div>
-        <div class="result mono">
-          <div class="result-top">
-            <span class="caption-3">GET</span>
+        <div class="result">
+          <div class="result-top mono">
+            <span class="method caption-3">GET</span>
             <span id="sample-route" class="caption-2">/api/v1/tasks</span>
-            <select id="collection" class="caption-2" aria-label="Preview collection" hidden>
+            <select id="collection" class="caption-2" aria-label="Preview collection" data-enhanced hidden>
               <option value="tasks">/api/v1/tasks</option>
               <option value="projects">/api/v1/projects</option>
             </select>
+            <span class="sample-status caption-3">200 OK</span>
           </div>
-          <table class="caption-2">
-            <caption class="sr-only" id="sample-caption">First three tasks in the starter API</caption>
-            <thead><tr><th>taskId</th><th>projectId</th><th>priority</th></tr></thead>
-            <tbody id="rows">{{SAMPLE_ROWS}}</tbody>
-          </table>
+          <div class="request-params caption-4" data-enhanced hidden>
+            <span id="sample-page"></span>
+            <span id="sample-param" class="mono"></span>
+          </div>
+          <div class="sample-content">
+            <table class="mono caption-2" id="sample-table">
+              <caption class="sr-only">Starter API records</caption>
+              <thead><tr><th>taskId</th><th>projectId</th><th>priority</th></tr></thead>
+              <tbody data-for-seed="42">
+                <tr><td>task-0001</td><td>project-0020</td><td>5</td></tr>
+                <tr><td>task-0002</td><td>project-0015</td><td>1</td></tr>
+                <tr><td>task-0003</td><td>project-0014</td><td>3</td></tr>
+              </tbody>
+              <tbody data-for-seed="17">
+                <tr><td>task-0001</td><td>project-0024</td><td>4</td></tr>
+                <tr><td>task-0002</td><td>project-0013</td><td>4</td></tr>
+                <tr><td>task-0003</td><td>project-0004</td><td>2</td></tr>
+              </tbody>
+              <tbody data-for-seed="89">
+                <tr><td>task-0001</td><td>project-0024</td><td>2</td></tr>
+                <tr><td>task-0002</td><td>project-0010</td><td>2</td></tr>
+                <tr><td>task-0003</td><td>project-0008</td><td>2</td></tr>
+              </tbody>
+            </table>
+            <div id="sample-json" hidden>
+              <div class="json-tools">
+                <span class="caption-4">Selected fields</span>
+                <button type="button" class="caption-3" id="copy-page" aria-live="polite">
+                  <svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg><span>Copy JSON</span>
+                </button>
+              </div>
+              <pre tabindex="0" aria-label="Response preview"></pre>
+            </div>
+          </div>
+          <div class="page-summary caption-4" role="status" aria-atomic="true" data-enhanced hidden>
+            <span id="sample-range"></span>
+            <span id="sample-update"></span>
+          </div>
         </div>
-        <p role="status" class="sr-only" id="sample-update"></p>
+        <div class="page-controls button-sm" data-enhanced hidden>
+          <button id="fail-page" type="button"><svg class="icon" aria-hidden="true"><use href="./icons.svg#lightning"></use></svg><span>Fail page 2</span></button>
+          <button id="prev-page" type="button" aria-label="Previous page"><svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></button>
+          <button id="next-page" type="button"><span>Next page</span><svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></button>
+        </div>
       </div>
     </section>
 

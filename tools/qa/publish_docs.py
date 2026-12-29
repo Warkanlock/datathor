@@ -22,6 +22,8 @@ PUBLIC_FILES = (
     "examples.js",
     "spec-lint.js",
     "site.js",
+    "playground-data.js",
+    "playground.js",
     "datathor.svg",
     "datathor.png",
     "measurements.csv",
@@ -248,22 +250,38 @@ def stage_guides(output: Path) -> None:
         (output / filename).write_text(page.replace("../icons.svg#", icons), encoding="utf-8")
 
 
-def starter_samples() -> dict[str, dict[int, list[dict[str, object]]]]:
-    """Preview three rows per collection and seed from the starter API."""
+def playground_data() -> bytes:
+    """Build the public three-row pages with the same cursors as the starter API."""
     from datathor.generate import generate
+    from datathor.server.pagination import HTTP_OK, build_page
     from datathor.spec import loads
     from datathor.spec.starter import starter_spec
 
     spec = loads(json.dumps(starter_spec()))
+    page_size = 3
     fields = {"task": ("taskId", "projectId", "priority"), "project": ("id", "region", "status")}
-    routes = {route.path.lstrip("/"): route.entity for route in spec.endpoints if not route.single}
-    samples: dict[str, dict[int, list[dict[str, object]]]] = {route: {} for route in routes}
+    samples: dict[str, dict[int, list[dict[str, object]]]] = {"tasks": {}, "projects": {}}
     for seed in (42, 17, 89):
         dataset = generate(spec, seed=seed)
-        for route, entity in routes.items():
-            columns = fields[entity]
-            samples[route][seed] = [{key: row[key] for key in columns} for row in dataset.of(entity)[:3]]
-    return samples
+        for route in spec.endpoints:
+            if route.single:
+                continue
+            pages = []
+            rows = dataset.of(route.entity)
+            params = {"page-size": str(page_size)}
+            for _ in range(0, len(rows), page_size):
+                page, status = build_page(route, rows, params, spec.base_path + route.path, base_path=spec.base_path, id_field=spec.entity(route.entity).id_field)
+                if status != HTTP_OK or not isinstance(page, dict):
+                    raise ValueError(f"Cannot build the playground page for {route.path} with seed {seed}")
+                page["items"] = [{key: row[key] for key in fields[route.entity]} for row in page["items"]]
+                pages.append(page)
+                cursor = page["pageInfo"]["nextPageCursor"]
+                if cursor is None:
+                    break
+                params["page-cursor"] = cursor
+            samples[route.path.lstrip("/")][seed] = pages
+    payload = json.dumps(samples, separators=(",", ":"))
+    return f"window.datathorPages = {payload};\n".encode()
 
 
 def json_attribute(value: object) -> str:
@@ -301,28 +319,28 @@ def stage_site(output: Path) -> None:
             f'<div><b>{label}</b><span><meter aria-label="{label} in milliseconds" min="0" max="{scale}" value="{median}"></meter>{median:.2f} ms</span>'
             f"<small>{low:.2f} to {high:.2f} ms</small></div>"
         )
-    samples = starter_samples()
-    preview = "".join("<tr>" + "".join(f"<td>{html.escape(str(value))}</td>" for value in record.values()) + "</tr>" for record in samples["tasks"][42])
-
     page = (
         template.replace("{{STYLE_VERSION}}", asset_version("style.css"))
         .replace("{{TESTER_VERSION}}", asset_version("tester.css"))
         .replace("{{SCRIPT_VERSION}}", asset_version("site.js"))
+        .replace("{{PLAYGROUND_VERSION}}", asset_version("playground.js"))
+        .replace("{{PAGES_VERSION}}", asset_version("playground-data.js"))
         .replace("{{IMAGE_VERSION}}", asset_version("datathor.png"))
         .replace("{{EVENTS}}", json_attribute(scenarios[429]))
         .replace("{{SCENARIOS}}", json_attribute(scenarios))
-        .replace("{{SAMPLES}}", json_attribute(samples))
-        .replace("{{SAMPLE_ROWS}}", preview)
         .replace("{{MEASUREMENTS}}", "\n".join(chart))
     )
     (output / "index.html").write_text(page, encoding="utf-8")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Prepare Pages or wiki files in a new directory.")
-    parser.add_argument("target", choices=("site", "wiki"))
+    parser = argparse.ArgumentParser(description="Build a Pages or wiki directory, or write the playground data file.")
+    parser.add_argument("target", choices=("site", "wiki", "playground"))
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
+    if args.target == "playground":
+        args.output.write_bytes(playground_data())
+        return
     args.output.mkdir()
     if args.target == "site":
         stage_site(args.output)

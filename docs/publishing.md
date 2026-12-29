@@ -16,10 +16,23 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory "$preview/site"
 Open [the preview](http://127.0.0.1:8080). Retry the failed request and fetch the last page.
 Check each command tab and run the downloaded replay in a new directory. Stop the preview with Ctrl+C.
 
+## Refresh the seed playground
+
+The playground replays pages from the starter API in the browser. Each record shows three fields.
+After a change to the starter spec, generator or pagination, refresh the saved pages.
+
+```bash
+uv run --locked python tools/qa/publish_docs.py playground site/playground-data.js
+uv run --locked pytest -q tests/test_public_docs.py
+```
+
+If the first three tasks change, update the three `data-for-seed` tables in `site/index.html`.
+The tests compare each table to the first page and check all pages against the API.
+
 ## Check the interactive examples
 
 With the preview running, open another terminal at the project root. The browser check uses Chrome.
-The first check tries all three responses and switches collections and seeds.
+The first check switches seeds, compares pages, retries a rate limit and copies JSON. It also checks seed selection without scripts.
 The second checks search, JSON editing, lint messages, tree views and downloads on mobile and desktop.
 
 ```bash
@@ -35,7 +48,8 @@ Omit `--preview` to run the checks without writing a file.
 Pages checks Bash commands with ShellCheck, runs Ruff on Python examples and rejects invalid JSON or duplicate keys.
 It builds the guides from the [sidebar](../wiki/_Sidebar.md) and checks their links.
 It takes the request trace from the Python replay and the chart data from the benchmark CSV.
-Before publishing, the workflow unpacks the download and runs the example from that archive. Only the deploy job can publish the guide.
+Before publishing, the workflow runs the example from the download. It tests the staged landing page in Chrome on desktop and mobile layouts.
+Only the deploy job can publish the guide.
 
 Read the [guides](https://blog.ignaciobrasca.com/datathor/guides/) on Pages or [in a checkout](../wiki/Home.md).
 

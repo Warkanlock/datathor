@@ -140,39 +140,6 @@ function bindTester() {
   render();
 }
 
-function bindSeeds() {
-  const sample = document.querySelector(".sample");
-  const samples = JSON.parse(sample.dataset.samples);
-  sample.querySelector(".sample-tools").hidden = false;
-  const buttons = sample.querySelectorAll("[data-seed]");
-  const collection = byId("collection");
-  byId("sample-route").hidden = true;
-  collection.hidden = false;
-  let seed = "42";
-  function show() {
-    const records = samples[collection.value][seed];
-    const columns = Object.keys(records[0]);
-    sample.querySelectorAll("th").forEach((header, index) => { header.textContent = columns[index]; });
-    const body = byId("rows");
-    body.replaceChildren();
-    for (const record of records) {
-      const row = body.insertRow();
-      for (const field of columns) row.insertCell().textContent = record[field];
-    }
-    const caption = `First three ${collection.value} for seed ${seed}`;
-    byId("sample-caption").textContent = caption;
-    byId("sample-update").textContent = caption;
-    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.seed === seed));
-    refresh(sample.querySelector("table"));
-  }
-  for (const button of buttons) button.addEventListener("click", () => {
-    seed = button.dataset.seed;
-    show();
-  });
-  collection.addEventListener("change", show);
-  show();
-}
-
 function bindClipboard(terminal) {
   const copy = terminal.querySelector("button");
   const feedback = copy.querySelector("span");
@@ -282,6 +249,5 @@ function revealSections() {
 bindNavigation();
 document.querySelectorAll(".terminal").forEach(bindClipboard);
 if (!document.querySelector(".tester").dataset.scenarios.startsWith("{{")) bindTester();
-if (!document.querySelector(".sample").dataset.samples.startsWith("{{")) bindSeeds();
 connectConsoles();
 revealSections();

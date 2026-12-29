@@ -16,7 +16,7 @@ from datathor.cli import app
 from datathor.generate import generate
 from datathor.server import build_app
 from datathor.spec import loads
-from tools.qa.publish_docs import ROOT, stage_site, stage_wiki
+from tools.qa.publish_docs import ROOT, playground_data, stage_site, stage_wiki
 
 
 def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path) -> None:
@@ -34,6 +34,8 @@ def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path
         "datathor.svg",
         "datathor.png",
         "site.js",
+        "playground-data.js",
+        "playground.js",
         "common.js",
         "guides.css",
         "guides.js",
@@ -49,7 +51,7 @@ def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     for target in re.findall(r'(?:src|href)="\./([^"]+)"', html):
         assert (tmp_path / urlsplit(target).path).is_file()
-    for asset in ("style.css", "tester.css", "site.js", "datathor.png"):
+    for asset in ("style.css", "tester.css", "site.js", "playground-data.js", "playground.js", "datathor.png"):
         version = hashlib.sha256((tmp_path / asset).read_bytes()).hexdigest()[:12]
         assert f'{asset}?v={version}"' in html
     assert 'property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png?v=' in html
@@ -78,10 +80,20 @@ def test_replay_contains_the_runnable_example_and_its_actual_trace(tmp_path: Pat
     }
 
 
-def test_seed_preview_matches_the_starter_api(tmp_path: Path) -> None:
+def test_playground_data_is_current() -> None:
+    assert (ROOT / "site/playground-data.js").read_bytes() == playground_data(), "Run uv run --locked python tools/qa/publish_docs.py playground site/playground-data.js"
+
+
+def test_playground_pages_match_the_starter_api(tmp_path: Path) -> None:
     stage_site(tmp_path)
+    script = (tmp_path / "playground-data.js").read_text(encoding="utf-8")
+    samples = json.loads(script.removeprefix("window.datathorPages = ").removesuffix(";\n"))
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
-    samples = json.loads(unescape(re.search(r"data-samples='([^']+)'", html)[1]))
+    fallback = dict(re.findall(r'<tbody data-for-seed="(\d+)">(.*?)</tbody>', html, re.DOTALL))
+    assert fallback.keys() == samples["tasks"].keys()
+    for seed, body in fallback.items():
+        rows = [re.findall(r"<td>(.*?)</td>", row) for row in re.findall(r"<tr>(.*?)</tr>", body)]
+        assert rows == [[str(value) for value in item.values()] for item in samples["tasks"][seed][0]["items"]]
     fields = {"tasks": ("taskId", "projectId", "priority"), "projects": ("id", "region", "status")}
     assert set(samples) == fields.keys()
     assert all(set(group) == {"42", "17", "89"} for group in samples.values())
@@ -89,10 +101,18 @@ def test_seed_preview_matches_the_starter_api(tmp_path: Path) -> None:
     for seed in samples["tasks"]:
         with TestClient(build_app(spec, generate(spec, seed=int(seed)))) as client:
             token = client.post("/oauth/token", json={"grant_type": "client_credentials"}).raise_for_status().json()["access_token"]
+            client.headers["Authorization"] = f"Bearer {token}"
             for collection, columns in fields.items():
-                response = client.get(f"/api/v1/{collection}?page-size=3", headers={"Authorization": f"Bearer {token}"})
-                records = response.raise_for_status().json()["items"]
-                assert samples[collection][seed] == [{key: row[key] for key in columns} for row in records]
+                pages = samples[collection][seed]
+                assert len(pages) == (67 if collection == "tasks" else 9)
+                params = {"page-size": "3"}
+                for index, page in enumerate(pages, start=1):
+                    body = client.get(f"/api/v1/{collection}", params=params).raise_for_status().json()
+                    body["items"] = [{key: row[key] for key in columns} for row in body["items"]]
+                    assert page == body
+                    cursor = body["pageInfo"]["nextPageCursor"]
+                    assert (cursor is None) == (index == len(pages))
+                    params["page-cursor"] = cursor
 
 
 def test_the_chart_matches_the_measured_times_and_scale(tmp_path: Path) -> None:
