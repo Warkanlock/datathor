@@ -39,14 +39,14 @@
     </nav>
   </header>
   <div class="wrap" id="problem" role="alert" hidden></div>
-  <noscript>Enable JavaScript to use the dashboard. The local API also accepts HTTP requests directly.</noscript>
+  <noscript>Enable JavaScript for the dashboard or call the local API directly over HTTP.</noscript>
   <main class="wrap" id="main" tabindex="-1">
     <section id="tab-endpoints" class="workspace" hidden>
       <aside>
         <h1>Endpoints <span class="count" id="route-count"></span></h1>
-        <label class="search"><svg aria-hidden="true"><use href="#search"/></svg><input aria-label="Search endpoints" type="search" id="search-routes" placeholder="Find an endpoint"></label>
+        <label class="search"><svg aria-hidden="true"><use href="#search"/></svg><input aria-label="Search endpoints" type="search" id="search-routes"></label>
         <div id="endpoints"></div>
-        <p id="not-found" hidden>No matching routes. Try a different path or entity.</p>
+        <p id="not-found" hidden>No matches. Try another path or entity.</p>
         <div class="access">
           <h2><svg aria-hidden="true"><use href="#lock"/></svg>Authentication</h2>
           <p id="auth-kind"></p>
@@ -127,7 +127,7 @@
 
     <section id="tab-spec" hidden>
       <div class="section-head"><h1>Spec</h1><button class="outline" id="spec-load-current">Load current spec</button><button class="primary" id="spec-check">Validate spec</button></div>
-      <p>Paste a JSON draft or load this server’s spec. Validation leaves the running API unchanged.</p>
+      <p>Paste a JSON draft. Validation leaves the running API unchanged.</p>
       <textarea aria-label="Spec JSON" id="spec-in" spellcheck="false" placeholder='{"name": "demo", …}'></textarea>
       <div id="spec-out" role="status"></div>
     </section>

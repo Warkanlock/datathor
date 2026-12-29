@@ -108,7 +108,6 @@
                 </div>
               </div>
               <div class="trigger">
-                <p class="engraved mono caption-3">Client</p>
                 <button type="button" class="key action button-md" id="retry"><svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-clockwise"></use></svg> <span>Retry page 2</span></button>
               </div>
             </div>
@@ -211,19 +210,19 @@
       <div class="questions">
         <details>
           <summary>Can I use my existing client?</summary>
-          <p>Yes, if you can change its base URL. Point the client at the local server and match its routes and authentication. Any HTTP client can connect.</p>
+          <p>Use any HTTP client with a configurable base URL. Point it at the mock and match the routes and authentication in your spec.</p>
         </details>
         <details>
           <summary>Can I import an OpenAPI spec?</summary>
-          <p>Datathor cannot import OpenAPI directly. Copy the response fields from your docs into an <a href="./guides/Import-an-Artifact.html">entity list</a>. The importer creates a draft JSON spec. Add the routes and check the responses against your examples.</p>
+          <p>Datathor cannot import OpenAPI directly. Copy one endpoint’s response fields into an <a href="./guides/Import-an-Artifact.html">entity list</a>. Run <code>datathor import</code> to draft the spec. Add the route and compare the response with the documented example.</p>
         </details>
         <details>
           <summary>Can I reproduce the same failure in CI?</summary>
-          <p>Run one mock per job. Reuse the spec, seed and package versions for repeatable data. Only matching requests that pass authentication count, including dashboard requests.</p>
+          <p>Start one mock per job and wait for a response. Reuse the spec, seed and package versions. Matching requests count after authentication, including dashboard requests.</p>
         </details>
         <details>
           <summary>Where does the data live?</summary>
-          <p>By default, the mock listens only on your machine and keeps generated records in memory. Use synthetic data. Anyone who can reach the dashboard can read records and schedule failures without a login.</p>
+          <p>Records stay in memory on your machine. The mock listens locally by default. Use synthetic data and check the <a href="./walkthrough.html#limits">dashboard access limits</a>.</p>
         </details>
         <details>
           <summary>What still needs a live API test?</summary>
@@ -235,7 +234,7 @@
     <section class="wrap block split" id="start" aria-labelledby="start-title">
       <div>
         <h2 class="heading-2" id="start-title">Start a mock API</h2>
-        <p>One command starts the sample API and dashboard on your machine. Use <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and Python 3.11 or newer.</p>
+        <p>Start the local API and dashboard with <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and Python 3.11 or newer.</p>
       </div>
       <div class="launch-box">
         <div class="shell">
@@ -267,7 +266,7 @@
       <a href="https://github.com/Warkanlock/datathor/blob/main/SECURITY.md">Security</a>
       <a href="./privacy.html">Privacy</a>
       <a href="https://github.com/Warkanlock/datathor/blob/main/CONTRIBUTING.md">Contribute</a>
-      <p id="benchmarks"><a href="./walkthrough.html#benchmarks">Benchmarks</a> cover data generation, sync and validation. They exclude server startup.</p>
+      <a id="benchmarks" href="./walkthrough.html#benchmarks">Benchmarks</a>
     </nav>
   </footer>
 </body>

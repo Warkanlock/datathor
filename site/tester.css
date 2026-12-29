@@ -47,7 +47,7 @@
 .packets .received { background: #ff8147; box-shadow: 0 0 6px #fc773220; }
 .packets .next { background: #773d23; }
 .readout { margin-top: 8px; }
-.controls { display: grid; grid-template-columns: 1.32fr 1fr; gap: 16px; padding-top: 24px; }
+.controls { display: grid; grid-template-columns: 1.32fr 1fr; align-items: end; gap: 16px; padding-top: 24px; }
 .engraved { margin: 0 0 8px 4px; color: #565550; text-shadow: 0 1px 0 white; }
 .keys { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
 .key {

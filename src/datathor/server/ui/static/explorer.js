@@ -144,7 +144,7 @@ export function explorer(summary, refreshFaults) {
     } catch (error) {
       if (controller.signal.aborted) return;
       status.className = "error";
-      status.textContent = error instanceof TypeError ? "Connection failed. Send again to retry." : error.message;
+      status.textContent = error instanceof TypeError ? "Connection failed. Send again." : error.message;
     } finally {
       if (!controller.signal.aborted) {
         request = null;
@@ -182,7 +182,7 @@ export function explorer(summary, refreshFaults) {
     $("request").hidden = true;
     $("search-routes").disabled = true;
     $("not-found").hidden = false;
-    $("not-found").textContent = "This spec defines no endpoints. Open Records to inspect the data.";
+    $("not-found").textContent = "No endpoints in this spec. View data in Records.";
     return;
   }
   const rows = new Map(entities.map(entity => [entity.name, entity.rows]));

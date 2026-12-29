@@ -420,8 +420,8 @@ footer nav a:hover { text-decoration: underline; }
 .maker p { margin-top: 8px; max-width: 44ch; }
 .landing footer nav { display: grid; grid-template-columns: repeat(4, auto); gap: 12px 28px; }
 .landing footer nav a { display: flex; align-items: center; min-height: 24px; color: var(--ink); }
-.landing #benchmarks { grid-column: 1 / -1; max-width: 58ch; font-weight: 400; }
-.landing #benchmarks a { display: inline; color: var(--link); text-decoration: underline; }
+#limits { margin-top: 32px; }
+#limits p { margin-top: 8px; }
 @media (max-width: 960px) {
   .landing .split, .landing #playground, .landing #start, .landing #faq { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .landing #faq h2 { margin-bottom: 0; }

@@ -11,7 +11,7 @@ export function element(tag, value, className) {
 
 export function problem(error) {
   $("problem").hidden = false;
-  $("problem").textContent = error instanceof TypeError ? "Could not reach the mock. Check the server and reload this page." : error.message;
+  $("problem").textContent = error instanceof TypeError ? "Cannot reach the mock. Check the server and reload." : error.message;
 }
 
 let notification;
@@ -179,7 +179,7 @@ function faults(summary) {
       $("pending").textContent = faults.length;
       const output = $("faults-out");
       output.replaceChildren();
-      if (!faults.length) output.append(element("p", "No pending faults. Requests use the responses in your spec."));
+      if (!faults.length) output.append(element("p", "No pending faults."));
       for (const rule of faults) {
         const item = element("article", null, "rule");
         const title = { status: `HTTP ${rule.status ?? 500}`, slow: `Delay ${rule.delay_ms} ms`, close: "Drop connection", truncate: `Keep ${rule.truncate_to} rows` };
