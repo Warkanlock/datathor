@@ -32,11 +32,11 @@ Keep the default loopback address. Use synthetic data.
 
 ## Quickstart
 
-Use Python 3.11 or newer, Git and [uv](https://docs.astral.sh/uv/). The HTTP examples use curl and jq.
+Use Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). The HTTP examples use curl and jq.
 Run these commands in a new directory.
 
 ```bash
-uv tool install git+https://github.com/Warkanlock/datathor@v0.2.0
+uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.2.0/datathor-0.2.0-py3-none-any.whl
 ```
 
 ```bash

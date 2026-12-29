@@ -86,5 +86,16 @@ def test_public_guides_have_working_navigation_and_no_unlisted_files(tmp_path: P
     home = (pages / "index.html").read_text(encoding="utf-8")
     assert "<table>" in home
     assert 'href="Pagination.html"' in home.split("<article")[1]
-    assert "uv tool install git+https://github.com/Warkanlock/datathor" in home
     assert 'href="./guides/index.html"' in (tmp_path / "index.html").read_text(encoding="utf-8")
+
+
+def test_public_install_commands_use_the_release_wheel(tmp_path: Path) -> None:
+    from datathor import __version__ as version
+
+    stage_site(tmp_path)
+    wheel = f"https://github.com/Warkanlock/datathor/releases/download/v{version}/datathor-{version}-py3-none-any.whl"
+    for page in ("index.html", "guides/index.html", "guides/Install-and-Run.html"):
+        html = (tmp_path / page).read_text(encoding="utf-8")
+        assert re.findall(r"uv tool install ([^\s<]+)", html) == [wheel]
+    home = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert f"uv run --with {wheel} python retry.py" in home

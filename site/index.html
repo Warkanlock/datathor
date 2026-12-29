@@ -45,7 +45,7 @@
     <section class="band" id="start"><div class="wrap section split">
       <div>
         <h2>Try it locally</h2>
-        <p>Install <a href="https://docs.astral.sh/uv/">uv</a> and Git. Run these commands in an empty directory.</p>
+        <p>Install <a href="https://docs.astral.sh/uv/">uv</a>. Run these commands in an empty directory.</p>
         <p>The starter creates 25 vendors and 200 invoices. Open the <a href="http://127.0.0.1:9999/_datathor">local control panel</a> to inspect records or add a fault.</p>
         <p class="small">Use curl and jq for the HTTP examples. Keep the mock on loopback. The control panel has no login.</p>
       </div>
@@ -57,7 +57,7 @@
         </div>
         <div class="terminal">
           <div class="bar"><span id="shell">Terminal 1</span><button id="copy" hidden>Copy commands</button></div>
-          <pre id="start-code"><code>uv tool install git+https://github.com/Warkanlock/datathor@v0.2.0
+          <pre id="start-code"><code>uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.2.0/datathor-0.2.0-py3-none-any.whl
 datathor init --name demo --out demo.json
 datathor validate demo.json --strict
 datathor serve demo.json --seed 42</code></pre>
@@ -78,7 +78,7 @@ curl -i 'http://127.0.0.1:9999/api/v1/invoices?page-size=2' \
         <div><p>The replay uses the Ledger example. A date filter selects 24 of 120 invoices. After a single 429, the client repeats the same request and checks every invoice in order.</p>
         <p>Download and unzip the example. Run the command in the extracted directory. It starts an in-memory mock and prints the four responses.</p>
         <p><a class="primary" download href="./retry.zip">Download the replay</a></p></div>
-        <div class="snippet"><pre><code>uv run --with git+https://github.com/Warkanlock/datathor@v0.2.0 python retry.py</code></pre>
+        <div class="snippet"><pre><code>uv run --with https://github.com/Warkanlock/datathor/releases/download/v0.2.0/datathor-0.2.0-py3-none-any.whl python retry.py</code></pre>
           <a href="https://github.com/Warkanlock/datathor/blob/main/examples/retry.py">Inspect the Python client</a></div>
       </div>
       <ul class="examples">

@@ -1,12 +1,12 @@
 # Install and run datathor
 
 Start a local billing API, read an invoice, and find its vendor. You need Python 3.11 or newer,
-Git, uv, curl, and jq.
+uv, curl, and jq.
 
 ## 1. Install the command
 
 ```bash
-uv tool install git+https://github.com/Warkanlock/datathor@v0.2.0
+uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.2.0/datathor-0.2.0-py3-none-any.whl
 datathor version
 ```
 

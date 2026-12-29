@@ -5,10 +5,10 @@ authentication, and pagination. A seed makes the generated records repeatable.
 
 ## Start a mock
 
-Use Python 3.11 or newer, Git, and uv. Run these commands in a new directory.
+Use Python 3.11 or newer and uv. Run these commands in a new directory.
 
 ```bash
-uv tool install git+https://github.com/Warkanlock/datathor@v0.2.0
+uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.2.0/datathor-0.2.0-py3-none-any.whl
 datathor init --name billing --out spec.json
 datathor validate spec.json
 datathor serve spec.json --port 9999 --seed 42
