@@ -3,7 +3,7 @@
 Start a local API with 200 tasks and 25 projects. The demo uses [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or newer. You can run it without a checkout or a JSON file.
 
 ```bash
-uvx https://github.com/Warkanlock/datathor/releases/download/v0.4.1/datathor-0.4.1-py3-none-any.whl serve --seed 42
+uvx datathor serve --seed 42
 ```
 
 Once the server starts, open the **Dashboard** URL printed in your terminal. In **Endpoints**, choose `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**.
@@ -35,10 +35,10 @@ Change `count` to generate more devices. See [Write a spec](Write-a-Spec.md) to 
 
 ## Run the server
 
-Install the CLI once, then run the last two commands in the directory that contains `devices.json`.
+Install the CLI once from [PyPI](https://pypi.org/project/datathor/). Run the last two commands in the directory that contains `devices.json`.
 
 ```bash
-uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.4.1/datathor-0.4.1-py3-none-any.whl
+uv tool install datathor
 datathor validate devices.json --strict
 datathor serve devices.json --port 9999 --seed 42
 ```

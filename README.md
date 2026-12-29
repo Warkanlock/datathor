@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="site/datathor.svg" width="76" height="76" alt="">
+<img src="https://blog.ignaciobrasca.com/datathor/datathor.svg" width="76" height="76" alt="">
 
 # datathor
 
 **Mock the API. Choose when it fails.**
 
-[Interactive guide](https://blog.ignaciobrasca.com/datathor/) · [Quickstart](#quickstart) · [Examples](examples/) · [Documentation](https://blog.ignaciobrasca.com/datathor/guides/) · [Benchmarks](docs/benchmarks.md)
+[Interactive guide](https://blog.ignaciobrasca.com/datathor/) · [Quickstart](#quickstart) · [Examples](https://github.com/Warkanlock/datathor/tree/main/examples) · [Documentation](https://blog.ignaciobrasca.com/datathor/guides/) · [Benchmarks](https://github.com/Warkanlock/datathor/blob/main/docs/benchmarks.md)
 
 </div>
 
@@ -17,7 +17,7 @@ Datathor runs a local mock API from JSON. Reproduce pagination, rate limits and 
 Run the built-in demo with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or newer. You can start in any directory without a checkout or a spec file.
 
 ```bash
-uvx https://github.com/Warkanlock/datathor/releases/download/v0.4.1/datathor-0.4.1-py3-none-any.whl serve --seed 42
+uvx datathor serve --seed 42
 ```
 
 ```text
@@ -68,7 +68,7 @@ curl -X POST localhost:9999/_datathor/api/faults \
 ```
 
 The first task request succeeds. The second returns `429`. The client must wait one second and retry the same cursor.
-Verify that all 200 tasks arrive once. The [HTTP guide](wiki/Point-a-Connector-at-the-Mock.md) shows how to compare the output with an independent fixture.
+Verify that all 200 tasks arrive once. The [HTTP guide](https://blog.ignaciobrasca.com/datathor/guides/Point-a-Connector-at-the-Mock.html) shows how to compare the output with an independent fixture.
 
 The mock skips the first `after` matching requests that pass authentication. A probe on the same route counts too.
 Use a separate mock for each concurrent test.
@@ -86,10 +86,10 @@ To test a broken connection, choose `close`. The mock sends `200` and interrupts
 
 ## Install the CLI and edit the API
 
-Stop the demo with `Ctrl+C`. Use uv to install the CLI or update an existing uv installation.
+Stop the demo with `Ctrl+C`. Install the CLI from [PyPI](https://pypi.org/project/datathor/) to run `datathor` from any directory.
 
 ```bash
-uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.4.1/datathor-0.4.1-py3-none-any.whl
+uv tool install datathor
 ```
 
 Run `datathor serve --seed 42` to restart the demo. To change the fields or routes, save the starter spec in a new directory and edit `demo.json` before validation.
@@ -113,12 +113,12 @@ Read `/api/v1/devices` or `/api/v1/devices/{id}` without a token. Edit `devices.
 
 | What you need to test | Start here | What to check |
 |---|---|---|
-| Test an existing client without changing its code | [Connect over HTTP](wiki/Point-a-Connector-at-the-Mock.md) | Fail the second request and compare the full result with a generated fixture. |
-| Resume a task sync after a rate limit | [Retry page two](wiki/Test-a-Task-Sync.md) | The retry keeps the cutoff and cursor. All 28 matching tasks arrive once. |
-| Join tasks to projects and comments | [Minimal spec](examples/minimal.json) | Every task refers to a project. Its embedded comments match the comments endpoint. |
-| Support different page formats in one client | [Seven pagination styles](examples/pagination-styles.json) | Compare ordered IDs across all 47 events. |
-| Distinguish a dropped connection from a refusal | [Fault guide](wiki/Make-the-API-Fail.md) | A broken response body and a `401` take separate error paths. |
-| Test in CI without a sandbox | [CI recipe](docs/recipes/ci.md) | Wait for readiness. Start each job with a separate mock. |
+| Test an existing client without changing its code | [Connect over HTTP](https://blog.ignaciobrasca.com/datathor/guides/Point-a-Connector-at-the-Mock.html) | Fail the second request and compare the full result with a generated fixture. |
+| Resume a task sync after a rate limit | [Retry page two](https://blog.ignaciobrasca.com/datathor/guides/Test-a-Task-Sync.html) | The retry keeps the cutoff and cursor. All 28 matching tasks arrive once. |
+| Join tasks to projects and comments | [Minimal spec](https://github.com/Warkanlock/datathor/blob/main/examples/minimal.json) | Every task refers to a project. Its embedded comments match the comments endpoint. |
+| Support different page formats in one client | [Seven pagination styles](https://github.com/Warkanlock/datathor/blob/main/examples/pagination-styles.json) | Compare ordered IDs across all 47 events. |
+| Distinguish a dropped connection from a refusal | [Fault guide](https://blog.ignaciobrasca.com/datathor/guides/Make-the-API-Fail.html) | A broken response body and a `401` take separate error paths. |
+| Test in CI without a sandbox | [CI recipe](https://github.com/Warkanlock/datathor/blob/main/docs/recipes/ci.md) | Wait for readiness. Start each job with a separate mock. |
 
 ## Check a retry against the original data
 
@@ -127,7 +127,7 @@ Use `datathor generate` with the same seed to check for missing, repeated or out
 
 ### Replay a task sync in memory
 
-Run the [Python example](examples/retry.py) from a checkout, or [download it with the spec](https://blog.ignaciobrasca.com/datathor/retry.zip).
+Run the [Python example](https://github.com/Warkanlock/datathor/blob/main/examples/retry.py) from a checkout, or [download it with the spec](https://blog.ignaciobrasca.com/datathor/retry.zip).
 
 ```bash
 uv sync --dev --locked
@@ -135,19 +135,19 @@ uv run --locked python examples/retry.py
 uv run --locked pytest -q tests/client/test_task_sync.py
 ```
 
-The test loads the [Tracker example](examples/connectors/tracker.json) in memory and signs in.
+The test loads the [Tracker example](https://github.com/Warkanlock/datathor/blob/main/examples/connectors/tracker.json) in memory and signs in.
 It requests tasks updated since January 1, 2024. The mock returns `200 → 429 → 200 → 200`.
-The test compares every row with the expected records in order. [Follow the retry](wiki/Test-a-Task-Sync.md).
+The test compares every row with the expected records in order. [Follow the retry](https://blog.ignaciobrasca.com/datathor/guides/Test-a-Task-Sync.html).
 
 ## Benchmarks
 
-Measure dataset generation, filtered reads, and validation with the [benchmark script](tools/qa/benchmark.py).
+Measure dataset generation, filtered reads, and validation with the [benchmark script](https://github.com/Warkanlock/datathor/blob/main/tools/qa/benchmark.py).
 
 ```bash
 uv run --locked python tools/qa/benchmark.py --repeat 9
 ```
 
-[Method and results](docs/benchmarks.md) · [CSV](site/measurements.csv) · [Design decisions](docs/review.md)
+[Method and results](https://github.com/Warkanlock/datathor/blob/main/docs/benchmarks.md) · [CSV](https://blog.ignaciobrasca.com/datathor/measurements.csv) · [Design decisions](https://github.com/Warkanlock/datathor/blob/main/docs/review.md)
 
 ## Architecture
 
@@ -165,7 +165,7 @@ flowchart TD
 ```
 
 Generation runs once per app. Requests share the resulting rows. The UI controls faults in the same process.
-[Read the module map and invariants](ARCHITECTURE.md).
+[Read the module map and invariants](https://github.com/Warkanlock/datathor/blob/main/ARCHITECTURE.md).
 
 ## The spec
 
@@ -215,9 +215,8 @@ The built-in demo uses this spec. Run `datathor init --name demo --out demo.json
 }
 ```
 
-The [minimal example](examples/minimal.json) adds embedded comments and a sub-collection route.
-[Edit a spec in the browser](https://blog.ignaciobrasca.com/datathor/guides/Write-a-Spec.html) to inspect routes and check common errors.
-See [Write a spec](wiki/Write-a-Spec.md) for field options and defaults.
+The [minimal example](https://github.com/Warkanlock/datathor/blob/main/examples/minimal.json) adds embedded comments and a sub-collection route.
+[Write a spec](https://blog.ignaciobrasca.com/datathor/guides/Write-a-Spec.html) lists field options and defaults. Use its editor to inspect routes and check for errors.
 
 ## Commands
 
@@ -234,11 +233,11 @@ See [Write a spec](wiki/Write-a-Spec.md) for field options and defaults.
 
 ## Integration guides
 
-- [Use an in-memory client](wiki/Test-a-Client.md) for a Python test without a port.
-- [Run a server in CI](docs/recipes/ci.md) to test a client written in any language.
-- [Compare the examples](wiki/Compare-Examples.md) and [choose a pagination style](wiki/Pagination.md).
-- [Import an entity list](wiki/Import-an-Artifact.md) and [build a Tracker mock](wiki/Build-a-Tracker-Mock.md).
-- [Control the mock](wiki/Control-the-Mock.md) to inspect a dataset, save a spec, or inject failures.
+- [Use an in-memory client](https://blog.ignaciobrasca.com/datathor/guides/Test-a-Client.html) for a Python test without a port.
+- [Run a server in CI](https://github.com/Warkanlock/datathor/blob/main/docs/recipes/ci.md) to test a client written in any language.
+- [Compare the examples](https://blog.ignaciobrasca.com/datathor/guides/Compare-Examples.html) and [choose a pagination style](https://blog.ignaciobrasca.com/datathor/guides/Pagination.html).
+- [Import an entity list](https://blog.ignaciobrasca.com/datathor/guides/Import-an-Artifact.html) and [build a Tracker mock](https://blog.ignaciobrasca.com/datathor/guides/Build-a-Tracker-Mock.html).
+- [Control the mock](https://blog.ignaciobrasca.com/datathor/guides/Control-the-Mock.html) to inspect a dataset, save a spec, or inject failures.
 
 ## Scope
 
@@ -246,4 +245,4 @@ Use the mock for synthetic, read-only datasets. Authentication applies to the mo
 The examples illustrate response shapes. Check your integration contract before choosing one.
 Test writes, account permissions, and live schema changes in a separate environment.
 
-[Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Glossary](GLOSSARY.md) · [MIT license](LICENSE)
+[Contribute](https://github.com/Warkanlock/datathor/blob/main/CONTRIBUTING.md) · [Security](https://github.com/Warkanlock/datathor/blob/main/SECURITY.md) · [Glossary](https://github.com/Warkanlock/datathor/blob/main/GLOSSARY.md) · [MIT license](https://github.com/Warkanlock/datathor/blob/main/LICENSE)

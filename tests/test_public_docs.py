@@ -219,25 +219,28 @@ def test_the_dashboard_matches_the_downloaded_client(tmp_path: Path) -> None:
         assert (int.from_bytes(image[16:20]), int.from_bytes(image[20:24])) == (960, 555)
 
 
-def test_public_install_commands_use_the_release_wheel(tmp_path: Path) -> None:
+def test_public_install_commands_use_pypi(tmp_path: Path) -> None:
     from datathor import __version__ as version
 
     stage_site(tmp_path)
-    wheel = f"https://github.com/Warkanlock/datathor/releases/download/v{version}/datathor-{version}-py3-none-any.whl"
-    launch = f"uvx {wheel} serve --seed 42"
-    readme = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
-    assert launch in readme
-    assert [line for line in readme if line.startswith("uv tool install ")] == [f"uv tool install {wheel}"]
+    project = "https://pypi.org/project/datathor/"
+    launch = "uvx datathor serve --seed 42"
+    install = "uv tool install datathor"
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert f"]({project})" in readme
+    assert [line for line in readme.splitlines() if line.startswith(("uvx ", "uv tool install "))] == [launch, install]
     for page in ("index.html", "guides/index.html", "guides/Install-and-Run.html"):
         html = (tmp_path / page).read_text(encoding="utf-8")
+        assert f'href="{project}"' in html
+        assert f'href="https://github.com/Warkanlock/datathor/releases/tag/v{version}"' in html
         snippets = re.findall(r'<code class="language-bash">(.*?)</code>', html, re.DOTALL)
         assert '<span class="nb">uvx</span>' in snippets[0]
         commands = [unescape(re.sub(r"<[^>]+>", "", snippet)) for snippet in snippets]
         assert commands[0] == launch
         if page == "index.html":
-            assert f'href="https://github.com/Warkanlock/datathor/releases/tag/v{version}"' in html
+            assert f"<code>{install}</code>" in html
         else:
-            assert [line for command in commands for line in command.splitlines() if line.startswith("uv tool install ")] == [f"uv tool install {wheel}"]
+            assert [line for command in commands for line in command.splitlines() if line.startswith("uv tool install ")] == [install]
 
 
 def test_published_cursor_example_retries_page_two_and_matches_the_fixture(tmp_path: Path) -> None:

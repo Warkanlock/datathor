@@ -226,7 +226,7 @@
           <div class="display mono" aria-live="polite">
             <div class="command" id="serve-step">
               <p class="prompt"><b>Terminal 1</b> Start the demo.</p>
-              <pre id="start-code"><code>uvx https://github.com/Warkanlock/datathor/releases/download/v0.4.1/datathor-0.4.1-py3-none-any.whl serve --seed 42</code></pre>
+              <pre id="start-code"><code>uvx datathor serve --seed 42</code></pre>
               <samp class="mono caption-2"><br>Serving demo with seed 42, 225 rows across 2 entities<br>API &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; http://127.0.0.1:9999/<wbr>api/v1<br>Dashboard &nbsp;http://127.0.0.1:9999/<wbr>_datathor</samp>
             </div>
             <div class="command" id="read-step">
@@ -352,6 +352,10 @@ curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=3' \
         <div>
           <dt>Which clients can use datathor?</dt>
           <dd>Any HTTP client can call the local server. <a href="./guides/Point-a-Connector-at-the-Mock.html">Set your client’s base URL</a> to the mock and use the authentication method in the spec.</dd>
+        </div>
+        <div>
+          <dt>How do I install the CLI?</dt>
+          <dd>Run <code>uv tool install datathor</code> to install the CLI from <a href="https://pypi.org/project/datathor/">PyPI</a>. Then start the demo with <code>datathor serve --seed 42</code>.</dd>
         </div>
         <div>
           <dt>Can I choose my own collection name?</dt>
