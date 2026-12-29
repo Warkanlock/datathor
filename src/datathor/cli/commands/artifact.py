@@ -5,6 +5,7 @@ from pathlib import Path
 
 import click
 
+from datathor.cli.errors import show_input_error
 from datathor.cli.help import Command
 from datathor.cli.output import EXIT_BAD_INPUT, count_label, write_json
 
@@ -25,7 +26,7 @@ def import_artifact(artifact_path: Path, name: str | None, out_path: Path | None
     try:
         result = import_entities(artifact_path, name=name)
     except ArtifactError as exc:
-        click.secho(str(exc), fg="red", err=True)
+        show_input_error(artifact_path, exc)
         raise click.exceptions.Exit(EXIT_BAD_INPUT) from exc
 
     entities = result.spec["entities"]

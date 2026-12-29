@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import shlex
 import socket
+import sys
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -291,14 +293,24 @@ def test_serve_prints_the_bound_port_in_plain_logs(monkeypatch: pytest.MonkeyPat
     ]
 
 
-def test_serve_does_not_advertise_a_busy_port() -> None:
+def test_busy_port_suggests_a_free_port_and_preserves_options(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    filename = "team's mock.json"
+    runner.invoke(app, ["init", "--out", filename])
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen()
-        result = runner.invoke(app, ["serve", "--port", str(listener.getsockname()[1])])
-    assert result.exit_code != 0
-    assert result.stderr
+        port = str(listener.getsockname()[1])
+        args = ["serve", filename, "--seed", "42", "--host", "127.0.0.1", "--port", port]
+        result = runner.invoke(app, args, env={"UV": "uv", "UV_RUN_RECURSION_DEPTH": None})
+    assert result.exit_code in {1, 3}  # Uvicorn 0.30 exits with 1 on a busy port.
     assert result.stdout == ""
+    assert f"Port {port} is already in use on 127.0.0.1" in result.stderr
+    assert "Errno" not in result.stderr
+    retry = shlex.split(result.stderr.splitlines()[-1])
+    assert retry[:3] == ["uvx", "datathor", "serve"]
+    with app.commands["serve"].make_context("serve", retry[3:]) as ctx:
+        assert ctx.params == {"seed": 42, "spec_path": Path(filename), "port": 0, "host": "127.0.0.1"}
 
 
 @pytest.mark.parametrize("width", [40, 80])
@@ -335,3 +347,90 @@ def test_startup_matches_help_and_keeps_urls_intact(width: int, monkeypatch: pyt
         monkeypatch.delenv("NO_COLOR")
         monkeypatch.setenv("TERM", "dumb")
         assert startup_message(ctx, spec, dataset, "::1", 8081) == plain
+
+
+@pytest.mark.parametrize("value", ["-1", "65536", "invalid"])
+def test_invalid_port_is_a_usage_error(value: str) -> None:
+    result = runner.invoke(app, ["serve", "--port", value])
+    assert result.exit_code == 2
+    assert result.stdout == ""
+    assert "--port" in result.stderr
+    assert "datathor serve --help" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+@pytest.mark.parametrize("command", ["serve", "validate", "generate", "import"])
+def test_invalid_json_names_the_location_and_fix_without_echoing_input(command: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    spec = Path("my spec.json")
+    spec.write_text('{\n  "name": "private-value",\n}', encoding="utf-8")
+    result = runner.invoke(app, [command, str(spec)])
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert "Invalid JSON in my spec.json" in result.stderr
+    assert "line " in result.stderr
+    assert "column " in result.stderr
+    assert "Remove the trailing comma" in result.stderr
+    assert "private-value" not in result.stderr
+    assert "\x1b" not in result.stderr
+    action = "import" if command == "import" else "validate"
+    assert shlex.split(result.stderr.splitlines()[-1])[-3:] == ["datathor", action, str(spec)]
+
+
+@pytest.mark.parametrize(
+    "content,fix",
+    [
+        (b"\xff", "UTF-8"),
+        (b"", "empty"),
+        (b'{"name": "demo"', "ends early"),
+        (b'{"name": "demo" "entities": []}', "missing comma"),
+        (b'{"name" "demo"}', "colon"),
+        (b'{name: "demo"}', "double quotes"),
+        (b"[]", "JSON object"),
+    ],
+)
+def test_input_errors_give_specific_fixes(content: bytes, fix: str, tmp_path: Path) -> None:
+    spec = tmp_path / "demo.json"
+    spec.write_bytes(content)
+    result = runner.invoke(app, ["serve", str(spec)])
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert fix in result.stderr
+
+
+def test_invalid_spec_lists_all_fields_and_keeps_strict_validation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    spec = Path("-devices.json")
+    fields = {"id": "string", "enum": "emaill", "ref": "nonsense", "list": {"list": "integre"}}
+    spec.write_text(json.dumps({"name": "demo", "entities": [{"name": "device", "fields": fields}]}))
+    result = runner.invoke(app, ["validate", "--strict", "--", str(spec)])
+    assert result.exit_code == 1
+    assert result.stdout == ""
+    assert result.stderr.index("entities.0.fields.enum.type") < result.stderr.index("entities.0.fields.ref.type") < result.stderr.index("entities.0.fields.list.list")
+    assert 'Did you mean "email"?' in result.stderr
+    assert 'Did you mean "integer"?' in result.stderr
+    assert "datathor validate --strict -- -devices.json" in result.stderr
+
+
+def test_error_style_follows_stderr(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    from datathor.cli.errors import show_error
+
+    monkeypatch.setenv("TERM", "xterm-256color")
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: False)
+    monkeypatch.setattr(sys.stderr, "isatty", lambda: True)
+    with app.make_context("datathor", [], terminal_width=40) as ctx:
+        show_error("Missing file", ctx=ctx)
+        result = capsys.readouterr()
+        assert result.out == ""
+        assert "ϟ" in result.err
+        assert f"v{__version__}" in result.err
+        assert "\x1b" in result.err
+        monkeypatch.setenv("NO_COLOR", "1")
+        show_error("Missing file", ctx=ctx)
+        assert capsys.readouterr().err == "ERROR  Missing file\n"
+        monkeypatch.delenv("NO_COLOR")
+        monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+        monkeypatch.setattr(sys.stderr, "isatty", lambda: False)
+        show_error("Missing file", ctx=ctx)
+        assert capsys.readouterr().err == "ERROR  Missing file\n"

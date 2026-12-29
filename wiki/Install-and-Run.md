@@ -30,10 +30,10 @@ datathor version
 ```
 
 Run `datathor --help` to list the commands. Use `datathor serve --help` to see the server defaults and examples.
-Set `NO_COLOR=1` for plain help and startup output. Redirected output uses plain text automatically.
+Set `NO_COLOR=1` for plain help, startup messages and errors. Redirected output uses plain text automatically.
 
 If your shell cannot find `datathor`, run `uv tool update-shell` and open a new terminal.
-To repeat the demo with version `0.4.7`, run `uvx datathor==0.4.7 serve --seed 42`.
+To repeat the demo with version `0.4.8`, run `uvx datathor==0.4.8 serve --seed 42`.
 
 ## 2. Create and check the spec
 
@@ -50,7 +50,11 @@ The validator counts `task.projectId` as one reference to `project.id`.
 ok: 2 entities, 3 endpoints, 1 reference, 0 warnings
 ```
 
-Validation errors name the JSON path to fix. By default, warnings leave the exit status at zero.
+For invalid JSON, check the line and column in the error. For a spec error, follow the field path.
+For example, `entities.0.fields.email.type` points to the email field of the first entity.
+If the type is `emaill`, change it to `email` and run `datathor validate spec.json` again.
+
+By default, warnings leave the exit status at zero.
 Use `datathor validate spec.json --strict` to fail a build on warnings.
 
 ## 3. Start the server
@@ -59,7 +63,14 @@ Use `datathor validate spec.json --strict` to fail a build on warnings.
 datathor serve spec.json --port 9999 --seed 42
 ```
 
-Use `--port 0` to let the system choose a free port. Use the port in the startup output for all requests.
+If port 9999 is busy, use the retry command in the error message.
+It keeps the spec and seed and uses `--port 0` to select a free port.
+
+```bash
+datathor serve --seed 42 --port 0 spec.json
+```
+
+Replace `9999` in the following requests with the port in the startup output.
 
 Leave this terminal open. In the [dashboard](Control-the-Mock.md), use **Records** to inspect the data as a table or JSON.
 The same spec, seed and package versions produce the same rows after a restart.

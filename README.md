@@ -31,6 +31,7 @@ API BASE   http://127.0.0.1:9999/api/v1
 Ctrl+C to stop
 ```
 
+If port 9999 is busy, retry with `--port 0` and use the printed port in the examples below.
 Open the **Dashboard** URL in your browser. Use **API base** for your client.
 In [**Endpoints**](https://blog.ignaciobrasca.com/datathor/guides/Control-the-Mock.html#send-a-request), select `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**.
 The first page starts with `task-0001`. Choose **Next page** to see `task-0004`.

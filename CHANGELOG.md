@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.8
+
+- If a port is busy, `datathor serve` prints a retry command that selects a free port and keeps your spec, host and seed.
+- Invalid JSON errors show the file, line and column. Spec errors identify each field and suggest a correction for common type mistakes.
+- The CLI prints errors to standard error with the same header as `--help`. Use `NO_COLOR=1` for plain text.
+
 ## 0.4.7
 
 - `datathor serve` shows the dashboard URL first, followed by the API base URL. The header matches `--help`.

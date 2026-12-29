@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING
 
 import click
 
+from datathor.cli.errors import show_error, show_input_error
+
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
     from pathlib import Path
@@ -27,7 +29,7 @@ def load_or_exit(spec_path: Path) -> Spec:
     try:
         return load(spec_path)
     except SpecError as exc:
-        click.secho(exc.render(), fg="red", err=True)
+        show_input_error(spec_path, exc)
         raise click.exceptions.Exit(EXIT_BAD_INPUT) from exc
 
 
@@ -41,14 +43,14 @@ def checked_outputs(targets: Iterable[Path], *, source: Path | None = None) -> I
             except FileNotFoundError:
                 continue
             if not stat.S_ISREG(info.st_mode) or info.st_nlink > 1:
-                click.echo(f"Choose a regular output file without links. Cannot write {target}", err=True)
+                show_error(f"Cannot write {target}.", hint="Choose a regular output file without links.")
                 raise click.exceptions.Exit(EXIT_BAD_INPUT)
             if source is not None and target.samefile(source):
-                click.echo(f"Output matches the input file {target}. Choose another output path.", err=True)
+                show_error(f"Output matches the input file {target}.", hint="Choose a different output path.")
                 raise click.exceptions.Exit(EXIT_BAD_INPUT)
         yield
     except OSError as exc:
-        click.echo(f"Cannot write {exc.filename or 'output'}. {exc.strerror or exc}", err=True)
+        show_error(f"Cannot write {exc.filename or 'output'}.", hint=exc.strerror or str(exc))
         raise click.exceptions.Exit(EXIT_BAD_INPUT) from exc
 
 

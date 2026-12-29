@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import ValidationError
 
-from datathor.spec.models import Spec
+from datathor.spec.models import FieldType, Spec
+
+if TYPE_CHECKING:
+    from pydantic_core import ErrorDetails
 
 _KIND_TAGS = frozenset({"scalar", "enum", "decimal", "integer_range", "ref", "embed", "list", "object"})
 
@@ -96,7 +99,8 @@ def normalize(raw: Any) -> Any:
 
 
 def _readable_path(loc: tuple[Any, ...]) -> str:
-    parts = [str(part) for part in loc if str(part) not in _KIND_TAGS]
+    # Only the tag after a field name is internal. A user can name a field "ref" or "list".
+    parts = [str(part) for index, part in enumerate(loc) if not (index >= 2 and loc[index - 2] == "fields" and part in _KIND_TAGS)]
     return ".".join(parts) if parts else "<root>"
 
 
@@ -117,6 +121,30 @@ def _drop_cascades(problems: list[tuple[str, str]]) -> list[tuple[str, str]]:
     return [(path, message) for path, message in problems if path not in parents]
 
 
+def _validation_message(error: ErrorDetails) -> str:
+    kind, location = error["type"], error["loc"]
+    if kind == "enum" and location[-2:] in {("scalar", "type"), ("list", "list")}:
+        from difflib import get_close_matches
+
+        value = error.get("input")
+        if isinstance(value, str) and len(value) <= 32:
+            choices = [field.value for field in FieldType if field not in {FieldType.OBJECT, FieldType.ARRAY}]
+            matches = get_close_matches(value.lower(), choices, n=1, cutoff=0.8)
+            if matches:
+                return f'Unknown field type. Did you mean "{matches[0]}"?'
+        return 'Use a field type such as "string", "integer" or "boolean".'
+    if kind in {"union_tag_not_found", "union_tag_invalid", "model_attributes_type"}:
+        return 'Use a field type such as "string" or an object such as {"type": "integer"}.'
+    if kind == "model_type" and not location:
+        return 'Use a JSON object with a "name" and an "entities" array.'
+    if kind == "too_short" and location == ("entities",):
+        return "Add at least one entity."
+    return {
+        "missing": "Add this required property.",
+        "extra_forbidden": "Check the spelling or remove this property.",
+    }.get(kind, error["msg"].removeprefix("Value error, "))
+
+
 def loads(text: str, source: str | None = None) -> Spec:
     """Parse and validate a spec from JSON text."""
     try:
@@ -127,7 +155,7 @@ def loads(text: str, source: str | None = None) -> Spec:
     try:
         return Spec.model_validate(normalize(raw))
     except ValidationError as exc:
-        problems = [(_readable_path(error["loc"]), error["msg"].removeprefix("Value error, ")) for error in exc.errors()]
+        problems = [(_readable_path(error["loc"]), _validation_message(error)) for error in exc.errors(include_url=False)]
         raise SpecError(_drop_cascades(problems), source) from exc
 
 

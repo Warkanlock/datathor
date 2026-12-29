@@ -1,13 +1,15 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from contextlib import contextmanager
+from typing import TYPE_CHECKING, Any
 
 import click
 
+from datathor.cli.errors import show_error
 from datathor.cli.terminal import TerminalFormatter
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Iterator
 
 STACK_WIDTH = 64
 
@@ -51,7 +53,27 @@ class Command(click.Command):
         return formatter.getvalue().rstrip()
 
 
+@contextmanager
+def _usage_errors(ctx: click.Context) -> Iterator[None]:
+    try:
+        yield
+    except click.UsageError as exc:
+        context = exc.ctx or ctx
+        name = context.info_name if context.parent else None
+        command = [name, "--help"] if name else ["--help"]
+        show_error(exc.format_message(), action="Show usage", command=command, ctx=context)
+        raise click.exceptions.Exit(exc.exit_code) from exc
+
+
 class Group(click.Group, Command):
+    def parse_args(self, ctx: click.Context, args: list[str]) -> list[str]:
+        with _usage_errors(ctx):
+            return super().parse_args(ctx, args)
+
+    def invoke(self, ctx: click.Context) -> Any:
+        with _usage_errors(ctx):
+            return super().invoke(ctx)
+
     def format_options(self, ctx: click.Context, formatter: click.HelpFormatter) -> None:
         with formatter.section("Quickstart"):
             formatter.write_text("uvx datathor serve --seed 42")

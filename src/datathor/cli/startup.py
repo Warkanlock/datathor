@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import errno
+import logging
 from contextlib import suppress
+from socket import gaierror
 from typing import TYPE_CHECKING
 
 import click
 import uvicorn
 
+from datathor.cli.errors import file_argument, show_error
 from datathor.cli.output import count_label
 from datathor.cli.terminal import TerminalFormatter
 from datathor.server.ui import UI_PREFIX
@@ -55,9 +59,46 @@ def startup_message(ctx: click.Context, spec: Spec, dataset: Dataset, host: str,
     return formatter.getvalue()
 
 
+def _report_bind_error(record: logging.LogRecord) -> bool:
+    # Uvicorn logs the OSError and exits before the caller can catch it.
+    error = record.msg
+    if not isinstance(error, OSError):
+        return True
+    ctx = click.get_current_context(silent=True)
+    if ctx is None or ctx.info_name != "serve":
+        return True
+    params = ctx.params
+    host, port = params["host"], params["port"]
+    if error.errno == errno.EADDRINUSE:
+        title = f"Port {port} is already in use on {host}."
+    elif error.errno in (errno.EACCES, errno.EPERM):
+        title = f"Permission denied for port {port} on {host}."
+    elif isinstance(error, gaierror) or error.errno == errno.EADDRNOTAVAIL:
+        show_error(f"Cannot bind to host {host!r}.", hint="Check the host name or use --host 127.0.0.1 for local access.")
+        return False
+    else:
+        return True
+
+    args = ["serve"]
+    if host != "127.0.0.1":
+        args.extend(["--host", host])
+    if params["seed"] != 0:
+        args.extend(["--seed", str(params["seed"])])
+    args.extend(["--port", "0"])
+    if params["spec_path"] is not None:
+        args.extend(file_argument(params["spec_path"]))
+    show_error(title, action="Use a free port", command=args)
+    return False
+
+
 class DashboardServer(uvicorn.Server):
     async def startup(self, sockets: list[socket] | None = None) -> None:
-        await super().startup(sockets=sockets)
+        logger = logging.getLogger("uvicorn.error")
+        logger.addFilter(_report_bind_error)
+        try:
+            await super().startup(sockets=sockets)
+        finally:
+            logger.removeFilter(_report_bind_error)
         if self.started:
             port = self.servers[0].sockets[0].getsockname()[1]
             state = self.config.app.state

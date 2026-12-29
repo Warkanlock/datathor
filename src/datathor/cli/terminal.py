@@ -13,12 +13,13 @@ INK = (24, 24, 24)
 
 
 class TerminalFormatter(click.HelpFormatter):
-    def __init__(self, ctx: click.Context) -> None:
+    def __init__(self, ctx: click.Context, *, err: bool = False) -> None:
         columns = ctx.terminal_width or shutil.get_terminal_size().columns
         super().__init__(width=min(columns, ctx.max_content_width or 88))
-        terminal = ctx.color if ctx.color is not None else sys.stdout.isatty()
+        stream = sys.stderr if err else sys.stdout
+        terminal = ctx.color if ctx.color is not None else stream.isatty()
         self.color = terminal and not os.getenv("NO_COLOR") and os.getenv("TERM") != "dumb"
-        self.branded = self.color and (sys.stdout.encoding or "").lower() == "utf-8"
+        self.branded = self.color and (stream.encoding or "").lower() == "utf-8"
         self.truecolor = os.getenv("COLORTERM", "").lower() in {"truecolor", "24bit"}
         self.accent = ORANGE if self.truecolor else 202
 
