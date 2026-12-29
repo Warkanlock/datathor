@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# The same gate CI runs. Keep the two in step: when they drift, a green local run
-# stops meaning anything.
+# CI runs this script on each supported Python version.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

@@ -31,7 +31,8 @@ See [Architecture](ARCHITECTURE.md) for the module map and [the wiki guide](wiki
 bin/check
 ```
 
-This runs `ruff check`, `ruff format --check`, and pytest. CI tests Python 3.11, 3.12, and 3.13.
+`bin/check` runs `ruff check`, `ruff format --check` and pytest. Python warnings fail the tests.
+CI runs the checks on Python 3.11, 3.12 and 3.13.
 For performance changes, [run the benchmark](wiki/Measure-Performance.md) with the same Python version and dependency lockfile.
 
 After a change to packaging, example specs, or HTTP behavior, test the installed package.
@@ -41,7 +42,8 @@ bin/qa
 ```
 
 The script builds a wheel and installs it in a temporary environment. It checks the packaged control panel,
-the CLI, the example routes, authentication, pagination, faults, and repeatable data.
+the CLI, the example routes, authentication, pagination, faults and repeatable data.
+It also runs the invoice replay with Python warnings treated as errors.
 Use `bin/qa --keep` to keep the environment and server logs. The script prints the temporary directory path.
 
 ## Style

@@ -22,23 +22,9 @@ MILLISECONDS_PER_SECOND = 1000
 
 class FaultMode(StrEnum):
     """
-    What a fault does to one call.
+    Return a status, shorten a page, delay the response or interrupt the body.
 
-    A real connector reads each of these very differently, so the mock keeps them apart:
-
-    | Emit | Effect in a client |
-    |---|---|
-    | `429` with `Retry-After` | often the only retried status |
-    | `401` or `403` | auth failure; the integration is marked in error |
-    | `500` to `504` | raises, and commonly no retry |
-    | `400` | permanent error |
-    | `404`, `409`, `422` | sometimes passed through as success |
-    | dropped connection | "provider unreachable", and never an auth failure |
-
-    The last row is the subtle one. A dropped connection and a `401` look the same to a
-    user, and they must leave different state. `CLOSE` answers `200` and then aborts the
-    body, so the client raises a transport error and no status it can read as an auth
-    failure ever arrives.
+    Use `STATUS` for an HTTP error such as a `401` or `429`. Use `CLOSE` to test a transport error after headers arrive.
     """
 
     STATUS = "status"
@@ -94,12 +80,7 @@ class ConnectionDroppedError(Exception):
 
 
 class FaultStore:
-    """
-    Pending faults, held per app.
-
-    uvicorn serves calls at the same time, so every read and write holds one lock. The
-    store keeps no module-level state: two apps in one process own two stores.
-    """
+    """Each app keeps its own pending faults. One lock protects the queue and its counters."""
 
     def __init__(self) -> None:
         self._faults: list[Fault] = []
@@ -112,11 +93,8 @@ class FaultStore:
 
     def take(self, path: str) -> Fault | None:
         """
-        Claim one fault for this path, and count the use down.
-
-        A fault declared for the exact path wins over a `*` fault, so one wildcard can
-        cover the whole API while a single endpoint keeps its own behaviour.
-        Only the first matching rule counts this request, even when it lets the call pass.
+        Count the request against the first matching rule, even when `after` lets it pass.
+        An exact path takes precedence over `*`.
         """
         with self._lock:
             match = next((fault for fault in self._faults if fault.path == path), None)
@@ -150,10 +128,8 @@ class FaultStore:
 
 async def apply_fault(fault: Fault) -> Response | None:
     """
-    Act on one claimed fault.
-
-    A response replaces the answer. `None` means the handler answers as normal, which is
-    what `SLOW` does after it waits, and what `TRUNCATE` does with a short page.
+    Return a replacement response for `STATUS` or `CLOSE`.
+    For `SLOW`, wait before the handler runs. The handler applies `TRUNCATE` when it builds the page.
     """
     if fault.mode is FaultMode.STATUS:
         return _status_response(fault)
@@ -173,12 +149,8 @@ def _status_response(fault: Fault) -> JSONResponse:
 
 def _dropped_response() -> StreamingResponse:
     """
-    Abort the answer after it starts, so the client sees a transport failure.
-
-    An ASGI app cannot hold back the status line: a handler that raises before it writes
-    gets a `500` from the server, and `500` is a different signal. So the body starts and
-    then stops early. Over a socket the client reads an incomplete chunked body and
-    raises a transport error, with no status it can read as an auth failure.
+    Start the response before raising the exception. Otherwise the server can return a complete `500` response.
+    The incomplete body triggers a transport error when an HTTP client reads it.
     """
 
     async def body() -> AsyncIterator[bytes]:

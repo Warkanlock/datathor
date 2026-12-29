@@ -11,11 +11,11 @@ from datathor.cli.output import checked_outputs, load_or_exit, out
 
 
 def generate_fixtures(
-    spec_path: Annotated[Path, typer.Argument(help="Path to the spec file.")],
-    out_dir: Annotated[Path, typer.Option("--out", help="Directory to write one JSON file per entity.")] = Path("fixtures"),
-    seed: Annotated[int, typer.Option(help="Seed for the generated data.")] = 0,
+    spec_path: Annotated[Path, typer.Argument(help="Path to the JSON spec.")],
+    out_dir: Annotated[Path, typer.Option("--out", help="Directory for the fixture files.")] = Path("fixtures"),
+    seed: Annotated[int, typer.Option(help="Reuse the seed with the same spec and package versions to generate the same rows.")] = 0,
 ) -> None:
-    """Write the generated rows as static files, for a repository that commits fixtures."""
+    """Save the generated rows as JSON fixtures, one file per entity."""
     from datathor.generate import generate
 
     spec = load_or_exit(spec_path)

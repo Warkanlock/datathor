@@ -26,8 +26,7 @@ DEFAULT_PAGE_SIZE = 100
 MAX_PAGE_SIZE = 1000
 DEFAULT_TOKEN_TTL_SECONDS = 1800
 
-# A client that caches on `expires_in` refreshes on every call below this, and serves a
-# dead token from cache above a real token's life. Both make the mock useless.
+# Clients that renew tokens early may refresh on every request with a short lifetime.
 MIN_TOKEN_TTL_SECONDS = 300
 
 # An id drawn from one of these repeats inside a few dozen rows, because the value set is
@@ -372,11 +371,8 @@ class Entity(_Model):
 
 class Envelope(_Model):
     """
-    Where each part of the response body sits.
-
-    Every path is dotted, because real cursors live nested: `pageInfo.nextPageCursor`,
-    `pagination.endCursor`, `paging.next.after`. An empty `items` path means the body is
-    a bare top-level array.
+    Use dotted paths for nested fields such as `pageInfo.nextPageCursor`.
+    An empty `items` path returns a bare array.
     """
 
     items: str = "items"
@@ -423,7 +419,7 @@ class Auth(_Model):
     kind: AuthKind = AuthKind.NONE
     token_path: str | None = None
     expires_in: int = Field(default=DEFAULT_TOKEN_TTL_SECONDS, ge=1)
-    token_field: str = "access_token"  # noqa: S105 — the response key that holds the token, not a token
+    token_field: str = "access_token"  # noqa: S105  # Name of the response field.
     refresh_token_field: str | None = None
     header: str = "Authorization"
     scheme: str = "Bearer"
@@ -674,34 +670,24 @@ class Spec(_Model):
         raise KeyError(name)
 
     def _enum_warnings(self) -> list[str]:
-        """
-        Report an enum that names no source and is not marked unconfirmed.
-
-        A hand-written closed set is a guess. A guess a test asserts on is the worst kind of
-        wrong, because the mock answers 200 and the test passes: nothing tells the reader the
-        set never came from the vendor. So a spec states where each set came from, or admits
-        it does not know.
-        """
+        """Report enums that lack both a source and the `unconfirmed` flag."""
         found: list[str] = []
         for entity in self.entities:
             for path, field in _walk_fields(entity.fields):
                 if isinstance(field, EnumField) and not field.source and not field.unconfirmed:
-                    found.append(
-                        f"entities.{entity.name}.fields.{path} declares a closed set with no 'source'; "
-                        f"name where the values came from, or set 'unconfirmed': true so a reader does not assert on a guess"
-                    )
+                    found.append(f"entities.{entity.name}.fields.{path} has no 'source' for its enum values. Give the source or set 'unconfirmed' to true.")
         return found
 
     @property
     def unconfirmed_enums(self) -> tuple[str, ...]:
-        """Every enum the spec admits it cannot confirm, as `entity.field` paths."""
+        """List enums marked `unconfirmed` as `entity.field` paths."""
         return tuple(f"{entity.name}.{path}" for entity in self.entities for path, field in _walk_fields(entity.fields) if isinstance(field, EnumField) and field.unconfirmed)
 
     @property
     def warnings(self) -> tuple[str, ...]:
         found: list[str] = []
         if self.auth.kind is not AuthKind.NONE and not self.auth.ttl_is_realistic:
-            found.append(f"auth.expires_in is {self.auth.expires_in}s; a client that caches on it refreshes on almost every call below {MIN_TOKEN_TTL_SECONDS}s")
+            found.append(f"auth.expires_in is {self.auth.expires_in}s. Below {MIN_TOKEN_TTL_SECONDS}s, clients may refresh the token on every request.")
         found.extend(self._enum_warnings())
         for entity in self.entities:
             if entity.embedded_only or entity.id_format is not None:

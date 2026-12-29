@@ -1,8 +1,7 @@
 # Control the mock
 
-Start the [starter spec](Install-and-Run.md), then open
-[the local control panel](http://127.0.0.1:9999/_datathor).
-Inspect the generated rows, call a route, or add a fault.
+Run the [starter spec](Install-and-Run.md). Open [the local control panel](http://127.0.0.1:9999/_datathor)
+to inspect generated rows, call a route, or add a fault.
 
 The server reserves `/_datathor` for the control panel and its API.
 Anyone who can reach this port can inspect data and add faults.
@@ -17,7 +16,8 @@ BASE=http://127.0.0.1:9999/_datathor/api
 curl -fsS "$BASE/summary" | jq '{name, seed, endpoints, warnings}'
 ```
 
-A `200` response means the dataset is ready. Check `pid` against the process ID of the server you started.
+A `200` response means the dataset is ready. The full response also includes `pid`.
+Compare it with the process ID of the server you started.
 [The continuous integration recipe](https://github.com/Warkanlock/datathor/blob/main/docs/recipes/ci.md)
 shows how to poll this route with a timeout.
 
@@ -45,7 +45,8 @@ Edit `draft.json`, then send it to the validation endpoint.
 curl -sS "$BASE/validate" -H 'Content-Type: application/json' --data-binary @draft.json | jq
 ```
 
-A valid spec returns `ok: true` and any warnings. An invalid spec returns `422` with the path to each problem.
+For a valid spec, the server returns `ok: true` and any warnings.
+For an invalid spec, it returns `422` with the path to each problem.
 Validation leaves the running spec and data unchanged. Restart the server with the edited file to use the new spec.
 
 ## Control API

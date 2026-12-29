@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from http.client import HTTPConnection, IncompleteRead
 from typing import TYPE_CHECKING
 
-import httpx
+import httpx2
 import pytest
 import uvicorn
 from fastapi.testclient import TestClient
@@ -237,12 +237,12 @@ class TestCloseMode:
         app = build_app(spec, dataset_of(payment_rows()), store)
         with served(app) as base_url:
             store.add(Fault(path="/payments", mode=FaultMode.CLOSE))
-            with pytest.raises(httpx.TransportError) as caught:
-                httpx.get(f"{base_url}/payments", timeout=5, trust_env=False)
+            with pytest.raises(httpx2.TransportError) as caught:
+                httpx2.get(f"{base_url}/payments", timeout=5, trust_env=False)
             # Not an HTTPStatusError: no 4xx or 5xx reaches the caller, so a client cannot
             # route this to its auth-failure branch.
-            assert not isinstance(caught.value, httpx.HTTPStatusError)
-            assert httpx.get(f"{base_url}/payments", timeout=5, trust_env=False).status_code == 200
+            assert not isinstance(caught.value, httpx2.HTTPStatusError)
+            assert httpx2.get(f"{base_url}/payments", timeout=5, trust_env=False).status_code == 200
 
     def test_the_aborted_body_is_unreadable_to_a_stdlib_client(self, store: FaultStore):
         spec = payment_spec(LIST_ENDPOINT)

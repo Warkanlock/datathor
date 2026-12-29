@@ -47,9 +47,7 @@ def _ids(client: TestClient, **params) -> list[str]:
 
 
 def test_a_timestamp_comparison_returns_the_changed_rows():
-    # The load-bearing case. Every incremental pull sends a comparison, and equality on a
-    # timestamp never hits: the mock answered 200 with an empty page and the client read
-    # that as "nothing changed" — a silent wrong answer.
+    # A cutoff between two timestamps must still include the later rows.
     client = _client({"updated_after": "updatedAt:gte"})
     assert _ids(client, updated_after="2026-06-01T00:00:00Z") == ["a-2", "a-3"]
 

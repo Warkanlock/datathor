@@ -29,7 +29,7 @@ def bad_spec(tmp_path: Path) -> Path:
 def test_validate_accepts_the_example():
     result = runner.invoke(app, ["validate", str(EXAMPLES / "minimal.json")])
     assert result.exit_code == 0
-    assert "3 entities, 4 endpoints, 1 references, 0 warnings" in result.stdout
+    assert "3 entities, 4 endpoints, 1 reference, 0 warnings" in result.stdout
 
 
 def test_validate_exits_non_zero_and_names_the_problem(bad_spec: Path):
@@ -49,7 +49,7 @@ def test_validate_reports_a_warning_without_failing(tmp_path: Path):
     target.write_text(json.dumps(body), encoding="utf-8")
     result = runner.invoke(app, ["validate", str(target)])
     assert result.exit_code == 0
-    assert "1 warnings" in result.stdout
+    assert result.stdout.splitlines()[0] == "ok: 1 entity, 0 endpoints, 0 references, 1 warning"
     assert "warning:" in result.stdout
     strict = runner.invoke(app, ["validate", "--strict", str(target)])
     assert strict.exit_code == 1

@@ -1,6 +1,6 @@
 # Wiki source
 
-Read [Home](Home.md) for the guides and [_Sidebar](_Sidebar.md) for the navigation.
+Start with [the guides](Home.md). The [sidebar](_Sidebar.md) sets the navigation order.
 
 ## Edit a guide
 

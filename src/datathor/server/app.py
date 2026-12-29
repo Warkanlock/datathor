@@ -137,13 +137,10 @@ def _rows_for(dataset: Dataset, endpoint: Endpoint, spec: Spec, request: Request
 
 def _filtered(rows: list[Row], endpoint: Endpoint, request: Request) -> list[Row]:
     """
-    Narrow the collection by `endpoint.filters`.
+    Filter rows before pagination.
 
-    A query value arrives as text, so a comparison lines the two sides up before it runs:
-    an ISO timestamp compares as text, a number as a number. Equality alone was wrong,
-    because every incremental pull in a real connector sends a comparison, and an equality
-    match on a timestamp never hits — the mock answered 200 with an empty page and the
-    client read that as "nothing changed".
+    Query values arrive as text. Ordered comparisons parse numeric values for numeric fields
+    and compare ISO timestamps as strings. An incremental sync needs every row at or after its cutoff.
     """
     for query_param, target_field, op in endpoint.resolved_filters:
         wanted = request.query_params.get(query_param)

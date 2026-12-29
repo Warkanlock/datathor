@@ -12,8 +12,7 @@ uv sync --dev --locked
 uv run datathor serve examples/connectors/cards.json --port 9999 --seed 42
 ```
 
-Keep this terminal open. The mock listens on `127.0.0.1`. Use test settings for your client
-and leave any live credentials out of the test.
+Keep this terminal open. The mock listens on `127.0.0.1`. Use only test settings and credentials.
 
 ## 2. Check two pages
 
@@ -28,8 +27,8 @@ FIRST=$(curl -fsS 'localhost:9999/developer/v1/bills?page_size=3' -H "Authorizat
 printf '%s\n' "$FIRST" | jq '{next: .page.next, first: (.data[0] | {id, vendor_id, amount})}'
 ```
 
-The first bill has ID `bill-0001`. The response includes a full URL for the next page.
-Use the URL as given. It already includes the page size and position.
+The first bill has ID `bill-0001`. Follow the full URL in `page.next`.
+It already includes the page size and position.
 
 ```bash
 NEXT=$(printf '%s\n' "$FIRST" | jq -er '.page.next')
@@ -65,7 +64,7 @@ A `401` means the client needs a token from the running mock.
 
 ## 4. Fail the second bill request
 
-Schedule one rate limit before starting the next sync. Start with a new client checkpoint so it reads from the first page.
+Before the next sync, set a one-time `429` fault. Use a new client checkpoint so the sync starts on page one.
 
 ```bash
 curl -fsS localhost:9999/_datathor/api/faults \
@@ -73,13 +72,14 @@ curl -fsS localhost:9999/_datathor/api/faults \
   -d '{"path":"/bills","after":1,"status":429,"retry_after":1}'
 ```
 
-Run your client with one request at a time. The first bill request succeeds. The second returns `429` with `Retry-After: 1`.
-Check that the client waits one second and retries the same URL. With three bills per page, expect 41 attempts. Forty succeed and one returns `429`.
-The counter includes all authenticated bill requests. Use the control panel summary for readiness checks.
+Send one request at a time. The first bill request succeeds. The second returns `429` with `Retry-After: 1`.
+Check that the client waits one second and retries the same URL. At three bills per page, expect 40 successful requests and one `429`.
+
+Use the control panel summary to check whether the mock is ready. Every authenticated bill request counts toward the fault.
 
 ## 5. Catch a missing or repeated bill
 
-Save the records your client received as one JSON array in `actual.json`, in arrival order, before any transformations.
+Before you transform the bills, save them in `actual.json` as one array in the order they arrived.
 Generate the expected records from the same spec and seed. Use a fresh output directory.
 
 ```bash
@@ -89,6 +89,6 @@ jq -e -s 'length == 2 and (.[0] | length) == 120 and .[0] == .[1]' "$EXPECTED/bi
 ```
 
 The comparison prints `true` and exits with code zero when all fields and positions match.
-A duplicated bill can replace another bill without changing the count. This check catches both errors.
+This catches a repeated bill even when the client still returns 120 records.
 
 For a filtered sync with a cursor, see [Test an invoice sync](Test-an-Invoice-Sync.md).

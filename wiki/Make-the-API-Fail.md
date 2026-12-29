@@ -1,9 +1,9 @@
 # Make the API fail
 
-Use a fault to test how your client handles a failed request. Start the
-[starter spec](Install-and-Run.md) on port 9999 and run the commands in a second terminal.
+A fault tells the mock which requests to delay, interrupt, or answer with an error.
+Run the [starter spec](Install-and-Run.md) on port 9999. Use a second terminal for the commands below.
 
-## Return two rate limits
+## Return HTTP 429 twice
 
 ```bash
 curl -fsS localhost:9999/_datathor/api/faults \
@@ -30,7 +30,7 @@ curl -fsS -X DELETE localhost:9999/_datathor/api/faults
 ## Fail the second request
 
 In the control panel, select **Faults**, choose `/invoices` and set **Skip first** and **Apply to next** to `1`.
-Click **Add** before starting the client. The equivalent HTTP call is below.
+Click **Add fault** before starting the client. You can also set the fault with curl.
 
 ```bash
 curl -fsS localhost:9999/_datathor/api/faults \
@@ -38,9 +38,8 @@ curl -fsS localhost:9999/_datathor/api/faults \
   -d '{"path":"/invoices","after":1,"status":429,"retry_after":1}'
 ```
 
-The first matching call passes through. The second returns `429`. The third passes through.
-The rule counts requests after authentication. A different route or a failed login leaves the count unchanged.
-If your client sends requests in parallel, the first one to reach the rule counts first. Use one sequential client to target page two.
+Only the second authenticated invoice request returns `429`. The order can vary with parallel requests.
+To make page two fail, send one request at a time.
 
 ## Choose a failure
 
@@ -54,9 +53,8 @@ Send one JSON object per `POST` to `/_datathor/api/faults`.
 | `{"path":"/invoices","mode":"close"}` | Read the body over HTTP. The server sends a `200` status and then breaks the connection. |
 | `{"path":"/invoices","mode":"truncate","truncate_to":1}` | Request ten records and check that the client follows the cursor even after a short page. |
 
-The `truncate` fault keeps the original pagination fields. If a page of ten records shrinks to one,
-the cursor still points past all ten. The next page cannot restore the missing nine.
-Use this fault to test how your client detects missing records.
+The `truncate` fault keeps the original pagination fields. If the mock returns one row from a page of ten,
+the cursor still points past all ten. Check whether your client detects the nine missing rows.
 
 ## Fault fields
 

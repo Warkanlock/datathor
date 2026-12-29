@@ -1,7 +1,7 @@
 [project]
 name = "datathor"
-version = "0.2.0"
-description = "Test API clients with repeatable data, pagination and scheduled failures on a local HTTP server"
+version = "0.2.1"
+description = "Run a local mock API from JSON. Reproduce pagination, rate limits and retries with seeded data, a Python CLI and a web UI."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -17,7 +17,9 @@ dependencies = [
     # Provider updates can change seeded fixture values.
     "faker==30.10.0",
     "rich>=13.0,<14.0",
-    "httpx>=0.27,<1.0",
+    # Starlette 1.7 uses the current AnyIO portal API in TestClient.
+    "starlette>=1.7,<2",
+    "httpx2>=2,<3",
 ]
 
 [project.urls]
@@ -38,6 +40,7 @@ packages = ["src/datathor"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+filterwarnings = ["error"]
 
 [dependency-groups]
 dev = [
@@ -45,7 +48,6 @@ dev = [
     "pytest>=8.0",
     "pytest-cov>=6.0",
     "pytest-mock>=3.14",
-    "respx>=0.21",
     "ruff>=0.11.11",
     "pre-commit>=4.2",
 ]

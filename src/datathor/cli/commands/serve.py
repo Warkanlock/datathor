@@ -5,16 +5,16 @@ from typing import Annotated
 
 import typer
 
-from datathor.cli.output import err, load_or_exit, out
+from datathor.cli.output import count_label, err, load_or_exit, out
 
 
 def serve(
-    spec_path: Annotated[Path, typer.Argument(help="Path to the spec file.")],
+    spec_path: Annotated[Path, typer.Argument(help="Path to the JSON spec.")],
     port: Annotated[int, typer.Option(help="Port to listen on.")] = 9999,
-    host: Annotated[str, typer.Option(help="Address to bind.")] = "127.0.0.1",
-    seed: Annotated[int, typer.Option(help="Seed for the generated data. The same seed gives the same rows.")] = 0,
+    host: Annotated[str, typer.Option(help="Address to listen on.")] = "127.0.0.1",
+    seed: Annotated[int, typer.Option(help="Reuse the seed with the same spec and package versions to generate the same rows.")] = 0,
 ) -> None:
-    """Boot the mock API and the web UI on one port."""
+    """Run the local mock API and web UI on the same port."""
     import uvicorn
 
     from datathor.generate import generate
@@ -29,5 +29,6 @@ def serve(
 
     base = f"http://{host}:{port}"
     out.print(f"serving [bold]{spec.name}[/bold] on {base}   ui: {base}/_datathor")
-    out.print(f"seed {seed}, {sum(len(rows) for rows in dataset.rows.values())} rows across {len(spec.entities)} entities")
+    total = sum(len(rows) for rows in dataset.rows.values())
+    out.print(f"seed {seed}, {count_label(total, 'row')} across {count_label(len(spec.entities), 'entity', 'entities')}")
     uvicorn.run(server, host=host, port=port, log_level="warning")

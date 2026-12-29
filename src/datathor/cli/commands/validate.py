@@ -5,19 +5,25 @@ from typing import Annotated
 
 import typer
 
-from datathor.cli.output import EXIT_BAD_INPUT, load_or_exit, out
+from datathor.cli.output import EXIT_BAD_INPUT, count_label, load_or_exit, out
 
 
 def validate(
-    spec_path: Annotated[Path, typer.Argument(help="Path to the spec file.")],
+    spec_path: Annotated[Path, typer.Argument(help="Path to the JSON spec.")],
     strict: Annotated[bool, typer.Option("--strict", help="Exit with status 1 if the spec has warnings.")] = False,
 ) -> None:
-    """Check a spec. Report the JSON path of every problem."""
+    """Check a spec and report the JSON path of each problem."""
     spec = load_or_exit(spec_path)
     warnings = spec.warnings
     failed = strict and bool(warnings)
     status = "failed" if failed else "ok"
-    out.print(f"{status}: {len(spec.entities)} entities, {len(spec.endpoints)} endpoints, {spec.reference_count} references, {len(warnings)} warnings")
+    counts = (
+        count_label(len(spec.entities), "entity", "entities"),
+        count_label(len(spec.endpoints), "endpoint"),
+        count_label(spec.reference_count, "reference"),
+        count_label(len(warnings), "warning"),
+    )
+    out.print(f"{status}: {', '.join(counts)}")
     for warning in warnings:
         out.print(f"[yellow]warning:[/yellow] {warning}")
     if failed:

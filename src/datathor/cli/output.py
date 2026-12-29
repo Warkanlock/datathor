@@ -21,6 +21,11 @@ out = Console()
 err = Console(stderr=True)
 
 
+def count_label(count: int, singular: str, plural: str | None = None) -> str:
+    label = singular if count == 1 else (plural or singular + "s")
+    return f"{count} {label}"
+
+
 def load_or_exit(spec_path: Path) -> Spec:
     """Load a spec, or print every problem and exit non-zero."""
     try:
@@ -55,8 +60,7 @@ def write_json(text: str, out_path: Path | None, made: str, *, source: Path | No
     """
     Write a JSON document to a file, or to standard output when no file is named.
 
-    Standard output goes through `print`, not `Console.print`: rich wraps and highlights,
-    which corrupts a redirect into a file.
+    Use `print` for JSON so Rich cannot wrap lines inside a string.
     """
     if out_path is None:
         print(text, end="")

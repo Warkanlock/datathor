@@ -26,7 +26,7 @@ nav a:hover { color: var(--blue); text-decoration: underline; }
 .hero { padding-block: clamp(3.5rem, 6vw, 5.3rem); }
 .hero > *,.split > * { min-width: 0; }
 h1,h2 { letter-spacing: -.044em; line-height: 1.02; font-weight: 700; }
-h1 { font-size: clamp(3.1rem, 5.6vw, 4.85rem); }
+h1 { font-size: clamp(3.1rem, 5.6vw, 4.85rem); text-wrap: balance; }
 h2 { font-size: clamp(2rem, 3.35vw, 2.95rem); margin-bottom: 1.35rem; }
 p { color: var(--body); max-width: 68ch; }
 p + p { margin-top: 1rem; }

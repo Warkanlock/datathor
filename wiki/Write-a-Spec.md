@@ -1,7 +1,7 @@
 # Write a spec
 
-A spec is a JSON file. Each entity defines the fields in one kind of record.
-Each endpoint selects records and defines how the API returns them.
+A JSON spec defines the records datathor generates and the routes that serve them.
+Each entity lists the fields for one kind of record. Each endpoint selects records and sets the response format.
 
 ## Complete example
 
@@ -74,7 +74,7 @@ datathor validate spec.json
 datathor serve spec.json --port 9999 --seed 42
 ```
 
-In a second terminal, compare the lines on the first invoice with the lines at its own route.
+In a second terminal, compare the first invoice's `lines` array with the records from `/api/v1/invoices/inv-0001/lines`.
 
 ```bash
 TOKEN=$(curl -fsS localhost:9999/oauth/token -d '{}' | jq -er '.access_token')
@@ -92,7 +92,7 @@ Expect `true`. [Control the mock](Control-the-Mock.md) explains how to inspect a
 | `datathor` | `"1"` | Spec format version. |
 | `name` | Required | Mock name in the control panel and server output. |
 | `base_path` | `""` | Prefix for each data route. Use an empty string or a path that starts with `/`. |
-| `auth` | No guard | Authentication settings for data routes. |
+| `auth` | No authentication | Authentication settings for data routes. |
 | `entities` | Required | List of one or more entities with distinct names. |
 | `endpoints` | `[]` | Data routes. A spec without endpoints still supports fixture generation. |
 
@@ -147,8 +147,7 @@ The loader assigns a `kind` tag to each shorthand definition.
 | Addresses | `city`, `street_address`, `postal_code` |
 | Codes and accounts | `currency_code`, `country_code`, `language_code`, `iban`, `bic` |
 
-For objects, specify `fields`. For arrays, specify `list` for scalars or `embed` for child records.
-The scalar types exclude `object` and `array`.
+Use `fields` for objects, `list` for arrays of scalars, and `embed` for arrays of child records.
 
 ### Numbers and amounts
 
@@ -190,7 +189,7 @@ To allow five lines on each of 200 invoices, set the cap to at least 1000.
 
 An `enum` requires at least one value. Use `unconfirmed: true` for illustrative values.
 If a contract defines the set, give its reference in `source`.
-The two options are mutually exclusive. Omitting both produces a warning.
+Choose only one of these options. The validator warns if you omit both.
 
 Scalar, enum, reference, and object fields accept `nullable` and `null_rate`.
 Set `nullable` to `true` to allow nulls. The rate is a probability between zero and one.
@@ -220,12 +219,12 @@ Set `"envelope": {"items": "data"}` to wrap the record under `data`.
 
 For `/invoices/{invoiceId}/lines`, the path parameter identifies the parent invoice.
 Set `from_embed` to `invoice.lines` and `entity` to `invoice_line`.
-A missing parent gives `404`. The child collection supports filters and pagination.
+The server returns `404` if it cannot find the parent. The child collection supports filters and pagination.
 
 ### Filters
 
 Each key in `filters` is a query parameter. The value is a field name or `field:operator`.
-The complete example maps `issued_after` to `issuedAt:gte`. The following request includes the cutoff itself.
+The example maps `issued_after` to `issuedAt:gte`, so the server includes invoices issued at the cutoff.
 
 ```http
 GET /api/v1/invoices?issued_after=2024-01-01T00:00:00Z
@@ -292,11 +291,11 @@ Use `datathor validate spec.json --strict` to treat warnings as failures in cont
 | ID type with few possible values | Choose a unique ID format for lookups and references. |
 | Enum without a source | Mark the set as illustrative with `unconfirmed: true` or supply `source`. |
 
-[Compare examples](Compare-Examples.md) to see how the settings work together in the four fictional workflows.
+[Compare examples](Compare-Examples.md) to see how four mock APIs use these settings.
 
 ## Validate a nested route
 
-Use a separate path parameter for each record in a single embedded lookup.
+To fetch one embedded record, give the parent and child separate path parameters.
 For example, `/invoices/{id}/lines/{lineId}` takes `id` from the invoice and `lineId` from the child.
 Set `from_embed` to `invoice.lines` and `single` to `true`.
 Use a local path for each route and token endpoint, such as `/oauth/token`.

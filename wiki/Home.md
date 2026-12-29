@@ -1,14 +1,14 @@
 # Integration guides
 
-Run a local HTTP API for your integration tests. A JSON spec defines the records, routes,
-authentication, and pagination. A seed makes the generated records repeatable.
+Run a local mock API from JSON. Use the Python CLI to generate the same records on each run.
+In the web UI, inspect a page of results or schedule a rate limit to test retries.
 
-## Start a mock
+## Start a mock API
 
 Use Python 3.11 or newer and uv. Run these commands in a new directory.
 
 ```bash
-uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.2.0/datathor-0.2.0-py3-none-any.whl
+uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.2.1/datathor-0.2.1-py3-none-any.whl
 datathor init --name billing --out spec.json
 datathor validate spec.json
 datathor serve spec.json --port 9999 --seed 42
@@ -24,8 +24,8 @@ The control panel requires no credentials. Keep the server on `127.0.0.1` and gi
 
 | Goal | Guide |
 |---|---|
-| Choose a fictional workflow | [Compare examples](Compare-Examples.md) |
-| Follow a bill across pages | [Point a connector at the mock](Point-a-Connector-at-the-Mock.md) |
+| Find a spec for your test | [Compare examples](Compare-Examples.md) |
+| Compare all pages with a fixture | [Point a connector at the mock](Point-a-Connector-at-the-Mock.md) |
 | Check invoice references and nested lines | [Build a ledger mock](Build-a-Ledger-Mock.md) |
 | Retry page two after a rate limit | [Test an invoice sync](Test-an-Invoice-Sync.md) |
 | Add a delay, a short page, or a broken connection | [Make the API fail](Make-the-API-Fail.md) |

@@ -147,9 +147,7 @@ def build_router() -> APIRouter:
         spec: Spec = request.app.state.spec
         known = {endpoint.path for endpoint in spec.endpoints}
         if wanted.path != ANY_PATH and wanted.path not in known:
-            # The path is matched after `base_path`, so the URL a user just called does not
-            # match. Accepting it returned 201 for a fault that could never fire, and the user
-            # read the following 200 as the mock ignoring them.
+            # Faults use the endpoint path without the base path. A full request path would never match.
             hint = f"; a fault path drops the base path '{spec.base_path}'" if spec.base_path and wanted.path.startswith(spec.base_path) else ""
             return JSONResponse(
                 {

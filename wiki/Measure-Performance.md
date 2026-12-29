@@ -10,9 +10,10 @@ uv run --locked python tools/qa/benchmark.py --repeat 9
 
 ## Read the results
 
-The script warms up each workload before the timed runs. Compare the median first. The range shows how much the times varied.
+The script warms up each workload before timing it. Compare median times first.
+Use the minimum and maximum to see how much the times vary.
 
-- Generation starts with a loaded spec. It includes provider setup and the creation of embedded rows.
+- Generation starts with a loaded spec. The script times provider setup and generation of all rows, including embedded rows.
 - The invoice sync reads 25 pages in memory. It filters 10,000 records and checks all 2,499 matching invoices in order.
 - Validation checks the locations of 1,000 invalid fields.
 

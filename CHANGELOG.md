@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Use HTTPX2 and the current AnyIO portal API in the test client. The invoice replay now runs without deprecation warnings.
+- Fail the test suite and the installed invoice replay on warnings.
+- Show how to start a mock from JSON, inspect seeded records and schedule failures in the web UI.
+
 ## 0.2.0
 
 - Schedule a fault before starting a client. Set `after` to skip matching requests and `times` to choose how often it fires.

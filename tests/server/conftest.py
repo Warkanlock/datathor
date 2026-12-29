@@ -13,7 +13,7 @@ from datathor.server.app import build_app
 from datathor.server.faults import FaultStore
 from datathor.server.paths import get_path
 from datathor.spec.loader import load, loads
-from datathor.spec.models import Endpoint, Spec  # noqa: TC001 — pytest resolves fixture annotations at runtime
+from datathor.spec.models import Endpoint, Spec  # noqa: TC001  # pytest resolves fixture annotations at runtime.
 
 PAYMENT_COUNT = 47
 PAGE_SIZE = 10
@@ -93,7 +93,7 @@ def walk(client: TestClient, spec: Spec, endpoint: Endpoint, size: int | None = 
     """
 
     def get(request: PageRequest) -> Any:
-        # httpx replaces the query when `params` is given, so an absolute next_url passes None.
+        # Pass None to keep the query string in an absolute next_url.
         response = client.get(request.url, params=request.params or None)
         assert response.status_code == 200, response.text
         return response.json()

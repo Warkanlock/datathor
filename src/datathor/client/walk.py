@@ -39,13 +39,11 @@ def walk_pages(
     ceiling: int = PAGE_CEILING,
 ) -> Iterator[Page]:
     """
-    Follow every page of one endpoint, using only what each response body carries.
+    Follow the pagination fields in each response body.
 
-    `get` is the seam: it takes a `PageRequest` and returns the decoded body. An in-process
-    caller passes a test client, a caller over a socket passes an HTTP library, and neither has
-    to know how a style signals its next page.
-
-    The ceiling counts requests, including an empty final page. Raise it for large collections.
+    Supply a `get` function that accepts a `PageRequest` and returns the decoded body.
+    It can use an in-process test client or send a request over HTTP.
+    The request limit includes the final empty page.
     """
     paging = endpoint.pagination
     base = spec.base_path + endpoint.path
@@ -128,7 +126,7 @@ def _follow(body: Any, path: str | None, default: Any = None) -> Any:
 
 
 def _next_index_request(paging: Pagination, base: str, size_params: dict[str, str], rows: list[dict[str, Any]], collected: int, size: int) -> PageRequest | None:
-    """OFFSET and PAGE. A short page is the only stop signal a real client reads."""
+    """Stop on a short page for offset and page pagination."""
     if paging.style is PaginationStyle.NONE or len(rows) < size:
         return None
     if paging.style is PaginationStyle.PAGE:

@@ -80,24 +80,24 @@ contract-tests:
     - run: uv run --locked bash ci.sh
 ```
 
-## Isolate test failures
+## Clear faults between tests
 
-A fault with uses left can affect the next test. If your suite uses pytest and HTTPX,
+A pending fault can affect the next test. If your suite uses pytest and HTTPX2,
 put this fixture in `tests/conftest.py`. Request `clear_faults` in each test that adds a fault.
 
 ```python
 import os
 
-import httpx
+import httpx2
 import pytest
 
 
 @pytest.fixture
 def clear_faults():
     url = os.environ["API_BASE_URL"] + "/_datathor/api/faults"
-    httpx.delete(url).raise_for_status()
+    httpx2.delete(url).raise_for_status()
     yield
-    httpx.delete(url).raise_for_status()
+    httpx2.delete(url).raise_for_status()
 ```
 
 | Symptom | Check |

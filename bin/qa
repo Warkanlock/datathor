@@ -75,6 +75,12 @@ uv venv "$WORK/venv" >/dev/null 2>&1
 VIRTUAL_ENV="$WORK/venv" uv pip install "$WHEEL" >"$WORK/install.log" 2>&1 \
   && ok "installed from the wheel" || bad "install failed: $(tail -3 "$WORK/install.log")" blocker
 
+if "$WORK/venv/bin/python" -I -W error "$REPO/examples/retry.py" >"$WORK/replay.log" 2>&1; then
+  ok "the installed wheel replays the invoice sync without warnings"
+else
+  bad "invoice replay failed: $(tail -3 "$WORK/replay.log")" blocker
+fi
+
 # The UI ships as package data. A path move silently drops it, and the failure only
 # appears at runtime, in an install nobody tests. Read the listing into a file first:
 # `unzip -l | grep` inside a conditional loses its status under pipefail.

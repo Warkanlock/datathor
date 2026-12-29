@@ -1,12 +1,12 @@
 # Install and run datathor
 
-Start a local billing API, read an invoice, and find its vendor. You need Python 3.11 or newer,
-uv, curl, and jq.
+Run a mock billing API from a JSON spec. Read the first invoice and look up its vendor.
+Use Python 3.11 or newer, uv, curl and jq.
 
 ## 1. Install the command
 
 ```bash
-uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.2.0/datathor-0.2.0-py3-none-any.whl
+uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.2.1/datathor-0.2.1-py3-none-any.whl
 datathor version
 ```
 
@@ -22,7 +22,7 @@ datathor validate spec.json
 ```
 
 ```text
-ok: 2 entities, 3 endpoints, 1 references, 0 warnings
+ok: 2 entities, 3 endpoints, 1 reference, 0 warnings
 ```
 
 Validation errors name the JSON path to fix. By default, warnings leave the exit status at zero.
@@ -65,7 +65,7 @@ curl -fsS 'localhost:9999/api/v1/vendors?page-size=100' -H "Authorization: Beare
 
 ## 5. Check a retry
 
-Ask the mock to refuse the next two authenticated invoice requests.
+Return a `429` for the next two authenticated invoice requests.
 
 ```bash
 curl -fsS -o /dev/null localhost:9999/_datathor/api/faults \

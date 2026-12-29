@@ -1,6 +1,6 @@
-# datathor — Agent Guide
+# datathor agent guide
 
-datathor is a CLI that boots a local mock API from a JSON spec.
+datathor runs a local mock API from a JSON spec. The Python CLI and web UI use the same server.
 Read [ARCHITECTURE.md](ARCHITECTURE.md) for the module map and the rules that must
 hold.
 
@@ -9,15 +9,14 @@ hold.
 | Command | Purpose |
 |---|---|
 | `uv sync --dev` | Install dependencies |
-| `bin/check` | The full gate: ruff check, ruff format --check, pytest. Same as CI |
+| `bin/check` | Run Ruff and pytest with the same settings as CI |
 | `bin/qa` | End-to-end QA against a wheel installed in a throwaway virtualenv |
 | `uv run pytest` | Run the tests |
 | `uv run ruff check .` | Lint |
 | `uv run ruff format .` | Format |
-| `uv run datathor serve examples/minimal.json` | Boot the server and UI |
+| `uv run datathor serve examples/minimal.json` | Start the server and UI |
 
-`bin/check` is the gate every commit passes. `bin/qa` is wider and slower: it builds a
-wheel, installs it, and drives the installed CLI. Run it before a release, or after a
+Run `bin/check` for every commit. `bin/qa` builds a wheel, installs it and tests the installed CLI. Run it before a release, or after a
 change to packaging, the example specs, or the server's HTTP surface. It catches what
 `bin/check` cannot, such as package data missing from the wheel.
 
@@ -27,11 +26,11 @@ change to packaging, the example specs, or the server's HTTP surface. It catches
 |---|---|
 | `src/datathor/spec/` | The spec format. The contract every other module reads |
 | `src/datathor/generate/` | `generate(spec, seed) -> Dataset` |
-| `src/datathor/server/` | The product: `build_app`, auth, pagination, faults, and `ui/` |
-| `src/datathor/cli/` | Developer experience: one module per command under `commands/` |
+| `src/datathor/server/` | `build_app`, auth, pagination, faults, and `ui/` |
+| `src/datathor/cli/` | One module per command under `commands/` |
 | `src/datathor/importers/` | Artifact to spec skeleton, plus a gap report |
 
-## Writing style — ASD-STE100 Simplified Technical English
+## ASD-STE100 Simplified Technical English
 
 Write all prose in Simplified Technical English. This covers docs, READMEs, comments,
 docstrings, commit messages and error messages.
@@ -64,7 +63,7 @@ reach it. A command that does something a library caller cannot do is a bug.
 **The server owns the control plane.** `src/datathor/server/ui/` reads the running app's
 state and ships in the same process. Do not move it out of `server/`.
 
-**Determinism is load-bearing.** `generate(spec, seed)` gives byte-identical output for
+**Keep generation deterministic.** `generate(spec, seed)` gives byte-identical output for
 the same inputs. Tests compare full payloads, not lengths.
 
 **Pagination is per endpoint.** Two routes can use different pagination styles.
@@ -80,5 +79,4 @@ is compared against a live `datathor import` run.
 
 Commit and push straight to `main`. This repository takes no pull requests.
 
-Every commit leaves `main` green: `uv run ruff check .` and `uv run pytest` both pass
-before the push. Conventional commits, no attribution trailer, no `Co-authored-by`.
+Run `uv run ruff check .` and `uv run pytest` before each push. Both checks must pass. Conventional commits, no attribution trailer, no `Co-authored-by`.

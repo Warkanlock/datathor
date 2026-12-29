@@ -1,14 +1,10 @@
-# datathor
-
-A local mock lets you test how a client handles a sequence of HTTP responses.
-
-## Language
+# datathor glossary
 
 **Spec**
-A description of the entities, routes, authentication, and response shapes for one mock.
+A JSON file that defines entities, routes, authentication and response shapes for one mock.
 
 **Seed**
-A number that selects a repeatable dataset for a given **spec** and generator version.
+A number that selects a repeatable dataset for a given spec and generator version.
 
 **Envelope**
 The part of a response that holds records and page metadata. A bare array contains only records.
@@ -20,4 +16,4 @@ A sequence of requests for one collection. Each response tells the client how to
 A rule that changes matching responses for a set number of requests. It can simulate a refusal, delay, short page, or interrupted connection.
 
 **Skeleton**
-An incomplete **spec** made from a list of entities. A gap identifies a choice that the input leaves open.
+A draft spec that the importer builds from an entity list. The gap report lists missing details such as routes.

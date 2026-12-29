@@ -6,19 +6,20 @@ from typing import Annotated
 
 import typer
 
-from datathor.cli.output import EXIT_BAD_INPUT, err, write_json
+from datathor.cli.output import EXIT_BAD_INPUT, count_label, err, write_json
 from datathor.importers import ArtifactError, import_entities
 
 
 def import_artifact(
-    artifact_path: Annotated[Path, typer.Argument(help="Path to a JSON file with an entities list.")],
-    name: Annotated[str | None, typer.Option(help="Spec name. Defaults to the input file name without its extension or entities suffix.")] = None,
+    artifact_path: Annotated[Path, typer.Argument(help="JSON file with an entities list.")],
+    name: Annotated[str | None, typer.Option(help="Defaults to the file name without the extension or a trailing -entities or _entities.")] = None,
     out_path: Annotated[Path | None, typer.Option("--out", help="Write the spec skeleton to this file.")] = None,
 ) -> None:
     """
-    Convert a list of entities to a spec skeleton.
+    Create a spec skeleton from an entity list.
 
-    JSON goes to standard output. Gaps and suggested routes go to standard error.
+    Without --out, datathor writes JSON to standard output.
+    It reports gaps and suggested routes on standard error.
     """
     try:
         result = import_entities(artifact_path, name=name)
@@ -28,7 +29,8 @@ def import_artifact(
 
     entities = result.spec["entities"]
     fields = sum(len(entity["fields"]) for entity in entities)
-    write_json(json.dumps(result.spec, indent=2) + "\n", out_path, f"{len(entities)} entities, {fields} fields, 0 endpoints", source=artifact_path)
+    summary = f"{count_label(len(entities), 'entity', 'entities')}, {count_label(fields, 'field')}, 0 endpoints"
+    write_json(json.dumps(result.spec, indent=2) + "\n", out_path, summary, source=artifact_path)
 
     err.print(f"[bold]{len(result.gaps)} gaps to review[/bold]")
     for gap in result.gaps:

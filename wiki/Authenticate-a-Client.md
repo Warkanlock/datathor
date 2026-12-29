@@ -5,8 +5,7 @@ whether the running server issued the token. The control panel and token endpoin
 
 ## Get a token
 
-Start the [starter spec](Install-and-Run.md) on port 9999.
-Its `auth` object has these settings.
+Run the [starter spec](Install-and-Run.md) on port 9999. It uses this `auth` object.
 
 ```json
 {
@@ -27,10 +26,10 @@ curl -fsS 'localhost:9999/api/v1/invoices?page-size=2' \
   -H "Authorization: Bearer $TOKEN" | jq '.items | length'
 ```
 
-The second command prints `2`. A missing token or a token from a previous run gives `401`.
+The second command prints `2`. The mock returns `401` if you omit the token or reuse one from a previous run.
 Use `token_path` exactly as written. The server adds `base_path` only to data routes.
 
-## Choose a guard
+## Choose an authentication method
 
 | `auth.kind` | What the mock checks |
 |---|---|
@@ -41,22 +40,21 @@ Use `token_path` exactly as written. The server adds `base_path` only to data ro
 | `basic` | The header uses `Basic` and the payload decodes as base64 text. |
 
 The mock accepts a `POST` to the token endpoint without checking the client ID, secret, or grant type.
-Use it to test how your client obtains and sends a token.
 
-## Configure the response
+## Configure token requests and responses
 
 | Key | Purpose |
 |---|---|
 | `token_path` | Absolute path for the token request. Required for `client_credentials`. |
 | `token_field` | Response key for the token. Defaults to `access_token`. |
-| `refresh_token_field` | Include a second token under this key. Omit the key to leave it out. |
+| `refresh_token_field` | Optional response key for a refresh token. |
 | `expires_in` | Advertised token lifetime in seconds. Defaults to `1800`. |
 | `header` | Request header to check. Defaults to `Authorization`. |
 | `scheme` | Token scheme. Defaults to `Bearer`. |
 | `query_param` | Query parameter that can supply an API key. |
 | `unauthorized_status` | Response status for a failed check. Defaults to `401`. |
 
-For example, the following `auth` object adds a refresh token.
+Set `refresh_token_field` to include a refresh token in the response.
 
 ```json
 {
@@ -66,7 +64,7 @@ For example, the following `auth` object adds a refresh token.
 }
 ```
 
-## Exercise a refresh
+## Test a token refresh
 
 The mock reports `expires_in` but keeps issued tokens in memory until the registry clears or the server restarts.
 Validation warns about lifetimes below 300 seconds because clients may refresh early.
@@ -79,6 +77,5 @@ curl -fsS localhost:9999/_datathor/api/faults \
   -d '{"path":"/invoices","status":401,"times":1}'
 ```
 
-Run the client again. Check that it requests a fresh token and retries the same invoice request.
-The fault lasts for one request. A successful retry alone cannot prove that the client obtained a new token.
-Check the token requests in the client test as well.
+Run the client again. Check that it requests a new token before it retries the same invoice request.
+The fault applies only once, so a retry can succeed even if the client reuses the old token.

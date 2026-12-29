@@ -17,9 +17,8 @@ for the rules each module follows.
 
 ## Try a change against an example
 
-Start with a test that fails before the change. For example, when you add a pagination style,
-check that the client reads the complete collection in order. Compare all the records.
-A count alone can hide a missing row and a duplicate.
+Start with a test that fails before the change. For a new pagination style, compare every record in order.
+The count can stay the same when the client skips one row and reads another twice.
 
 Use the payments spec to inspect the existing styles.
 

@@ -56,7 +56,7 @@ const shell = document.getElementById("shell");
 const tips = {
   "start-code": "Leave the server running. Use a second terminal for the requests.",
   "read-code": "Run with curl and jq. The first invoice has ID inv-0001.",
-  "fault-code": "Run Read invoices again. Expect one 429, then a 200 on retry."
+  "fault-code": "Repeat the invoice request twice. The first returns 429 and the retry returns 200."
 };
 for (const button of document.querySelectorAll("[data-code]")) {
   button.addEventListener("click", () => {

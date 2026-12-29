@@ -4,30 +4,29 @@
 
 # datathor
 
-**Test how your client recovers when a paginated request fails.**
+**Run a local mock API from JSON. Reproduce pagination, rate limits and retries with seeded data, a Python CLI and a web UI.**
 
 [Interactive guide](https://blog.ignaciobrasca.com/datathor/) · [Quickstart](#quickstart) · [Examples](examples/) · [Guides](https://blog.ignaciobrasca.com/datathor/guides/) · [Benchmarks](docs/benchmarks.md)
 
 </div>
 
-A client can receive HTTP 200 on every page and still lose records. A retry can drop a filter or advance a cursor twice.
-Use datathor to trigger those cases on your machine and compare every returned row.
+Define routes, authentication and response shapes in a JSON spec. Run the mock over HTTP or in memory with Python.
 
-A short JSON spec defines the routes, authentication, and response shapes. A seed gives each test the same starting data.
-Run the mock over HTTP for any client or in memory with Python. The control panel runs on the same port.
+For example, start the billing API with seed `42`. Inspect its 200 invoices in the web UI and schedule a `429` on page two.
+Check that your client retries the same cursor and returns each invoice once.
 
 ## Use cases
 
 | What you need to test | Start here | What to check |
 |---|---|---|
 | Test an existing client without changing its code | [Connect over HTTP](wiki/Point-a-Connector-at-the-Mock.md) | Fail the second request and compare the full result with a generated fixture. |
-| Resume an invoice sync after a rate limit | [Retry page two](wiki/Test-an-Invoice-Sync.md) | A retry keeps the cutoff and cursor. Exactly 24 of 120 invoices arrive. |
-| Join invoices to vendors and lines | [Minimal spec](examples/minimal.json) | Each vendor exists. The lines route returns the children in the invoice. |
+| Resume an invoice sync after a rate limit | [Retry page two](wiki/Test-an-Invoice-Sync.md) | The retry keeps the cutoff and cursor. All 24 matching invoices arrive once. |
+| Join invoices to vendors and lines | [Minimal spec](examples/minimal.json) | Every invoice refers to a vendor. Its lines match the rows from the lines endpoint. |
 | Support different page formats in one client | [Seven pagination styles](examples/pagination-styles.json) | Compare ordered IDs across all 47 payments. |
 | Distinguish a dropped connection from a refusal | [Fault guide](wiki/Make-the-API-Fail.md) | A broken response body and a `401` take separate error paths. |
 | Test in CI without a sandbox | [CI recipe](docs/recipes/ci.md) | Wait for readiness. Start each job with a separate mock. |
 
-Each process holds its dataset in memory. The control plane accepts local requests without credentials.
+Each process holds its dataset in memory. The web UI and its control API require no credentials.
 Keep the default loopback address. Use synthetic data.
 
 ## Quickstart
@@ -36,7 +35,7 @@ Use Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). The HTTP examples
 Run these commands in a new directory.
 
 ```bash
-uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.2.0/datathor-0.2.0-py3-none-any.whl
+uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.2.1/datathor-0.2.1-py3-none-any.whl
 ```
 
 ```bash
@@ -66,7 +65,7 @@ curl -s 'localhost:9999/api/v1/vendors?page-size=100' -H "Authorization: Bearer 
 # true
 ```
 
-The token response states `expires_in`. The mock records issued tokens until you clear the registry or restart the server.
+The token response includes `expires_in`. The mock records issued tokens until you clear the registry or restart the server.
 Use a `401` fault to test a refresh.
 
 Pin your dependency versions when you save fixtures. Keep the same spec and seed to repeat a run.
@@ -85,7 +84,7 @@ curl -X POST localhost:9999/_datathor/api/faults \
 The first invoice request succeeds. The second returns `429`. The client must wait one second and retry the same cursor.
 Verify that all 200 invoices arrive once. The [HTTP guide](wiki/Point-a-Connector-at-the-Mock.md) shows how to compare the output with an independent fixture.
 
-The `after` count skips matching requests that pass authentication. It counts calls, so a probe on the same route also counts.
+The mock skips the first `after` matching requests that pass authentication. A probe on the same route counts too.
 Use a separate mock for each concurrent test.
 
 Set a response body to test how your client handles a specific error code.
@@ -96,9 +95,8 @@ curl -X POST localhost:9999/_datathor/api/faults \
   -d '{"path":"/invoices","status":400,"body":{"error_code":"INVALID_REQUEST"}}'
 ```
 
-The modes are `status`, `truncate` (a short page that keeps the paging keys), `slow`, and
-`close`. `close` answers `200` and then aborts the body, so the client raises a transport
-error. A client must not read it as a `401`, because the two leave different state.
+Use `status` to return an HTTP error, `slow` to delay a response or `truncate` to shorten a page and keep its pagination keys.
+To test a broken connection, choose `close`. The mock sends `200` and interrupts the response body.
 
 ## Replay an invoice sync
 
@@ -211,7 +209,7 @@ See [Write a spec](wiki/Write-a-Spec.md) for field options and defaults.
 
 ## Scope
 
-Use the mock for synthetic, read-only datasets. Authentication simulates a handshake. It does not protect the control panel.
+Use the mock for synthetic, read-only datasets. Authentication applies to the mock routes. Anyone who can reach the control panel can read data and change faults.
 The examples illustrate response shapes. Check your integration contract before choosing one.
 Test writes, account permissions, and live schema changes in a separate environment.
 

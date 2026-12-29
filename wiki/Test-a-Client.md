@@ -1,7 +1,7 @@
 # Test a client
 
-Use a Python test client when you can inject the HTTP transport. Start a local server
-for clients that require a URL or for tests that need a dropped connection.
+If your client accepts a custom HTTP transport, run it in the same process as the mock.
+Start a local server if your client needs a URL or you want to test a dropped connection.
 
 ## Run a test in one process
 
@@ -48,8 +48,8 @@ Run the test.
 uv run pytest -q test_billing.py
 ```
 
-Expect one passing test. Replace the direct requests with your client's calls and pass it the test transport.
-Keep the expected rows independent of the response. Create a new app for each test to isolate tokens and faults.
+Expect one passing test. To test your client, give it the test transport and replace the direct requests with its calls.
+Use the generated dataset for the expected rows. Create a new app for each test to isolate tokens and faults.
 
 ## Run a client over HTTP
 
@@ -66,7 +66,7 @@ Give parallel jobs separate ports.
 
 ## Use static records
 
-If you only need to test how your client parses records, generate fixture files.
+Generate fixture files to test how your client parses records.
 
 ```bash
 uv run datathor generate spec.json --out tests/fixtures --seed 42

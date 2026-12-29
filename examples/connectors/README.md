@@ -5,13 +5,12 @@ authentication, pagination, and nested records.
 
 | Spec | Token route | What to test |
 |---|---|---|
-| [`ledger.json`](ledger.json) | `POST /connect/token` | Read invoice lines in an invoice and through a separate route. Follow the cursor in `pageInfo.nextPageCursor`. |
+| [`ledger.json`](ledger.json) | `POST /connect/token` | Compare the lines on each invoice with the records from its lines route. Follow the cursor in `pageInfo.nextPageCursor`. |
 | [`treasury.json`](treasury.json) | `POST /api/v1/authentication/login` | Read the token from `token`. Use a cursor for transfers and page numbers for transactions. |
 | [`expenses.json`](expenses.json) | `POST /oauth/token` | Search accounting entries with `POST`. Read the records from `data`. |
-| [`cards.json`](cards.json) | `POST /developer/v1/token` | Follow the URL in `page.next` and read the refresh token. |
+| [`cards.json`](cards.json) | `POST /developer/v1/token` | Read the refresh token from the token response. Follow `page.next` to get the next page of bills. |
 
-The specs mark example enum values with `"unconfirmed": true`. Check the values your
-client expects before you use them in a test.
+The specs mark example enum values with `"unconfirmed": true`. Check that they match the values your client expects.
 
 ## Serve the Ledger example
 
@@ -38,8 +37,8 @@ See [Build a Ledger mock](../../wiki/Build-a-Ledger-Mock.md) for the complete ex
 
 ## Import an entity list
 
-[`ledger-entities.json`](ledger-entities.json) is a hand-written input for `datathor import`.
-It describes three entities, `payer_entity`, `invoice`, and `invoice_line`.
+Run `datathor import` on the hand-written entity list in [`ledger-entities.json`](ledger-entities.json).
+It describes `payer_entity`, `invoice`, and `invoice_line`.
 
 ```bash
 datathor import examples/connectors/ledger-entities.json --name ledger > skeleton.json

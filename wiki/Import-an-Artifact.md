@@ -1,7 +1,7 @@
 # Import an artifact
 
-Use `datathor import` to copy entity and field names into a spec. The input is a UTF-8
-JSON file with an `entities` list. The output is a validated spec skeleton with no endpoints.
+`datathor import` reads the `entities` list in a UTF-8 JSON file. It copies entity and field names
+into a spec skeleton and validates it. Add endpoints before you serve the spec.
 
 ## Try the sample
 
@@ -48,9 +48,8 @@ Save this example as `catalog-entities.json`.
 | `type` | Optional field type. Examples include `integer`, `boolean`, `string`, `date`, and `datetime`. |
 | `notes` | Optional text. A URL that starts with `http://` or `https://` appears beside the suggested route. |
 
-The importer uses `string` for missing and unknown types. For strings, it can infer a
-format from the field name. For example, `created_at` gives `iso_datetime`.
-The gap report lists each inference.
+The importer uses `string` for missing and unknown types. It can infer a string format from the field name.
+For example, it assigns `iso_datetime` to `created_at`. The gap report lists each inference.
 
 The importer omits objects and arrays. It skips an entity that has no scalar fields
 and reports the omission. If no entity has a scalar field, the import fails.
@@ -62,8 +61,8 @@ Malformed lists and duplicate names also stop the import before the command writ
 datathor import catalog-entities.json --out catalog.json
 ```
 
-The suggested routes are comments in the report. To serve a product list, replace
-the empty `endpoints` array in `catalog.json` with this array.
+The importer suggests routes in the report and leaves `endpoints` empty.
+To serve a product list, replace `endpoints` in `catalog.json` with this array.
 
 ```json
 [

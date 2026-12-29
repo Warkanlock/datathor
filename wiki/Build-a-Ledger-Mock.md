@@ -12,8 +12,8 @@ datathor validate skeleton.json
 ```
 
 The [entity list](Import-an-Artifact.md) describes a payer, an invoice, and an invoice line.
-The command writes ten scalar fields to `skeleton.json`. The report on standard error
-lists the fields to review and suggests routes.
+`datathor import` writes ten scalar fields to `skeleton.json`. It lists fields to review
+and suggests routes on standard error.
 
 Inspect the invoice in the skeleton.
 
@@ -48,7 +48,7 @@ Compare these invoice fields with the skeleton.
 | `status` | An `enum` limits the example to `PENDING_APPROVAL`, `APPROVED`, and `PAID`. |
 | `updatedDate` | `iso_datetime` includes a time. The importer inferred `iso_date` from the name. |
 | `totalAmount` | An object holds the decimal amount as a string and a separate currency code. |
-| `lines` | `{"embed": "invoice_line", "count": [1, 4], "cap": 100}` puts one to four lines in each invoice. |
+| `lines` | `{"embed": "invoice_line", "count": [1, 4], "cap": 100}` adds one to four lines per invoice until the total reaches 100. Later invoices have no lines. |
 
 The spec defines the collection under `endpoints`. The server adds the base path `/api/v1`.
 
@@ -130,8 +130,8 @@ curl -fsS 'localhost:9999/api/v1/payer-entities?page-size=100' -H "Authorization
 # true
 ```
 
-The invoice lines also have a separate route. The route reads the same records through
-`"from_embed": "invoice.lines"`. An unknown invoice ID returns `404`.
+The separate lines route uses `"from_embed": "invoice.lines"` to return the same lines as the invoice.
+The server returns `404` for an unknown invoice ID.
 
 ```bash
 curl -fsS 'localhost:9999/api/v1/invoices/0000000000000000000000001/lines?page-size=2' \
@@ -147,7 +147,7 @@ Use these fields to test the response format. The totals can differ from the sum
 
 ## Filter the collection
 
-Set a page size larger than the collection to count all the matching rows in one request.
+A page size of 200 fits all 120 invoices. Compare the count before and after you apply the `updatedDate` filter.
 
 ```bash
 curl -fsS 'localhost:9999/api/v1/invoices?page-size=200' -H "Authorization: Bearer $TOKEN" \
@@ -161,7 +161,7 @@ curl -fsS 'localhost:9999/api/v1/invoices?page-size=200&updatedDate=2024-01-01T0
 
 ## Test a retry
 
-Configure the next two authorized invoice requests to return `429` with `Retry-After: 1`.
+Set a fault so the mock returns `429` with `Retry-After: 1` for the next two authenticated invoice requests.
 
 ```bash
 curl -fsS -X POST localhost:9999/_datathor/api/faults \

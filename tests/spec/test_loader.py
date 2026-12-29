@@ -234,7 +234,7 @@ def test_depends_on_is_derived_from_refs_and_embeds():
 
 def test_warning_for_a_short_token_life():
     spec = loads(_spec(auth={"kind": "client_credentials", "token_path": "/oauth/token", "expires_in": 30}))
-    assert any("refreshes on almost every call" in warning for warning in spec.warnings)
+    assert any("auth.expires_in is 30s" in warning and "refresh" in warning for warning in spec.warnings)
 
 
 def test_warning_for_a_cursor_endpoint_with_no_cursor_path():

@@ -55,13 +55,7 @@ def token_body(auth: Auth, registry: TokenRegistry) -> dict[str, object]:
 
 
 def mount_token_endpoint(app: FastAPI, auth: Auth, registry: TokenRegistry) -> None:
-    """
-    Mount the handshake when the spec declares `token_path`.
-
-    The path is not under `base_path`: a vendor serves `/oauth/token` next to its
-    versioned API, not inside it. The endpoint carries no guard, because a caller has no
-    token before it answers.
-    """
+    """Mount `token_path` at the server root so the client can request a token before calling the API."""
     if not auth.token_path:
         return
 
@@ -72,7 +66,7 @@ def mount_token_endpoint(app: FastAPI, auth: Auth, registry: TokenRegistry) -> N
 
 
 def check_request(auth: Auth, request: Request, registry: TokenRegistry) -> JSONResponse | None:
-    """The guard. `None` means the call passes; a response means it is refused."""
+    """Return an error response if authentication fails, or `None` to continue."""
     if auth.kind is AuthKind.NONE:
         return None
     if auth.kind is AuthKind.API_KEY:

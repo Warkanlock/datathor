@@ -18,7 +18,7 @@ flowchart LR
     U -->|Set faults| E
 ```
 
-## Where each decision lives
+## Modules and tests
 
 | Module | Responsibility | Check |
 |---|---|---|
@@ -37,7 +37,7 @@ A warning explains a possible behavior problem, such as two fields that overwrit
 Use `datathor validate --strict` to fail CI on any warning.
 
 The spec checks the dependency order and rejects cycles before generation.
-A reference that can draw a value needs a target with standalone rows. Validation and generation use the same ordering function.
+Each reference that generates a value needs at least one row in the target entity. Validation and generation use the same ordering function.
 
 The generator derives a separate random stream for each field path. It initializes a data provider only when the field uses one.
 Generated dates use a fixed epoch. The same spec, seed, and package versions give the same generated rows.
@@ -65,8 +65,8 @@ sequenceDiagram
     Mock-->>Client: 200 with the next cursor
 ```
 
-An authentication refusal leaves the fault pending.
-After authentication the first matching rule counts down `after` before consuming any of its `times` uses.
+If authentication fails, the fault stays pending.
+The first matching rule skips `after` authenticated requests and affects the next `times` requests.
 An exact path takes precedence over a wildcard. The same lock protects both counters. A status fault returns immediately.
 A delay pauses the request. A short page keeps the continuation for the original page.
 A dropped connection starts the response and interrupts its body.
@@ -89,7 +89,7 @@ Use [the socket check](tools/qa/walk_pages.py) to exercise the same walker over 
 
 Each app owns its token registry and fault store. Locks protect concurrent claims and token updates.
 The mock records issued tokens until the registry resets. Use a 401 fault to test token refresh.
-The advertised token lifetime is response data. Keep each process local and short lived.
+The server reports `expires_in` to the client but does not expire tokens. Keep each test process local and short-lived.
 
 The control panel uses the same port as the mock and ships in the wheel.
 Exporting a spec preserves whether a single route returns a bare or wrapped record.

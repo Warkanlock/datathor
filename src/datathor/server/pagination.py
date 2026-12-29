@@ -59,11 +59,8 @@ def _digest(offset: int) -> str:
 
 def resolve_size(paging: Pagination, params: Mapping[str, str]) -> int:
     """
-    The page size for this call.
-
-    A caller-supplied size wins over `default_size`, because a real client sets it. A
-    value that is not a positive number falls back to `default_size` instead of raising:
-    a vendor answers such a call, it does not reject it. `max_size` clamps the result.
+    Use the requested size up to `max_size`.
+    A missing, invalid or nonpositive size selects `default_size`.
     """
     requested = _read_int(params, paging.size_param) if paging.size_param else None
     return paging.effective_size(requested)
