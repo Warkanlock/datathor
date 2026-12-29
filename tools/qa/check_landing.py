@@ -32,7 +32,27 @@ def check_replay(page: Page) -> None:
         expect(count).to_have_text(f"{20 if code == 200 else 10} of 28 tasks")
 
 
+def check_catalog(page: Page) -> None:
+    catalog = page.locator(".catalog")
+    expect(catalog.locator("#record")).to_contain_text("dataset-0001")
+    catalog.get_by_role("radio", name="API docs").check()
+    expect(catalog.locator("#documented")).to_be_visible()
+    expect(catalog.locator("#record")).to_be_hidden()
+    page.keyboard.press("ArrowRight")
+    expect(catalog.locator("#fields")).to_be_visible()
+    expect(catalog.locator("#fields")).to_contain_text("iso_datetime")
+    page.keyboard.press("ArrowRight")
+    expect(catalog.locator("#record")).to_be_visible()
+    with page.expect_download() as event:
+        catalog.get_by_role("link", name="catalog.json").click()
+    download = event.value
+    spec = json.loads(download.path().read_text(encoding="utf-8"))
+    if download.suggested_filename != "catalog.json" or spec["endpoints"][0]["path"] != "/datasets":
+        raise ValueError("The download must serve the route in the example")
+
+
 def check_landing(page: Page) -> None:
+    check_catalog(page)
     comparison = page.locator(".comparison")
     expect(comparison.locator(".records b")).to_have_text(["8", "9", "10", "10", "12", "13"])
     expect(comparison.get_by_role("status")).to_contain_text("Task 11 is missing")
@@ -42,13 +62,18 @@ def check_landing(page: Page) -> None:
     comparison.get_by_role("button", name="Duplicate task").click()
     expect(comparison.get_by_role("status")).to_contain_text("28 of 28")
     expect(comparison.get_by_role("status")).to_contain_text("Task 11 is missing")
-    page.locator("summary").filter(has_text="OpenAPI").click()
-    expect(page.locator("details[open]")).to_contain_text("cannot import OpenAPI directly")
+    expect(page.locator("#faq")).to_contain_text("cannot import OpenAPI directly")
+    page.locator('#faq a[href="#how"]').click()
+    expect(page.locator("#how")).to_be_in_viewport()
     if page.locator(".menu").is_visible():
         page.locator(".menu").click()
     page.locator(".mast").get_by_role("link", name="Start a mock API").click()
     expect(page.locator("#start")).to_be_in_viewport()
     page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: {writeText: text => {window.copied = text;}}})")
+    page.locator("#copy-catalog").click()
+    expect(page.locator("#copy-catalog")).to_have_text("Copied")
+    if page.evaluate("window.copied") != "uvx datathor serve catalog.json":
+        raise ValueError("The catalog button must copy the command for the downloaded spec")
     page.locator("#copy").click()
     expect(page.locator("#copy")).to_have_text("Copied")
     if page.evaluate("window.copied") != "uvx datathor serve":
@@ -252,6 +277,7 @@ def main() -> None:
         fallback.goto(args.url)
         link = fallback.get_by_role("figure", name="Interactive task sync replay").get_by_role("link", name="See an example")
         expect(link).to_have_attribute("href", "./guides/Test-a-Task-Sync.html")
+        check_catalog(fallback)
         expect(fallback.locator("#start-code")).to_have_text("uvx datathor serve")
         expect(fallback.locator(".verdict")).to_contain_text("Task 11 is missing")
         fallback.goto(walkthrough)

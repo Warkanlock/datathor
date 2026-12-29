@@ -52,9 +52,50 @@ function bindNavigation() {
     active?.setAttribute("aria-current", "location");
     current = active;
   }
-  window.addEventListener("scroll", markSection, {passive: true});
-  window.addEventListener("resize", markSection);
+  let pending = false;
+  function scheduleUpdate() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => {
+      pending = false;
+      markSection();
+    });
+  }
+  window.addEventListener("scroll", scheduleUpdate, {passive: true});
+  window.addEventListener("resize", scheduleUpdate);
   markSection();
+}
+
+function revealSections() {
+  if (reduced.matches || !("IntersectionObserver" in window)) return;
+  const tagline = document.querySelector(".tagline");
+  for (const node of Array.from(tagline.childNodes)) {
+    if (node.nodeType !== Node.TEXT_NODE) continue;
+    const words = node.textContent.split(/(\s+)/).map(text => {
+      if (!text.trim()) return text;
+      const word = document.createElement("span");
+      word.textContent = text;
+      return word;
+    });
+    node.replaceWith(...words);
+  }
+  const observer = new IntersectionObserver(entries => {
+    let delay = 0;
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting) continue;
+      observer.unobserve(target);
+      if (reduced.matches) continue;
+      if (target.parentElement === tagline) {
+        target.animate([{opacity: .3}, {opacity: 1}], {...motion, duration: 300, delay, fill: "backwards"});
+        delay += 60;
+      } else {
+        target.animate([{opacity: 0, transform: "translateY(32px)"}, {opacity: 1, transform: "none"}], {...motion, duration: 700});
+      }
+    }
+  });
+  for (const section of document.querySelectorAll(".landing .block:not(#uses), .use-cases, .tagline span")) {
+    observer.observe(section);
+  }
 }
 
 function displayStatus(status) {
@@ -269,6 +310,8 @@ if (terminal) {
   bindWalkthrough();
 } else {
   bindClipboard(byId("copy"), () => byId("start-code").querySelector("code"));
+  bindClipboard(byId("copy-catalog"), () => byId("catalog-code").querySelector("code"));
+  revealSections();
   const tester = document.querySelector(".tester");
   if (!tester.dataset.scenarios.startsWith("{{")) {
     bindTester();

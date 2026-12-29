@@ -52,6 +52,7 @@ def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path
         "spec-lint.js",
         "guides",
         "minimal.json",
+        "catalog.json",
         "measurements.csv",
         "pagination-styles.json",
         "retry.zip",
@@ -102,6 +103,23 @@ def test_landing_lists_every_pagination_and_fault_mode(tmp_path: Path) -> None:
     assert 'href="/senuelo/"' in html
     assert 'href="https://github.com/Warkanlock"' in html
     assert all(term not in html for term in ("--seed", "127.0.0.1", "task-0001", "client-code", "measurements.csv"))
+
+
+def test_landing_example_matches_the_download_and_http_response(tmp_path: Path) -> None:
+    stage_site(tmp_path)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert 'href="./catalog.json" download' in html
+    snippets = re.findall(r'<code class="language-json">(.*?)</code>', html, re.DOTALL)
+    fields, record = [json.loads(unescape(re.sub(r"<[^>]+>", "", snippet))) for snippet in snippets]
+    catalog = (tmp_path / "catalog.json").read_text(encoding="utf-8")
+    assert fields == json.loads(catalog)["entities"][0]["fields"]
+    assert list(fields) == re.findall(r"<dt>(\w+)</dt>", html.split('id="documented"')[1].split("</dl>")[0])
+    spec = loads(catalog)
+    assert not spec.warnings
+    with TestClient(build_app(spec, generate(spec, seed=0))) as client:
+        items = client.get("/datasets").raise_for_status().json()["items"]
+    assert len(items) == 10
+    assert record == items[0]
 
 
 def test_replay_contains_the_runnable_example_and_its_actual_trace(tmp_path: Path) -> None:
@@ -281,7 +299,7 @@ def test_public_install_commands_use_pypi(tmp_path: Path) -> None:
         assert '<span class="nb">uvx</span>' in snippets[0]
         commands = [unescape(re.sub(r"<[^>]+>", "", snippet)) for snippet in snippets]
         if page == "index.html":
-            assert commands == ["uvx datathor serve"]
+            assert commands == ["uvx datathor serve catalog.json", "uvx datathor serve"]
             assert 'href="https://github.com/Warkanlock/datathor/releases"' in html
             continue
         assert f'href="https://github.com/Warkanlock/datathor/releases/tag/v{version}"' in html

@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="Catch missing or duplicate records before a sync reaches production. Use datathor to trigger API failures on demand and test retries locally.">
+  <meta name="description" content="Build a local mock API from the response fields in your docs. Use datathor to generate linked records, try authentication and repeat failures in CI.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
   <title>datathor | Mock the API. Choose when it fails.</title>
   <link rel="canonical" href="https://blog.ignaciobrasca.com/datathor/">
   <meta property="og:title" content="datathor | Mock the API. Choose when it fails.">
-  <meta property="og:description" content="Catch missing or duplicate records before a sync reaches production. Use datathor to trigger API failures on demand and test retries locally.">
+  <meta property="og:description" content="Build a local mock API from the response fields in your docs. Use datathor to generate linked records, try authentication and repeat failures in CI.">
   <meta property="og:url" content="https://blog.ignaciobrasca.com/datathor/">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png?v={{IMAGE_VERSION}}">
@@ -18,7 +18,7 @@
   <meta property="og:image:alt" content="The datathor API replay shows a rate limit on page two and a button to retry the request.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="datathor | Mock the API. Choose when it fails.">
-  <meta name="twitter:description" content="Catch missing or duplicate records before a sync reaches production. Use datathor to trigger API failures on demand and test retries locally.">
+  <meta name="twitter:description" content="Build a local mock API from the response fields in your docs. Use datathor to generate linked records, try authentication and repeat failures in CI.">
   <meta name="twitter:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png?v={{IMAGE_VERSION}}">
   <meta name="twitter:image:alt" content="The datathor API replay shows a rate limit on page two and a button to retry the request.">
   <link rel="icon" href="./datathor.svg">
@@ -33,9 +33,9 @@
   <header class="mast">
     <a class="brand heading-5" href="#main" aria-current="page"><img src="./datathor.svg" alt="" width="32" height="32">datathor</a>
     <nav id="nav" class="title-4" aria-label="Main">
-      <a href="#how">How it works</a>
+      <a href="#how">Docs to API</a>
+      <a href="#uses">Use cases</a>
       <a href="#playground">Demo</a>
-      <a href="#uses">When to use it</a>
       <a href="#faq">FAQ</a>
       <a class="button-sm launch" href="#start">Start a mock API</a>
     </nav>
@@ -45,7 +45,7 @@
     <section class="hero wrap" aria-labelledby="headline">
       <div class="pitch">
         <h1 class="heading-1" id="headline">Mock the API.<br>Choose when it fails.</h1>
-        <p class="lead body-7">Find out if your client loses records when a paginated API fails. Test sync jobs, SDKs and integrations locally before you ship.</p>
+        <p class="lead body-7">Build your client before you get API access. Use the docs to run a local mock with generated data, timeouts and rate limits.</p>
         <a class="primary button-md" href="#start"><svg class="icon" aria-hidden="true"><use href="./icons.svg#terminal"></use></svg> Start a mock API <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg></a>
         <p class="assurance caption-1">Free under the MIT license. No account needed.</p>
       </div>
@@ -122,55 +122,112 @@
       </figure>
     </section>
 
-    <section class="wrap block" id="how" aria-labelledby="how-title">
-      <div class="split">
-        <h2 class="heading-2" id="how-title">What happens when a sync stops halfway?</h2>
-        <p class="body-7">A fixed response tests how your client reads one page. Datathor generates a full dataset so you can interrupt a sync and check each record after the retry.</p>
-      </div>
-      <ol class="process">
-        <li>
-          <h3 class="heading-6">Mock the API.</h3>
-          <p>Start with a sample API or describe your own in JSON. Datathor generates records and serves them locally over HTTP.</p>
-        </li>
-        <li>
-          <h3 class="heading-6">Choose when it fails.</h3>
-          <p>Choose which request to interrupt on an endpoint. Let page one through and return a rate limit on page two.</p>
-        </li>
-        <li>
-          <h3 class="heading-6">Check every record.</h3>
-          <p>Run your client and compare its output with the original records in order. A count alone can hide a missing row.</p>
-        </li>
-      </ol>
-    </section>
-
-    <section class="wrap block split" id="playground" aria-labelledby="demo-title">
+    <section class="wrap block split" id="how" aria-labelledby="how-title">
       <div>
-        <h2 class="heading-2" id="demo-title">28 tasks came back.<br>Are they the right 28?</h2>
-        <p>Imagine a bug in your client. After a rate limit on page two, it saves task 10 twice and skips task 11. The count still looks right.</p>
-        <p>Compare the two results. In the replay above, the client retries with the same cursor and date filter. Every task arrives once.</p>
-        <p id="examples"><a href="./walkthrough.html#playground">Explore the sample API</a> or <a href="./walkthrough.html#examples">connect a Python client</a>.</p>
+        <h2 class="heading-2" id="how-title">Only have the API docs?</h2>
+        <p class="body-7">Your client needs <code>GET /datasets</code>. The provider has published the response format, but the endpoint isn’t live yet.</p>
+        <ol class="process">
+          <li>List the response fields and their types in JSON.</li>
+          <li>Run <code>datathor import</code> to draft the spec. Add the route and fill in skipped fields like <code>tags</code>.</li>
+          <li>Serve the spec locally and point your client at the mock.</li>
+        </ol>
+        <a class="text-link button-md" href="./guides/Import-an-Artifact.html">Follow the import guide <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a>
       </div>
-      <figure class="comparison" aria-labelledby="compare-title">
-        <figcaption id="compare-title" class="title-3">Task order across the retry</figcaption>
-        <div class="selector" role="group" aria-label="Compare retries" hidden>
-          <button type="button" aria-pressed="true" data-retry="duplicate">Duplicate task</button>
-          <button type="button" aria-pressed="false" data-retry="correct">Correct retry</button>
+      <figure class="catalog" aria-labelledby="catalog-title">
+        <figcaption id="catalog-title" class="title-3">
+          <code><b>GET</b> /datasets</code>
+          <a class="button-sm" href="./catalog.json" download aria-label="Download catalog.json"><svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg><span>Download </span>catalog.json</a>
+        </figcaption>
+        <div class="selector" role="radiogroup" aria-label="Dataset example">
+          <label><input type="radio" name="catalog" aria-controls="documented">API docs</label>
+          <label><input type="radio" name="catalog" aria-controls="fields">Spec</label>
+          <label><input type="radio" name="catalog" aria-controls="record" checked>Response</label>
         </div>
-        <div class="records mono" aria-hidden="true">
-          <span>Page 1</span><span>Page 2</span>
-          <b>8</b><b>9</b><b>10</b><b>10</b><b>12</b><b>13</b>
+        <div class="catalog-screen">
+          <div id="documented">
+            <div class="catalog-label caption-1">Fields in <code>items[]</code></div>
+            <dl class="caption-2">
+              <dt>key</dt><dd>Unique string</dd>
+              <dt>rows</dt><dd>Integer</dd>
+              <dt>available</dt><dd>Boolean</dd>
+              <dt>created_at</dt><dd>UTC timestamp</dd>
+              <dt>tags</dt><dd>One to three strings</dd>
+            </dl>
+          </div>
+          <div id="fields">
+            <div class="catalog-label caption-1">Generators <code>entities[0].fields</code></div>
+            <pre><code class="language-json">{{CATALOG_FIELDS}}</code></pre>
+          </div>
+          <div id="record">
+            <div class="catalog-label caption-1">First of 10 datasets <code>items[0]</code></div>
+            <pre><code class="language-json">{{CATALOG_ITEM}}</code></pre>
+          </div>
         </div>
-        <div class="verdict" role="status">
-          <p class="caption-1">28 of 28 tasks received</p>
-          <strong>Task 10 appears twice. Task 11 is missing.</strong>
+        <div class="shell">
+          <pre id="catalog-code"><code>uvx datathor serve catalog.json</code></pre>
+          <button id="copy-catalog" type="button" class="button-sm" aria-live="polite" hidden>
+            <svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg><span>Copy</span>
+          </button>
         </div>
-        <a class="caption-1" href="./guides/Test-a-Task-Sync.html">See how the test compares all 28 tasks</a>
       </figure>
     </section>
 
-    <section class="wrap block" id="uses" aria-labelledby="uses-title">
-      <h2 class="heading-2" id="uses-title">Test failures on demand.</h2>
-      <p class="body-7">Check how your SDK handles a timeout or how a sync resumes after a rate limit. Repeat each failure after a code change.</p>
+    <section class="wrap block split" id="uses" aria-labelledby="uses-title">
+      <h2 class="heading-2 tagline" id="uses-title">Send real requests.<br>Control the response.</h2>
+      <ul class="use-cases">
+        <li>
+          <svg class="icon" aria-hidden="true"><use href="./icons.svg#key"></use></svg>
+          <div>
+            <h3 class="heading-6"><a href="./guides/Authenticate-a-Client.html">Waiting for credentials <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a></h3>
+            <p>Request a local token. Then send an invalid one to see how your client handles a <code>401</code>.</p>
+          </div>
+        </li>
+        <li>
+          <svg class="icon" aria-hidden="true"><use href="./icons.svg#database"></use></svg>
+          <div>
+            <h3 class="heading-6"><a href="./guides/Write-a-Spec.html">Building a UI with sample data <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a></h3>
+            <p>Populate a project view with tasks and comments. Fetch the same comments by task ID without using production data.</p>
+          </div>
+        </li>
+        <li>
+          <svg class="icon" aria-hidden="true"><use href="./icons.svg#git-branch"></use></svg>
+          <div>
+            <h3 class="heading-6"><a href="./guides/Test-a-Client.html#run-a-client-over-http">Replaying a CI failure <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a></h3>
+            <p>Run the failing request locally. Keep the spec, seed and package versions fixed to reproduce the records from CI.</p>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="wrap block" id="playground" aria-labelledby="demo-title">
+      <div class="split retry-example">
+        <div>
+          <h2 class="heading-2" id="demo-title">28 tasks came back.<br>Did you miss one?</h2>
+          <p>A rate limit interrupts the sync on page two. Your client saves task 10 twice and skips task 11. The count still looks right.</p>
+          <p>Retry with the same cursor and date filter to get each task once.</p>
+          <p id="examples"><a href="./walkthrough.html#playground">Explore the sample API</a> or <a href="./walkthrough.html#examples">connect a Python client</a>.</p>
+        </div>
+        <figure class="comparison" aria-labelledby="compare-title">
+          <figcaption id="compare-title" class="title-3">Task order across the retry</figcaption>
+          <div class="selector" role="group" aria-label="Compare retries" hidden>
+            <button type="button" aria-pressed="true" data-retry="duplicate">Duplicate task</button>
+            <button type="button" aria-pressed="false" data-retry="correct">Correct retry</button>
+          </div>
+          <div class="records mono" aria-hidden="true">
+            <span>Page 1</span><span>Page 2</span>
+            <b>8</b><b>9</b><b>10</b><b>10</b><b>12</b><b>13</b>
+          </div>
+          <div class="verdict" role="status">
+            <p class="caption-1">28 of 28 tasks received</p>
+            <strong>Task 10 appears twice. Task 11 is missing.</strong>
+          </div>
+          <a class="caption-1" href="./guides/Test-a-Task-Sync.html">See how the test compares all 28 tasks</a>
+        </figure>
+      </div>
+      <div class="failures">
+        <h3 class="heading-3">Four ways to interrupt a sync.</h3>
+        <a class="text-link button-sm" href="./guides/Make-the-API-Fail.html">Set up a fault <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a>
+      </div>
       <ul class="faults">
         <li data-mode="status">
           <svg class="icon" aria-hidden="true"><use href="./icons.svg#warning"></use></svg>
@@ -207,34 +264,46 @@
 
     <section class="wrap block" id="faq" aria-labelledby="faq-title">
       <h2 class="heading-2" id="faq-title">Before you start</h2>
-      <div class="questions">
-        <details>
-          <summary>Can I use my existing client?</summary>
-          <p>Use any HTTP client with a configurable base URL. Point it at the mock and match the routes and authentication in your spec.</p>
-        </details>
-        <details>
-          <summary>Can I import an OpenAPI spec?</summary>
-          <p>Datathor cannot import OpenAPI directly. Copy one endpoint’s response fields into an <a href="./guides/Import-an-Artifact.html">entity list</a>. Run <code>datathor import</code> to draft the spec. Add the route and compare the response with the documented example.</p>
-        </details>
-        <details>
-          <summary>Can I reproduce the same failure in CI?</summary>
-          <p>Start one mock per job and wait for a response. Reuse the spec, seed and package versions. Matching requests count after authentication, including dashboard requests.</p>
-        </details>
-        <details>
-          <summary>Where does the data live?</summary>
-          <p>Records stay in memory on your machine. The mock listens locally by default. Use synthetic data and check the <a href="./walkthrough.html#limits">dashboard access limits</a>.</p>
-        </details>
-        <details>
-          <summary>What still needs a live API test?</summary>
-          <p>Check the provider’s actual responses and authentication against your mock. For example, the mock reports a token lifetime but does not expire tokens automatically.</p>
-        </details>
-      </div>
+      <dl class="questions">
+        <div>
+          <dt class="heading-6">What if the API only exists in the docs?</dt>
+          <dd>Map the documented fields to a local route. The <a href="#how">catalog example</a> includes a complete spec you can download and run.</dd>
+        </div>
+        <div>
+          <dt class="heading-6">Can I import an OpenAPI spec or a URL?</dt>
+          <dd>Datathor reads a local JSON field list. It cannot import OpenAPI directly or fetch a docs page. You can write the list by hand or use the <a href="./guides/Import-an-Artifact.html#prepare-the-input-file">example prompt</a>.</dd>
+        </div>
+        <div>
+          <dt class="heading-6">Can I use my existing client?</dt>
+          <dd>Use any HTTP client with a configurable base URL. Match the routes and authentication in your spec, then <a href="./guides/Point-a-Connector-at-the-Mock.html">point your client at the mock</a>.</dd>
+        </div>
+        <div>
+          <dt class="heading-6">Can I work without a running server?</dt>
+          <dd>Use <a href="./guides/Test-a-Client.html#use-static-records"><code>datathor generate</code></a> to save JSON fixtures. Your parser can read the records from files without making HTTP requests.</dd>
+        </div>
+        <div>
+          <dt class="heading-6">How do I repeat a failure in CI?</dt>
+          <dd>Start one mock per job and wait for a response. <a href="./guides/Make-the-API-Fail.html#fail-the-second-request">Set a fault</a> on a specific request. Datathor counts matching requests after authentication, including requests from the dashboard.</dd>
+        </div>
+        <div>
+          <dt class="heading-6">Where does the mock store records?</dt>
+          <dd>Records stay in memory on your machine. The mock listens locally by default. Use synthetic data and check the <a href="./walkthrough.html#limits">dashboard access limits</a>.</dd>
+        </div>
+        <div>
+          <dt class="heading-6">Can I demo my app when the sandbox is down?</dt>
+          <dd>Define the routes your demo calls. <a href="./guides/Install-and-Run.html">Start the local server</a> and change the app’s base URL before the demo.</dd>
+        </div>
+        <div>
+          <dt class="heading-6">What still needs a live API test?</dt>
+          <dd>Compare the provider’s actual responses and authentication with the mock. For example, the mock reports a token lifetime but does not expire tokens automatically.</dd>
+        </div>
+      </dl>
     </section>
 
     <section class="wrap block split" id="start" aria-labelledby="start-title">
       <div>
         <h2 class="heading-2" id="start-title">Start a mock API</h2>
-        <p>Start the local API and <a href="./guides/Control-the-Mock.html">dashboard</a> with <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and Python 3.11 or newer.</p>
+        <p>Run the sample API and <a href="./guides/Control-the-Mock.html">dashboard</a> with <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and Python 3.11 or newer.</p>
       </div>
       <div class="launch-box">
         <div class="shell">

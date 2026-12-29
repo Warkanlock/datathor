@@ -17,7 +17,7 @@ def snippets() -> dict[str, list[tuple[str, str]]]:
     pages = {}
     for filename in ("site/index.html", "site/walkthrough.html"):
         source = (ROOT / filename).read_text(encoding="utf-8")
-        blocks = re.findall(r"<pre\b[^>]*>\s*<code\b[^>]*>(.*?)</code>\s*</pre>", source, re.DOTALL)
+        blocks = re.findall(r"<pre\b[^>]*>\s*<code>(.*?)</code>\s*</pre>", source, re.DOTALL)
         pages[filename] = [("bash", unescape(block)) for block in blocks]
     markdown = MarkdownIt("commonmark", {"html": False}).enable("table")
     for name, source in guide_sources().items():
@@ -51,7 +51,7 @@ def test_quickstart_adds_a_single_rate_limit() -> None:
 @pytest.mark.parametrize("page", PAGES)
 def test_snippets(page: str) -> None:
     if page == "site/index.html":
-        assert PAGES[page] == [("bash", "uvx datathor serve")]
+        assert PAGES[page] == [("bash", "uvx datathor serve catalog.json"), ("bash", "uvx datathor serve")]
     if page == "site/walkthrough.html":
         assert len(PAGES[page]) == 3, "Check all three quickstart commands."
     for number, (language, source) in enumerate(PAGES[page], 1):
