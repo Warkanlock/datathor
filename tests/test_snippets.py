@@ -14,9 +14,11 @@ from tools.qa.publish_docs import ROOT, guide_sources
 
 
 def snippets() -> dict[str, list[tuple[str, str]]]:
-    home = (ROOT / "site/index.html").read_text(encoding="utf-8")
-    blocks = re.findall(r"<pre\b[^>]*>\s*<code\b[^>]*>(.*?)</code>\s*</pre>", home, re.DOTALL)
-    pages = {"site/index.html": [("bash", unescape(source)) for source in blocks]}
+    pages = {}
+    for filename in ("site/index.html", "site/walkthrough.html"):
+        source = (ROOT / filename).read_text(encoding="utf-8")
+        blocks = re.findall(r"<pre\b[^>]*>\s*<code\b[^>]*>(.*?)</code>\s*</pre>", source, re.DOTALL)
+        pages[filename] = [("bash", unescape(block)) for block in blocks]
     markdown = MarkdownIt("commonmark", {"html": False}).enable("table")
     for name, source in guide_sources().items():
         if name != "_Sidebar":
@@ -41,7 +43,7 @@ def unique_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
 
 
 def test_quickstart_adds_a_single_rate_limit() -> None:
-    command = shlex.split(PAGES["site/index.html"][2][1].replace("\\\n", ""))
+    command = shlex.split(PAGES["site/walkthrough.html"][2][1].replace("\\\n", ""))
     data = command[command.index("-d") + 1]
     assert json.loads(data, object_pairs_hook=unique_keys) == {"path": "/tasks", "status": 429, "retry_after": 1, "times": 1}
 
@@ -49,6 +51,8 @@ def test_quickstart_adds_a_single_rate_limit() -> None:
 @pytest.mark.parametrize("page", PAGES)
 def test_snippets(page: str) -> None:
     if page == "site/index.html":
+        assert PAGES[page] == [("bash", "uvx datathor serve")]
+    if page == "site/walkthrough.html":
         assert len(PAGES[page]) == 3, "Check all three quickstart commands."
     for number, (language, source) in enumerate(PAGES[page], 1):
         origin = f"{page} block {number}"

@@ -105,7 +105,7 @@ function bindTester() {
     const message = {429: "Rate limited", 503: "Unavailable", 200: done ? "Sync complete" : "Page received"};
     displayStatus(event.status);
     byId("response").textContent = message[event.status];
-    byId("detail").textContent = failed ? "Retry after 0s" : "+" + event.rows + " tasks";
+    byId("detail").textContent = failed ? "Retry now" : done ? "All rows match" : "+" + event.rows + " tasks";
     byId("page-no").textContent = "PAGE 0" + page;
     byId("request-count").textContent = (step + 1) + " REQUESTS";
     byId("count").textContent = received + " of " + total + " tasks";
@@ -119,7 +119,7 @@ function bindTester() {
       }
       cell.className = active ? "received" : failed && i < received + trace[step + 1].rows ? "next" : "";
     });
-    byId("status").textContent = "Page " + page + ", HTTP " + event.status + ". " + message[event.status] + ". " + byId("count").textContent + ".";
+    byId("status").textContent = "Page " + page + ", HTTP " + event.status + ". " + message[event.status] + ". " + byId("count").textContent + ". " + byId("detail").textContent + ".";
     refresh(tester.querySelector(".reading"));
   }
   for (const button of modes) button.addEventListener("click", () => {
@@ -143,7 +143,7 @@ function bindClipboard(copy, current) {
     feedback.textContent = "Copy";
     icon.setAttribute("href", "./icons.svg#copy");
   }
-  copy.closest(".case").addEventListener("change", reset);
+  copy.closest(".case")?.addEventListener("change", reset);
   copy.hidden = false;
   copy.addEventListener("click", async () => {
     const code = current();
@@ -233,56 +233,45 @@ function bindDashboardPreview() {
   });
 }
 
-function connectConsoles() {
-  const main = byId("main");
-  const consoles = document.querySelectorAll(".console");
-  const [shell, replay] = consoles;
-  const jack = byId("output-jack");
-  main.classList.add("wired");
-  function route() {
-    const bounds = main.getBoundingClientRect();
-    const gap = bounds.right - shell.getBoundingClientRect().right;
-    const edge = bounds.width - gap + Math.min(gap / 2, 64);
-    function cable(id, output, input) {
-      const start = output.getBoundingClientRect();
-      const end = input.getBoundingClientRect();
-      const x = start.right - bounds.left - 8;
-      const y = start.top + start.height / 2 - bounds.top;
-      const plug = end.left + end.width / 2 - bounds.left;
-      const bottom = end.top - bounds.top + 6;
-      const side = Math.min(bounds.width - 9, Math.max(x + 12, edge));
-      const bend = Math.min((side - plug) / 2, gap > 32 ? 80 : 40);
-      const path = byId(id);
-      path.setAttribute("d", `M${x} ${y} C${side} ${y} ${side} ${y + 30} ${side} ${y + 82}
-        V${bottom - bend * 2} C${side} ${bottom - bend} ${plug} ${bottom - bend * 1.5} ${plug} ${bottom}`);
-    }
-    cable("to-shell", jack, shell.querySelector(".in"));
-    cable("to-replay", shell.querySelector(".out"), replay.querySelector(".in"));
+function bindComparison(events) {
+  const demo = document.querySelector(".comparison");
+  const options = demo.querySelector(".selector");
+  const cells = demo.querySelectorAll(".records b");
+  const total = events.reduce((count, event) => count + event.rows, 0);
+  const boundary = events[0].rows;
+  const expected = Array.from({length: total}, (_, index) => index + 1);
+  function compare(choice) {
+    const received = expected.slice();
+    if (choice.dataset.retry === "duplicate") received[boundary] = received[boundary - 1];
+    const mismatch = received.findIndex((row, index) => row !== expected[index]);
+    for (const button of options.children) button.setAttribute("aria-pressed", String(button === choice));
+    cells.forEach((cell, index) => {
+      cell.textContent = received[boundary - cells.length / 2 + index];
+    });
+    demo.classList.toggle("matched", mismatch < 0);
+    demo.querySelector(".verdict p").textContent = received.length + " of " + total + " tasks received";
+    demo.querySelector(".verdict strong").textContent = mismatch < 0
+      ? "Every task matches in order."
+      : `Task ${received[mismatch]} appears twice. Task ${expected[mismatch]} is missing.`;
   }
-  const observer = new ResizeObserver(route);
-  for (const element of [main, document.querySelector(".hero"), ...consoles, byId("playground")]) observer.observe(element);
-  route();
-}
-
-function revealSections() {
-  if (reduced.matches) return;
-  const intro = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      entry.target.classList.add("enter");
-      intro.unobserve(entry.target);
-    }
-  });
-  document.querySelectorAll(".block:not(:has(.console)), .closing").forEach(section => intro.observe(section));
+  for (const button of options.children) button.addEventListener("click", () => compare(button));
+  compare(options.firstElementChild);
+  options.hidden = false;
 }
 
 bindNavigation();
 const terminal = document.querySelector(".terminal");
-bindClipboard(byId("copy"), () => {
-  const control = terminal.querySelector("input:checked");
-  return byId(control.getAttribute("aria-controls")).querySelector("pre code");
-});
-bindWalkthrough();
-if (!document.querySelector(".tester").dataset.scenarios.startsWith("{{")) bindTester();
-connectConsoles();
-revealSections();
+if (terminal) {
+  bindClipboard(byId("copy"), () => {
+    const control = terminal.querySelector("input:checked");
+    return byId(control.getAttribute("aria-controls")).querySelector("pre code");
+  });
+  bindWalkthrough();
+} else {
+  bindClipboard(byId("copy"), () => byId("start-code").querySelector("code"));
+  const tester = document.querySelector(".tester");
+  if (!tester.dataset.scenarios.startsWith("{{")) {
+    bindTester();
+    bindComparison(JSON.parse(tester.dataset.events));
+  }
+}

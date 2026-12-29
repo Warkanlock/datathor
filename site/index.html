@@ -4,61 +4,50 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="Build and test integrations without calling the live API. Use its docs to create a local mock server with repeatable data and errors you control.">
+  <meta name="description" content="Catch missing or duplicate records before a sync reaches production. Use datathor to trigger API failures on demand and test retries locally.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
-  <title>datathor | Build your integration without the live API.</title>
+  <title>datathor | Mock the API. Choose when it fails.</title>
   <link rel="canonical" href="https://blog.ignaciobrasca.com/datathor/">
-  <meta property="og:title" content="datathor | Build your integration without the live API.">
-  <meta property="og:description" content="Build and test integrations without calling the live API. Use its docs to create a local mock server with repeatable data and errors you control.">
+  <meta property="og:title" content="datathor | Mock the API. Choose when it fails.">
+  <meta property="og:description" content="Catch missing or duplicate records before a sync reaches production. Use datathor to trigger API failures on demand and test retries locally.">
   <meta property="og:url" content="https://blog.ignaciobrasca.com/datathor/">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png?v={{IMAGE_VERSION}}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Build your integration without the live API. The datathor replay shows a 429 rate limit on page two.">
+  <meta property="og:image:alt" content="The datathor API replay shows a rate limit on page two and a button to retry the request.">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="datathor | Mock the API. Choose when it fails.">
+  <meta name="twitter:description" content="Catch missing or duplicate records before a sync reaches production. Use datathor to trigger API failures on demand and test retries locally.">
+  <meta name="twitter:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png?v={{IMAGE_VERSION}}">
+  <meta name="twitter:image:alt" content="The datathor API replay shows a rate limit on page two and a button to retry the request.">
   <link rel="icon" href="./datathor.svg">
   <link rel="preload" href="./geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css?v={{STYLE_VERSION}}">
   <link rel="stylesheet" href="./tester.css?v={{TESTER_VERSION}}">
   <script defer src="./common.js"></script>
   <script defer src="./site.js?v={{SCRIPT_VERSION}}"></script>
-  <script defer src="./playground-data.js?v={{PAGES_VERSION}}"></script>
-  <script defer src="./playground.js?v={{PLAYGROUND_VERSION}}"></script>
 </head>
-<body>
+<body class="landing">
   <a class="skip" href="#main">Skip to content</a>
   <header class="mast">
     <a class="brand heading-5" href="#main" aria-current="page"><img src="./datathor.svg" alt="" width="32" height="32">datathor</a>
     <nav id="nav" class="title-4" aria-label="Main">
-      <a href="#playground">Playground</a>
-      <a href="#start">Quickstart</a>
-      <a href="#examples">Examples</a>
-      <a href="./guides/index.html">Docs <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
-      <a class="repo button-sm" href="https://github.com/Warkanlock/datathor"><svg class="icon" aria-hidden="true"><use href="./icons.svg#github-logo"></use></svg> GitHub</a>
+      <a href="#how">How it works</a>
+      <a href="#playground">Demo</a>
+      <a href="#uses">When to use it</a>
+      <a href="#faq">FAQ</a>
+      <a class="button-sm launch" href="#start">Start a mock API</a>
     </nav>
     <button class="menu" aria-label="Open menu" aria-controls="nav" aria-expanded="false" hidden><span></span><span></span></button>
   </header>
   <main id="main" tabindex="-1">
-    <svg class="harness" aria-hidden="true" fill="none">
-      <defs><path id="to-shell"/><path id="to-replay"/></defs>
-      <g stroke-linecap="round">
-        <use href="#to-shell" stroke="#b33611" stroke-width="15"/>
-        <use href="#to-shell" stroke="#f56324" stroke-width="13" x="-1" y="-1"/>
-        <use href="#to-shell" stroke="#ff8e53" stroke-width="7" x="-2" y="-2"/>
-        <use href="#to-shell" stroke="#ffb389" stroke-width="2" x="-3" y="-3"/>
-        <use href="#to-replay" stroke="#151514" stroke-width="15"/>
-        <use href="#to-replay" stroke="#30302e" stroke-width="13" x="-1" y="-1"/>
-        <use href="#to-replay" stroke="#4d4d4b" stroke-width="7" x="-2" y="-2"/>
-        <use href="#to-replay" stroke="#646461" stroke-width="2" x="-3" y="-3"/>
-      </g>
-    </svg>
     <section class="hero wrap" aria-labelledby="headline">
       <div class="pitch">
-        <a class="version caption-1" href="https://github.com/Warkanlock/datathor/releases/tag/v0.4.3"><i></i> v0.4.3 <span>Release notes</span> <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
-        <h1 class="heading-1" id="headline">Build your integration<br>without the live API.</h1>
-        <p class="lead body-7">Use the API docs to <a href="./guides/Import-an-Artifact.html">draft a JSON spec</a>. Datathor runs a local mock server with repeatable data and errors you control.</p>
+        <h1 class="heading-1" id="headline">Mock the API.<br>Choose when it fails.</h1>
+        <p class="lead body-7">Find out if your client loses records when a paginated API fails. Test sync jobs, SDKs and integrations locally before you ship.</p>
         <a class="primary button-md" href="#start"><svg class="icon" aria-hidden="true"><use href="./icons.svg#terminal"></use></svg> Start a mock API <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg></a>
+        <p class="assurance caption-1">Free under the MIT license. No account needed.</p>
       </div>
 
       <figure class="tester" aria-label="Interactive task sync replay" data-events='{{EVENTS}}' data-scenarios='{{SCENARIOS}}'>
@@ -103,7 +92,7 @@
                 <svg id="digits" aria-hidden="true" viewBox="0 0 119 49"><text x="0" y="42" font-size="48">429</text></svg>
                 <div class="response">
                   <strong class="title-1" id="response">Rate limited</strong>
-                  <span class="caption-2" id="detail">Retry after 0s</span>
+                  <span class="caption-2" id="detail">Retry now</span>
                 </div>
               </div>
               <div class="packets" aria-hidden="true"></div>
@@ -124,7 +113,7 @@
               </div>
             </div>
             <noscript>
-              <a class="key action button-md" href="#examples">
+              <a class="key action button-md" href="./guides/Test-a-Task-Sync.html">
                 <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg> See an example
               </a>
             </noscript>
@@ -134,277 +123,151 @@
       </figure>
     </section>
 
-    <section class="wrap block split" id="playground" aria-labelledby="playground-title">
-      <div>
-        <p class="kicker caption-3 mono">01 / API playground</p>
-        <h2 class="heading-2" id="playground-title">Follow a task to its project.</h2>
-        <p data-fallback>Compare the first page of tasks and projects from the demo API.</p>
-        <p data-enhanced hidden>Select a project ID to see the matching record. Switch to JSON to inspect the next page’s cursor.</p>
-        <p data-enhanced hidden>Hit a rate limit, then retry the same page. The cursor stays the same.</p>
-        <a class="text-link button-sm" href="#start">Run this API locally <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg></a>
+    <section class="wrap block" id="how" aria-labelledby="how-title">
+      <div class="split">
+        <h2 class="heading-2" id="how-title">What happens when a sync stops halfway?</h2>
+        <p class="body-7">A fixed response tests how your client reads one page. Datathor generates a full dataset so you can interrupt a sync and check each record after the retry.</p>
       </div>
-      <div class="api-lab">
-        <div class="sample-tools">
-          <div class="selector" role="group" aria-label="API collection">
-            <label><input type="radio" name="collection" value="tasks" checked>Tasks</label>
-            <label><input type="radio" name="collection" value="projects">Projects</label>
-          </div>
-          <div class="selector" role="group" aria-label="Preview format" data-enhanced hidden>
-            <button type="button" aria-pressed="true" aria-controls="sample-table">Table</button>
-            <button type="button" aria-pressed="false" aria-controls="sample-json">JSON</button>
-          </div>
+      <ol class="process">
+        <li>
+          <h3 class="heading-6">Mock the API.</h3>
+          <p>Start with a sample API or describe your own in JSON. Datathor generates records and serves them locally over HTTP.</p>
+        </li>
+        <li>
+          <h3 class="heading-6">Choose when it fails.</h3>
+          <p>Choose which request to interrupt on an endpoint. Let page one through and return a rate limit on page two.</p>
+        </li>
+        <li>
+          <h3 class="heading-6">Check every record.</h3>
+          <p>Run your client and compare its output with the original records in order. A count alone can hide a missing row.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="wrap block split" id="playground" aria-labelledby="demo-title">
+      <div>
+        <h2 class="heading-2" id="demo-title">28 tasks came back.<br>Are they the right 28?</h2>
+        <p>Imagine a bug in your client. After a rate limit on page two, it saves task 10 twice and skips task 11. The count still looks right.</p>
+        <p>Compare the two results. In the replay above, the client retries with the same cursor and date filter. Every task arrives once.</p>
+        <p id="examples"><a href="./walkthrough.html#playground">Explore the sample API</a> or <a href="./walkthrough.html#examples">connect a Python client</a>.</p>
+      </div>
+      <figure class="comparison" aria-labelledby="compare-title">
+        <figcaption id="compare-title" class="title-3">Task order across the retry</figcaption>
+        <div class="selector" role="group" aria-label="Compare retries" hidden>
+          <button type="button" aria-pressed="true" data-retry="duplicate">Duplicate task</button>
+          <button type="button" aria-pressed="false" data-retry="correct">Correct retry</button>
         </div>
-        <div class="result">
-          <div class="result-top mono">
-            <span class="method caption-3">GET</span>
-            <span id="sample-route" class="caption-2"><span data-collection="tasks">/api/v1/tasks</span><span data-collection="projects">/api/v1/projects</span></span>
-            <span class="sample-status caption-3">200 OK</span>
-          </div>
-          <div class="request-params caption-4" data-enhanced hidden>
-            <span id="sample-page"></span>
-            <span id="sample-param" class="mono"></span>
-          </div>
-          <div class="sample-content">
-            <table class="mono caption-2" id="sample-table">
-              <caption class="sr-only">Starter API records</caption>
-              <thead>
-                <tr data-collection="tasks"><th>taskId</th><th>projectId</th><th>priority</th></tr>
-                <tr data-collection="projects"><th>id</th><th>region</th><th>status</th></tr>
-              </thead>
-              <tbody data-collection="tasks">
-                <tr><td>task-0001</td><td>project-0020</td><td>5</td></tr>
-                <tr><td>task-0002</td><td>project-0015</td><td>1</td></tr>
-                <tr><td>task-0003</td><td>project-0014</td><td>3</td></tr>
-              </tbody>
-              <tbody data-collection="projects">
-                <tr><td>project-0001</td><td>NE</td><td>ACTIVE</td></tr>
-                <tr><td>project-0002</td><td>KE</td><td>ACTIVE</td></tr>
-                <tr><td>project-0003</td><td>ZA</td><td>ACTIVE</td></tr>
-              </tbody>
-            </table>
-            <div id="sample-json" hidden>
-              <div class="json-tools">
-                <span class="caption-4">Selected fields</span>
-                <button type="button" class="caption-3" id="copy-page" aria-live="polite">
-                  <svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg><span>Copy JSON</span>
-                </button>
-              </div>
-              <pre tabindex="0" aria-label="Response preview"></pre>
-            </div>
-          </div>
-          <div class="page-summary caption-4" role="status" aria-atomic="true" data-enhanced hidden>
-            <span id="sample-range"></span>
-            <span id="sample-update"></span>
-            <button type="button" id="return-task" hidden></button>
-          </div>
+        <div class="records mono" aria-hidden="true">
+          <span>Page 1</span><span>Page 2</span>
+          <b>8</b><b>9</b><b>10</b><b>10</b><b>12</b><b>13</b>
         </div>
-        <div class="page-controls button-sm" data-enhanced hidden>
-          <button id="fail-page" type="button"><svg class="icon" aria-hidden="true"><use href="./icons.svg#lightning"></use></svg><span>Hit rate limit</span></button>
-          <button id="prev-page" type="button" aria-label="Previous page"><svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></button>
-          <button id="next-page" type="button"><span>Next page</span><svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></button>
+        <div class="verdict" role="status">
+          <p class="caption-1">28 of 28 tasks received</p>
+          <strong>Task 10 appears twice. Task 11 is missing.</strong>
         </div>
+        <a class="caption-1" href="./guides/Test-a-Task-Sync.html">See how the test compares all 28 tasks</a>
+      </figure>
+    </section>
+
+    <section class="wrap block" id="uses" aria-labelledby="uses-title">
+      <h2 class="heading-2" id="uses-title">Test failures on demand.</h2>
+      <p class="body-7">Check how your SDK handles a timeout or how a sync resumes after a rate limit. Repeat each failure after a code change.</p>
+      <ul class="faults">
+        <li data-mode="status">
+          <svg class="icon" aria-hidden="true"><use href="./icons.svg#warning"></use></svg>
+          <h3 class="heading-6">HTTP errors</h3>
+          <p>Return a rate limit or a server error and check the retry.</p>
+        </li>
+        <li data-mode="slow">
+          <svg class="icon" aria-hidden="true"><use href="./icons.svg#gauge"></use></svg>
+          <h3 class="heading-6">Latency</h3>
+          <p>Delay the response long enough to trigger a timeout.</p>
+        </li>
+        <li data-mode="truncate">
+          <svg class="icon" aria-hidden="true"><use href="./icons.svg#list"></use></svg>
+          <h3 class="heading-6">Short pages</h3>
+          <p>Return fewer rows but keep the original cursor. Check for gaps.</p>
+        </li>
+        <li data-mode="close">
+          <svg class="icon" aria-hidden="true"><use href="./icons.svg#x"></use></svg>
+          <h3 class="heading-6">Broken connections</h3>
+          <p>Send a success status, then cut the connection before the body arrives in full.</p>
+        </li>
+      </ul>
+      <div class="split formats">
+        <h3 class="heading-3">Seven pagination modes.<br>Choose one per endpoint.</h3>
+        <div>
+          <p>Use a cursor for tasks, a page number for events and a single response for metrics. Mix formats in the same API.</p>
+          <ul class="modes mono" aria-label="Pagination modes">
+            <li>cursor</li><li>page</li><li>offset</li><li>last_item_id</li>
+            <li>next_url</li><li>next_route</li><li>none <span>(no pagination)</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap block" id="faq" aria-labelledby="faq-title">
+      <h2 class="heading-2" id="faq-title">Before you start</h2>
+      <div class="questions">
+        <details>
+          <summary>Can I use my existing client?</summary>
+          <p>Yes, if you can change its base URL. Point the client at the local server and match its routes and authentication. Any HTTP client can connect.</p>
+        </details>
+        <details>
+          <summary>Can I import an OpenAPI spec?</summary>
+          <p>Datathor cannot import OpenAPI directly. Copy the response fields from your docs into an <a href="./guides/Import-an-Artifact.html">entity list</a>. The importer creates a draft JSON spec. Add the routes and check the responses against your examples.</p>
+        </details>
+        <details>
+          <summary>Can I reproduce the same failure in CI?</summary>
+          <p>Run one mock per job. Reuse the spec, seed and package versions for repeatable data. Only matching requests that pass authentication count, including dashboard requests.</p>
+        </details>
+        <details>
+          <summary>Where does the data live?</summary>
+          <p>By default, the mock listens only on your machine and keeps generated records in memory. Use synthetic data. Anyone who can reach the dashboard can read records and schedule failures without a login.</p>
+        </details>
+        <details>
+          <summary>What still needs a live API test?</summary>
+          <p>Check the provider’s actual responses and authentication against your mock. For example, the mock reports a token lifetime but does not expire tokens automatically.</p>
+        </details>
       </div>
     </section>
 
     <section class="wrap block split" id="start" aria-labelledby="start-title">
       <div>
-        <p class="kicker caption-3 mono">02 / Quickstart</p>
-        <h2 id="start-title" class="heading-2">Start a local API.</h2>
-        <p>Run the demo with <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and Python 3.11 or newer. One command starts the dashboard and serves 200 tasks across 25 projects.</p>
-        <p>Once the server starts, open the <b>Dashboard</b> URL in your terminal. Leave the server running while you <a href="#examples">fetch tasks from your app</a>.</p>
-        <a class="text-link button-sm" id="preview-dashboard" href="./task-0001.png">Preview the dashboard <svg class="icon" aria-hidden="true"><use href="./icons.svg#search"></use></svg></a>
+        <h2 class="heading-2" id="start-title">Start a mock API</h2>
+        <p>One command starts the sample API and dashboard on your machine. Use <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and Python 3.11 or newer.</p>
       </div>
-      <div class="console">
-        <span class="port out" aria-hidden="true"></span>
-        <span class="port in" aria-hidden="true"></span>
-        <div class="terminal case">
-          <div class="plate">
-            <span class="title-3"><svg class="icon" aria-hidden="true"><use href="./icons.svg#lightning"></use></svg> datathor</span>
-            <span class="vents" aria-hidden="true"></span>
-            <span class="caption-3 mono">Bash</span>
-          </div>
-          <div class="display mono" aria-live="polite">
-            <div class="command" id="serve-step">
-              <p class="prompt"><b>Terminal 1</b> Start the demo.</p>
-              <pre id="start-code"><code>uvx datathor serve --seed 42</code></pre>
-              <samp class="mono caption-2"><br>Serving demo with seed 42, 225 rows across 2 entities<br>API &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; http://127.0.0.1:9999/<wbr>api/v1<br>Dashboard &nbsp;http://127.0.0.1:9999/<wbr>_datathor</samp>
-            </div>
-            <div class="command" id="read-step">
-              <p class="prompt"><b>Terminal 2</b> Get a token and read three tasks.</p>
-              <pre id="read-code"><code>TOKEN=$(curl -fsS -X POST http://127.0.0.1:9999/oauth/token \
-  | jq -r .access_token)
-curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=3' \
-  -H "Authorization: Bearer $TOKEN"</code></pre>
-            </div>
-            <div class="command" id="fault-step">
-              <p class="prompt"><b>Terminal 2</b> Request the same page with a one-time rate limit.</p>
-              <pre id="fault-code"><code>curl -fsS -o /dev/null http://127.0.0.1:9999/_datathor/api/faults \
-  -H 'Content-Type: application/json' \
-  -d '{"path":"/tasks","status":429,"retry_after":1,"times":1}'
-curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=3' \
-  -H "Authorization: Bearer $TOKEN"</code></pre>
-            </div>
-          </div>
-          <div class="command-keys">
-            <div class="keys" role="group" aria-label="Quickstart commands">
-              <label class="key button-sm"><input type="radio" name="step" aria-controls="serve-step" checked><span>1</span> Start</label>
-              <label class="key button-sm"><input type="radio" name="step" aria-controls="read-step"><span>2</span> Read</label>
-              <label class="key button-sm"><input type="radio" name="step" aria-controls="fault-step"><span>3</span> Limit</label>
-            </div>
-            <button class="key action button-sm" type="button" id="copy" aria-live="polite" hidden>
-              <svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg><span>Copy</span>
-            </button>
-          </div>
+      <div class="launch-box">
+        <div class="shell">
+          <pre id="start-code"><code>uvx datathor serve</code></pre>
+          <button id="copy" type="button" class="button-sm" aria-live="polite" hidden>
+            <svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg><span>Copy</span>
+          </button>
         </div>
+        <p class="caption-1">Open the dashboard URL in your terminal or <a href="./walkthrough.html#start">follow the walkthrough</a>.</p>
       </div>
-    </section>
-
-    <section class="wrap block" id="examples" aria-labelledby="examples-title">
-      <p class="kicker caption-3 mono">03 / Examples</p>
-      <div class="example-intro">
-        <div>
-          <h2 class="heading-2" id="examples-title">Pull tasks into your app.</h2>
-          <p>With the <a href="#start">quickstart server</a> running, open a second terminal. Run <code>python3 tasks.py</code> to fetch three tasks.</p>
-        </div>
-        <a class="primary button-sm" href="./tasks.py" download>Download tasks.py <svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg></a>
-      </div>
-      <div class="console">
-        <span class="port in" aria-hidden="true"></span>
-        <div class="case walkthrough">
-          <div class="plate">
-            <span class="title-3"><svg class="icon" aria-hidden="true"><use href="./icons.svg#lightning"></use></svg> datathor</span>
-            <span class="vents" aria-hidden="true"></span>
-            <span class="caption-3 mono">3 tasks</span>
-          </div>
-          <div class="screens">
-            <div class="display client">
-              <div class="screen-title">
-                <span class="mono"><svg class="icon" aria-hidden="true"><use href="./icons.svg#terminal"></use></svg> tasks.py</span>
-                <button class="caption-3" type="button" id="toggle-client" aria-expanded="true" aria-controls="client-code" hidden>Hide code</button>
-                <button class="caption-3" type="button" id="copy-client" aria-live="polite" hidden><svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg><span>Copy</span></button>
-              </div>
-              <pre id="client-code" aria-label="Python client"><!-- client:start --><a href="./tasks.py">View the Python script</a><!-- client:end --></pre>
-            </div>
-            <div class="display dashboard" aria-label="Dashboard previews" role="group">
-              <div class="screen-title">
-                <span>Dashboard</span>
-                <span class="caption-3"><svg class="icon" aria-hidden="true"><use href="./icons.svg#search"></use></svg> Enlarge</span>
-              </div>
-              <a id="view-1" href="./task-0001.png" aria-label="Enlarge dashboard for task-0001">
-                <img src="./task-0001.png" width="960" height="555" loading="lazy" alt="Datathor returned task-0001 from project-0020 with priority 5 and status OPEN.">
-                <span class="record-info mono"><b>GET</b> <code>/api/v1/tasks/task-0001</code><span>Open</span></span>
-              </a>
-              <a id="view-2" href="./task-0002.png" aria-label="Enlarge dashboard for task-0002">
-                <img src="./task-0002.png" width="960" height="555" loading="lazy" alt="Datathor returned task-0002 from project-0015 with priority 1 and status OPEN.">
-                <span class="record-info mono"><b>GET</b> <code>/api/v1/tasks/task-0002</code><span>Open</span></span>
-              </a>
-              <a id="view-3" href="./task-0003.png" aria-label="Enlarge dashboard for task-0003">
-                <img src="./task-0003.png" width="960" height="555" loading="lazy" alt="Datathor returned task-0003 from project-0014 with priority 3 and status IN_PROGRESS.">
-                <span class="record-info mono"><b>GET</b> <code>/api/v1/tasks/task-0003</code><span>In progress</span></span>
-              </a>
-            </div>
-          </div>
-          <div class="output">
-            <p class="engraved caption-3 mono">Script output</p>
-            <p class="caption-4">Choose a task to see its full record.</p>
-          </div>
-          <div class="keys task-keys" role="group" aria-label="Script output">
-            <label class="key"><input type="radio" name="task" aria-controls="view-1" checked><b>task-0001</b><span>project-0020</span><small>Priority 5</small></label>
-            <label class="key"><input type="radio" name="task" aria-controls="view-2"><b>task-0002</b><span>project-0015</span><small>Priority 1</small></label>
-            <label class="key"><input type="radio" name="task" aria-controls="view-3"><b>task-0003</b><span>project-0014</span><small>Priority 3</small></label>
-          </div>
-        </div>
-      </div>
-      <p class="lookup">To look up a task after <a href="#start">starting the server</a>, open <b>Endpoints</b> in the dashboard. Select <code>/api/v1/tasks/{taskId}</code>. Enter a task ID from the script and choose <b>Send</b>.</p>
-      <dialog id="dashboard-detail" aria-labelledby="detail-title">
-        <div class="screen-title">
-          <span id="detail-title">Dashboard preview</span>
-          <button type="button" id="zoom-preview">Zoom in</button>
-          <form method="dialog"><button class="button-sm">Close <svg class="icon" aria-hidden="true"><use href="./icons.svg#x"></use></svg></button></form>
-        </div>
-        <div class="full-record" tabindex="0" aria-label="Dashboard screenshot" role="group" aria-live="polite"><img alt="" width="960" height="555"></div>
-        <div class="preview-tasks mono" role="group" aria-label="Preview a task"><span>GET /api/v1/tasks/</span></div>
-      </dialog>
-
-      <ul class="examples">
-        <li><a href="./minimal.json" download>Task comments</a><span>Compare embedded comments with the rows from the comments endpoint.</span><small class="caption-4 mono">JSON <svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg></small></li>
-        <li><a href="./guides/Pagination.html#choose-a-style">Pagination</a><span>Compare seven ways to page through the same events.</span><small class="caption-4 mono">Guide <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></small></li>
-        <li><a href="./guides/Point-a-Connector-at-the-Mock.html">Your own client</a><span>Fail the second request and compare all 120 documents with a fixture.</span><small class="caption-4 mono">Guide <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></small></li>
-        <li><a href="./guides/Make-the-API-Fail.html">Fault injection</a><span>Distinguish a slow response from a broken connection.</span><small class="caption-4 mono">Guide <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></small></li>
-        <li><a href="https://github.com/Warkanlock/datathor/blob/main/docs/recipes/ci.md">CI setup</a><span>Start a server per job and wait for it to respond.</span><small class="caption-4 mono">Guide <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></small></li>
-      </ul>
-    </section>
-    <section class="wrap block" id="benchmarks" aria-labelledby="bench-title">
-      <p class="kicker caption-3 mono">04 / Benchmarks</p>
-      <h2 class="heading-2" id="bench-title">Local benchmark results</h2>
-      <p>Median of nine runs with datathor 0.3.0 and Python 3.13.18 on one arm64 machine. The sync reads 25 pages in memory. Timings exclude the network and server startup.</p>
-      <figure class="chart" aria-label="Workload times in milliseconds">
-        <figcaption class="mono caption-3"><span>Workload</span><span>Median</span><span>Min to max</span></figcaption>
-        {{MEASUREMENTS}}
-      </figure>
-      <div class="actions button-sm"><a class="text-link" href="./measurements.csv" download><svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg> Download CSV</a><a class="text-link" href="./guides/Measure-Performance.html">Run the benchmark <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a></div>
-    </section>
-
-    <section class="wrap block" id="faq" aria-labelledby="faq-title">
-      <p class="kicker caption-3 mono">05 / FAQ</p>
-      <h2 class="heading-2" id="faq-title">Using datathor</h2>
-      <dl class="faq">
-        <div>
-          <dt>How do I recreate an API from its docs?</dt>
-          <dd>Start with one endpoint your client calls. Copy the response fields into an <a href="./guides/Import-an-Artifact.html">entity list</a> and run <code>datathor import</code> to generate a draft spec. Add the route and check the local response against the documented example.</dd>
-        </div>
-        <div>
-          <dt>Which clients can use datathor?</dt>
-          <dd>Any HTTP client can call the local server. <a href="./guides/Point-a-Connector-at-the-Mock.html">Set your client’s base URL</a> to the mock and use the authentication method in the spec.</dd>
-        </div>
-        <div>
-          <dt>How do I install the CLI?</dt>
-          <dd>Run <code>uv tool install datathor</code> to install the CLI from <a href="https://pypi.org/project/datathor/">PyPI</a>. Then start the demo with <code>datathor serve --seed 42</code>.</dd>
-        </div>
-        <div>
-          <dt>Can I choose my own collection name?</dt>
-          <dd>Yes. <a href="./guides/Install-and-Run.html">Install the CLI</a> and run <code>datathor init --collection devices --out devices.json</code>. Replace <code>devices</code> with your route name.</dd>
-        </div>
-        <div>
-          <dt>Can I use a different page format on each route?</dt>
-          <dd>Yes. Choose one of <a href="./guides/Pagination.html">seven pagination styles</a> per endpoint. For example, use cursors for tasks and offsets for projects.</dd>
-        </div>
-        <div>
-          <dt>How do I trigger a failure on page two?</dt>
-          <dd>In the web UI, open Faults and choose a route. Set <b>Skip first</b> and <b>Apply to next</b> to 1. Click <a href="./guides/Make-the-API-Fail.html">Add fault</a> before starting the client.</dd>
-        </div>
-        <div>
-          <dt>Can I save the generated records?</dt>
-          <dd>After <a href="./guides/Install-and-Run.html">installing the CLI</a>, run <code>datathor init --out demo.json</code> to save the demo spec. Then run <code>datathor generate demo.json --seed 42 --out fixtures</code> to write a JSON file for each entity in a dedicated directory.</dd>
-        </div>
-        <div>
-          <dt>Can I use datathor in CI?</dt>
-          <dd>Start a separate server for each job. <a href="./guides/Test-a-Client.html">Check that the server is ready</a> before running your client.</dd>
-        </div>
-        <div>
-          <dt>Where does the data live?</dt>
-          <dd>The mock keeps the records in memory on your machine. Use synthetic data and keep the default address <code>127.0.0.1</code>. The control panel has no login.</dd>
-        </div>
-      </dl>
-    </section>
-    <section class="wrap closing">
-      <div>
-        <h2 class="heading-3">Run the mock on your machine.</h2>
-        <p>Free under the MIT license. No account required.</p>
-      </div>
-      <a class="primary button-md" href="#start"><svg class="icon" aria-hidden="true"><use href="./icons.svg#terminal"></use></svg> Start a mock API <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a>
     </section>
   </main>
   <footer class="wrap">
-    <a class="brand heading-6" href="#main"><img src="./datathor.svg" alt="" width="28" height="28">datathor</a>
+    <div class="maker">
+      <a class="brand heading-6" href="#main"><img src="./datathor.svg" alt="" width="28" height="28">datathor</a>
+      <p class="caption-1">Built by <a href="https://github.com/Warkanlock">Ignacio Brasca</a></p>
+      <p class="caption-1">For sensitive fields, explore <a href="/senuelo/">how Señuelo stores secrets by reference</a>.</p>
+    </div>
     <nav class="caption-1" aria-label="Project">
       <a href="./guides/index.html">Docs</a>
-      <a href="#benchmarks">Benchmarks</a>
-      <a href="https://github.com/Warkanlock/datathor/blob/main/ARCHITECTURE.md">Architecture</a>
-      <a href="https://github.com/Warkanlock/datathor/blob/main/CONTRIBUTING.md">Contribute</a>
+      <a href="./guides/Write-a-Spec.html">JSON spec</a>
+      <a href="./walkthrough.html">Walkthrough</a>
+      <a href="./guides/Pagination.html">Pagination</a>
+      <a href="./guides/Make-the-API-Fail.html">Faults</a>
+      <a href="https://github.com/Warkanlock/datathor">GitHub</a>
+      <a href="https://pypi.org/project/datathor/">PyPI</a>
+      <a href="https://github.com/Warkanlock/datathor/releases">Releases</a>
+      <a href="https://github.com/Warkanlock/datathor/blob/main/LICENSE">MIT license</a>
       <a href="https://github.com/Warkanlock/datathor/blob/main/SECURITY.md">Security</a>
       <a href="./privacy.html">Privacy</a>
-      <a href="https://github.com/Warkanlock/datathor/blob/main/LICENSE">MIT license</a>
+      <a href="https://github.com/Warkanlock/datathor/blob/main/CONTRIBUTING.md">Contribute</a>
+      <p id="benchmarks"><a href="./walkthrough.html#benchmarks">Benchmarks</a> cover data generation, sync and validation. They exclude server startup.</p>
     </nav>
   </footer>
 </body>

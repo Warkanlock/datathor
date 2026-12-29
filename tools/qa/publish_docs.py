@@ -312,9 +312,6 @@ def stage_site(output: Path) -> None:
 
     replay = run_path(str(examples / "retry.py"))["replay"]
     scenarios = {200: replay(None), 429: replay(), 503: replay(503)}
-    template = highlight_commands((ROOT / "site/index.html").read_text(encoding="utf-8"))
-    for name in WALKTHROUGH_FILES:
-        template = template.replace(f'./{name}"', f'./{name}?v={asset_version(name)}"')
     with (output / "measurements.csv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
     scale = max(float(row["max_ms"]) for row in rows) or 1.0
@@ -328,18 +325,24 @@ def stage_site(output: Path) -> None:
             f'<div><b>{label}</b><span><meter aria-label="{label} in milliseconds" min="0" max="{scale}" value="{median}"></meter>{median:.2f} ms</span>'
             f"<small>{low:.2f} to {high:.2f} ms</small></div>"
         )
-    page = (
-        template.replace("{{STYLE_VERSION}}", asset_version("style.css"))
-        .replace("{{TESTER_VERSION}}", asset_version("tester.css"))
-        .replace("{{SCRIPT_VERSION}}", asset_version("site.js"))
-        .replace("{{PLAYGROUND_VERSION}}", asset_version("playground.js"))
-        .replace("{{PAGES_VERSION}}", asset_version("playground-data.js"))
-        .replace("{{IMAGE_VERSION}}", asset_version("datathor.png"))
-        .replace("{{EVENTS}}", json_attribute(scenarios[429]))
-        .replace("{{SCENARIOS}}", json_attribute(scenarios))
-        .replace("{{MEASUREMENTS}}", "\n".join(chart))
-    )
-    (output / "index.html").write_text(page, encoding="utf-8")
+    replacements = {
+        "{{STYLE_VERSION}}": asset_version("style.css"),
+        "{{TESTER_VERSION}}": asset_version("tester.css"),
+        "{{SCRIPT_VERSION}}": asset_version("site.js"),
+        "{{PLAYGROUND_VERSION}}": asset_version("playground.js"),
+        "{{PAGES_VERSION}}": asset_version("playground-data.js"),
+        "{{IMAGE_VERSION}}": asset_version("datathor.png"),
+        "{{EVENTS}}": json_attribute(scenarios[429]),
+        "{{SCENARIOS}}": json_attribute(scenarios),
+        "{{MEASUREMENTS}}": "\n".join(chart),
+    }
+    for filename in ("index.html", "walkthrough.html"):
+        page = highlight_commands((ROOT / "site" / filename).read_text(encoding="utf-8"))
+        for token, value in replacements.items():
+            page = page.replace(token, value)
+        for name in WALKTHROUGH_FILES:
+            page = page.replace(f'./{name}"', f'./{name}?v={asset_version(name)}"')
+        (output / filename).write_text(page, encoding="utf-8")
 
 
 def main() -> None:

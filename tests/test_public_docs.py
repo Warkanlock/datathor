@@ -4,9 +4,8 @@ import csv
 import hashlib
 import json
 import re
-import tomllib
 import zipfile
-from html import escape, unescape
+from html import unescape
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -17,7 +16,9 @@ from typer.testing import CliRunner
 from datathor.cli import app
 from datathor.generate import generate
 from datathor.server import build_app
+from datathor.server.faults import FaultMode
 from datathor.spec import loads
+from datathor.spec.models import PaginationStyle
 from datathor.spec.starter import starter_spec
 from tools.qa.publish_docs import ROOT, playground_data, stage_site, stage_wiki
 
@@ -26,6 +27,7 @@ def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path
     stage_site(tmp_path)
     assert {path.name for path in tmp_path.iterdir()} == {
         "index.html",
+        "walkthrough.html",
         "style.css",
         "tester.css",
         "privacy.html",
@@ -55,23 +57,51 @@ def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path
         "retry.zip",
     }
     assert (tmp_path / "minimal.json").read_bytes() == (ROOT / "examples/minimal.json").read_bytes()
+    for filename in ("index.html", "walkthrough.html"):
+        page = (tmp_path / filename).read_text(encoding="utf-8")
+        assert "{{" not in page
+        for target in re.findall(r'(?:src|href)="\./([^"]+)"', page):
+            url = urlsplit(target)
+            path = tmp_path / url.path
+            assert path.is_file(), target
+            if url.fragment:
+                assert f'id="{url.fragment}"' in path.read_text(encoding="utf-8")
+        for fragment in re.findall(r'href="#([^"]+)"', page):
+            assert page.count(f'id="{fragment}"') == 1
+        assets = ["style.css", "tester.css", "site.js"]
+        if filename == "walkthrough.html":
+            assets.extend(["playground-data.js", "playground.js", "tasks.py", "task-0001.png", "task-0002.png", "task-0003.png"])
+        for asset in assets:
+            version = hashlib.sha256((tmp_path / asset).read_bytes()).hexdigest()[:12]
+            assert f'{asset}?v={version}"' in page
+
+
+def test_landing_shares_consistent_metadata_and_preview(tmp_path: Path) -> None:
+    stage_site(tmp_path)
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
-    for target in re.findall(r'(?:src|href)="\./([^"]+)"', html):
-        assert (tmp_path / urlsplit(target).path).is_file()
-    for asset in ("style.css", "tester.css", "site.js", "playground-data.js", "playground.js", "datathor.png", "tasks.py", "task-0001.png", "task-0002.png", "task-0003.png"):
-        version = hashlib.sha256((tmp_path / asset).read_bytes()).hexdigest()[:12]
-        assert f'{asset}?v={version}"' in html
-    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    summary = escape(project["description"], quote=False)
-    assert f'name="description" content="{summary}"' in html
-    assert f'property="og:description" content="{summary}"' in html
-    assert 'property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png?v=' in html
+    meta = dict(re.findall(r'<meta (?:name|property)="([^"]+)" content="([^"]+)">', html))
+    assert meta["description"] == meta["og:description"] == meta["twitter:description"]
+    assert meta["og:title"] == meta["twitter:title"] == re.search(r"<title>([^<]+)</title>", html)[1]
+    assert meta["og:image:alt"] == meta["twitter:image:alt"]
+    assert meta["twitter:card"] == "summary_large_image"
     image = (tmp_path / "datathor.png").read_bytes()
     assert image == (ROOT / "site/datathor.png").read_bytes()
     assert image.startswith(b"\x89PNG\r\n\x1a\n")
     assert (int.from_bytes(image[16:20]), int.from_bytes(image[20:24])) == (1200, 630)
-    for fragment in re.findall(r'href="#([^"]+)"', html):
-        assert f'id="{fragment}"' in html
+    version = hashlib.sha256(image).hexdigest()[:12]
+    assert meta["og:image"] == meta["twitter:image"] == f"https://blog.ignaciobrasca.com/datathor/datathor.png?v={version}"
+
+
+def test_landing_lists_every_pagination_and_fault_mode(tmp_path: Path) -> None:
+    stage_site(tmp_path)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert set(re.findall(r'<li data-mode="([^"]+)">', html)) == set(FaultMode)
+    modes = html.split('aria-label="Pagination modes">')[1].split("</ul>")[0]
+    assert set(re.findall(r"<li>([a-z_]+)", modes)) == set(PaginationStyle)
+    assert "no pagination" in modes
+    assert 'href="/senuelo/"' in html
+    assert 'href="https://github.com/Warkanlock"' in html
+    assert all(term not in html for term in ("--seed", "127.0.0.1", "task-0001", "client-code", "measurements.csv"))
 
 
 def test_replay_contains_the_runnable_example_and_its_actual_trace(tmp_path: Path) -> None:
@@ -123,7 +153,7 @@ def test_playground_pages_match_the_starter_api(tmp_path: Path) -> None:
     assert len({task["taskId"] for task in tasks}) == len(tasks) == 200
     assert {task["projectId"] for task in tasks} <= set(projects)
 
-    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    html = (tmp_path / "walkthrough.html").read_text(encoding="utf-8")
     fallback = re.findall(r'<tbody data-collection="([^"]+)">(.*?)</tbody>', html, re.DOTALL)
     assert sorted(name for name, _ in fallback) == sorted(fields)
     for collection, table in fallback:
@@ -134,7 +164,7 @@ def test_playground_pages_match_the_starter_api(tmp_path: Path) -> None:
 
 def test_the_chart_matches_the_measured_times_and_scale(tmp_path: Path) -> None:
     stage_site(tmp_path)
-    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    html = (tmp_path / "walkthrough.html").read_text(encoding="utf-8")
     with (tmp_path / "measurements.csv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
     meters = re.findall(r'<meter [^>]*max="([\d.]+)" value="([\d.]+)"', html)
@@ -183,10 +213,10 @@ def test_public_guides_have_working_navigation_and_no_unlisted_files(tmp_path: P
     assert 'href="./guides/index.html"' in (tmp_path / "index.html").read_text(encoding="utf-8")
 
 
-def test_landing_highlights_without_changing_the_commands(tmp_path: Path) -> None:
+def test_walkthrough_highlights_without_changing_the_commands(tmp_path: Path) -> None:
     stage_site(tmp_path)
-    template = (ROOT / "site/index.html").read_text(encoding="utf-8")
-    body = (tmp_path / "index.html").read_text(encoding="utf-8")
+    template = (ROOT / "site/walkthrough.html").read_text(encoding="utf-8")
+    body = (tmp_path / "walkthrough.html").read_text(encoding="utf-8")
     commands = re.findall(r"<pre[^>]*><code>(.*?)</code></pre>", template, re.DOTALL)
     rendered = re.findall(r'<pre[^>]*><code class="language-bash">(.*?)</code></pre>', body, re.DOTALL)
     assert len(commands) == len(rendered) == 3
@@ -206,7 +236,7 @@ def test_public_pages_do_not_link_to_a_visitors_local_server(tmp_path: Path) -> 
 
 def test_the_dashboard_matches_the_downloaded_client(tmp_path: Path) -> None:
     stage_site(tmp_path)
-    body = (tmp_path / "index.html").read_text(encoding="utf-8")
+    body = (tmp_path / "walkthrough.html").read_text(encoding="utf-8")
     client = (tmp_path / "tasks.py").read_bytes()
     assert client == (ROOT / "site/tasks.py").read_bytes()
     highlighted = re.search(r'<code class="language-python">(.*?)</code>', body, re.DOTALL)[1]
@@ -245,17 +275,18 @@ def test_public_install_commands_use_pypi(tmp_path: Path) -> None:
     for page in ("index.html", "guides/index.html", "guides/Install-and-Run.html"):
         html = (tmp_path / page).read_text(encoding="utf-8")
         assert f'href="{project}"' in html
-        assert f'href="https://github.com/Warkanlock/datathor/releases/tag/v{version}"' in html
         snippets = re.findall(r'<code class="language-bash">(.*?)</code>', html, re.DOTALL)
         assert '<span class="nb">uvx</span>' in snippets[0]
         commands = [unescape(re.sub(r"<[^>]+>", "", snippet)) for snippet in snippets]
+        if page == "index.html":
+            assert commands == ["uvx datathor serve"]
+            assert 'href="https://github.com/Warkanlock/datathor/releases"' in html
+            continue
+        assert f'href="https://github.com/Warkanlock/datathor/releases/tag/v{version}"' in html
         assert commands[0] == launch
         if page == "guides/Install-and-Run.html":
             assert f"<code>uvx datathor=={version} serve --seed 42</code>" in html
-        if page == "index.html":
-            assert f"<code>{install}</code>" in html
-        else:
-            assert [line for command in commands for line in command.splitlines() if line.startswith("uv tool install ")] == [install]
+        assert [line for command in commands for line in command.splitlines() if line.startswith("uv tool install ")] == [install]
 
 
 def test_published_cursor_example_retries_page_two_and_matches_the_fixture(tmp_path: Path) -> None:

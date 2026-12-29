@@ -100,26 +100,7 @@ noscript .action { margin-top: 24px; text-decoration: none; }
   .key { height: 44px; font-size: .75rem; }
 }
 
-/* Patch the replay into the two command displays. */
-#main { position: relative; isolation: isolate; }
-.harness {
-  position: absolute; top: 0; left: 0; width: 100%; height: 1px; overflow: visible; pointer-events: none; z-index: -1;
-  filter: drop-shadow(1px 3px 2px #31291935) drop-shadow(3px 8px 4px #362a201c);
-}
-.wired .cords use[href="#data"], #main:not(.wired) .port { display: none; }
-#start::before, #examples::before { z-index: -2; }
 .console { position: relative; container-type: inline-size; min-width: 0; }
-.port {
-  position: absolute; left: 78%; top: -28px; transform: translateX(-50%);
-  width: 23px; height: 34px; background: repeating-linear-gradient(0deg, #0005 0 2px, transparent 2px 6px),
-    linear-gradient(90deg,#171715,#555550 18%,#323230 50%,#151513);
-  border: 2px solid #171715; border-radius: 5px; box-shadow: 2px 3px 4px #19181330;
-}
-.port::after {
-  content: ""; position: absolute; left: -6px; right: -6px; height: 18px; bottom: -4px;
-  background: linear-gradient(90deg,#151513,#60605d 14%,#353531 30%,#181816 90%); border: 2px solid #161614; border-radius: 5px;
-}
-.port.out { top: 63%; left: calc(100% - 6px); transform: rotate(90deg) translateY(-2px); }
 .terminal { padding: 16px 22px 28px; }
 .terminal .display { padding: 18px 20px 20px; min-width: 0; }
 .terminal .prompt {
@@ -285,24 +266,6 @@ body:has(#dashboard-detail[open]) { overflow: hidden; }
   .command-keys label span { position: absolute; clip-path: inset(50%); }
   .command-keys .action { width: 25%; }
 }
-@media (max-width: 1247px) {
-  .wired .plug { transform: translateX(-12px); }
-}
-@media (max-width: 960px) {
-  #start { gap: 80px; }
-  .port { left: 71%; }
-  .port.out { left: calc(100% - 8px); }
-}
-@media (max-width: 560px) {
-  .port.in { transform: translateX(-50%) scale(.8); transform-origin: center bottom; }
-  .port.out { left: calc(100% - 14px); transform: rotate(90deg) scale(.75); }
-  .harness use[stroke-width="15"] { stroke-width: 10; }
-  .harness use[stroke-width="13"] { stroke-width: 8; }
-  .harness use[stroke-width="7"] { stroke-width: 4; }
-  .harness use[stroke-width="2"] { stroke-width: 1; }
-  .wired .instrument { margin-right: max(8px, (100% - 456px) / 2); }
-}
 @media (forced-colors: active) {
-  .harness, .port { display: none; }
   .command-keys label:has(:checked), .task-keys label:has(:checked) { border: 2px solid Highlight; }
 }

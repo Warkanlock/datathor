@@ -5,6 +5,7 @@ import json
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING
+from urllib.parse import urljoin
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -25,9 +26,37 @@ def check_replay(page: Page) -> None:
         expect(count).to_have_text("20 of 28 tasks")
         action.press("Enter")
         expect(count).to_have_text("28 of 28 tasks")
+        expect(page.locator("#detail")).to_have_text("All rows match")
         expect(page.locator("#request-count")).to_have_text("3 REQUESTS" if code == 200 else "4 REQUESTS")
         action.press("Enter")
         expect(count).to_have_text(f"{20 if code == 200 else 10} of 28 tasks")
+
+
+def check_landing(page: Page) -> None:
+    comparison = page.locator(".comparison")
+    expect(comparison.locator(".records b")).to_have_text(["8", "9", "10", "10", "12", "13"])
+    expect(comparison.get_by_role("status")).to_contain_text("Task 11 is missing")
+    comparison.get_by_role("button", name="Correct retry").press("Space")
+    expect(comparison.locator(".records b")).to_have_text(["8", "9", "10", "11", "12", "13"])
+    expect(comparison.get_by_role("status")).to_contain_text("Every task matches in order")
+    comparison.get_by_role("button", name="Duplicate task").click()
+    expect(comparison.get_by_role("status")).to_contain_text("28 of 28")
+    expect(comparison.get_by_role("status")).to_contain_text("Task 11 is missing")
+    page.locator("summary").filter(has_text="OpenAPI").click()
+    expect(page.locator("details[open]")).to_contain_text("cannot import OpenAPI directly")
+    if page.locator(".menu").is_visible():
+        page.locator(".menu").click()
+    page.locator(".mast").get_by_role("link", name="Start a mock API").click()
+    expect(page.locator("#start")).to_be_in_viewport()
+    page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: {writeText: text => {window.copied = text;}}})")
+    page.locator("#copy").click()
+    expect(page.locator("#copy")).to_have_text("Copied")
+    if page.evaluate("window.copied") != "uvx datathor serve":
+        raise ValueError("The launch button must copy only the command")
+    if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+        raise ValueError("The landing page overflows the viewport")
+    page.get_by_role("link", name="Explore the sample API").click()
+    expect(page.locator(".api-lab")).to_be_visible()
 
 
 def check_collections(page: Page) -> None:
@@ -179,10 +208,10 @@ def check_copy(page: Page) -> None:
 
 
 def share_preview(page: Page, output: Path) -> None:
-    """Capture the original replay with the wordmark in place of the release link."""
+    """Capture the wordmark and replay without the navigation."""
     page.set_viewport_size({"width": 1200, "height": 630})
     page.reload()
-    page.locator(".mast").evaluate("header => { document.querySelector('.version').replaceWith(header.querySelector('.brand')); header.remove(); }")
+    page.locator(".mast").evaluate("header => { document.querySelector('.pitch').prepend(header.querySelector('.brand')); header.remove(); }")
     page.locator(".hero").evaluate("hero => { hero.style.minHeight = '100vh'; }")
     page.evaluate("document.fonts.ready")
     page.evaluate("window.scrollTo(0, 0)")
@@ -202,6 +231,7 @@ def main() -> None:
             page.set_viewport_size({"width": width, "height": 844})
             page.goto(args.url)
             check_replay(page)
+            check_landing(page)
             check_collections(page)
             check_project_links(page)
             check_rate_limit(page)
@@ -213,20 +243,25 @@ def main() -> None:
                 raise ValueError(f"Horizontal overflow at {width}px")
         missing = browser.new_page(reduced_motion="reduce")
         missing.route("**/playground-data.js*", lambda route: route.abort())
-        missing.goto(args.url)
+        walkthrough = urljoin(args.url, "walkthrough.html")
+        missing.goto(walkthrough)
         expect(missing.locator("#next-page")).to_be_hidden()
         check_collections(missing)
         missing.close()
         fallback = browser.new_page(java_script_enabled=False)
         fallback.goto(args.url)
-        check_collections(fallback)
         link = fallback.get_by_role("figure", name="Interactive task sync replay").get_by_role("link", name="See an example")
-        expect(link).to_have_attribute("href", "#examples")
+        expect(link).to_have_attribute("href", "./guides/Test-a-Task-Sync.html")
+        expect(fallback.locator("#start-code")).to_have_text("uvx datathor serve")
+        expect(fallback.locator(".verdict")).to_contain_text("Task 11 is missing")
+        fallback.goto(walkthrough)
+        check_collections(fallback)
         check_dashboard_preview(fallback, scripts=False)
         check_walkthrough(fallback, scripts=False)
         check_commands(fallback)
         fallback.close()
         if args.preview:
+            page.goto(args.url)
             share_preview(page, args.preview)
         browser.close()
 
