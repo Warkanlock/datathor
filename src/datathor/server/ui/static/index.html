@@ -63,26 +63,27 @@
             <div id="variables"></div>
             <label id="size-field">Page size<input id="page-size" type="number" min="1" inputmode="numeric"></label>
             <label id="query-field">Query string<input id="query" spellcheck="false" placeholder="key=value"></label>
-            <button type="button" class="outline" id="add-rule"><svg aria-hidden="true"><use href="#bolt"/></svg>Add fault</button>
+            <button type="button" id="add-rule"><svg aria-hidden="true"><use href="#bolt"/></svg>Add fault</button>
           </div>
         </form>
         <div id="contract"></div>
-        <div class="device">
-          <div class="plate"><strong><svg aria-hidden="true"><use href="#bolt"/></svg>datathor</strong><i class="vents"></i><span id="elapsed"></span></div>
-          <div class="glass">
-            <div class="tools">
-              <button id="response-tab" disabled>Response</button>
-              <button id="curl-tab" aria-pressed="true">cURL</button>
-              <button class="copy-code" id="copy-call"><svg aria-hidden="true"><use href="#copy"/></svg>Copy</button>
+        <section class="inspector" aria-label="Request and response">
+          <div class="tools">
+            <button id="response-tab" aria-controls="endpoint-out" disabled>Response</button>
+            <button id="curl-tab" aria-controls="endpoint-out" aria-pressed="true">cURL</button>
+            <div class="result-meta">
+              <span id="result-status" role="status"></span>
+              <span id="elapsed"></span>
             </div>
-            <pre id="endpoint-out" tabindex="0" aria-label="Request and response"></pre>
+            <button id="copy-call" aria-label="Copy"><svg aria-hidden="true"><use href="#copy"/></svg><span>Copy</span></button>
           </div>
-          <div class="readout">
-            <span id="result-status" role="status"></span>
-            <button class="key" id="prev-page" hidden>Previous</button>
-            <button class="key orange" id="next-page" hidden>Next page <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <pre id="endpoint-out" tabindex="0" aria-label="Request and response"></pre>
+          <div class="page-links">
+            <span id="page-number"></span>
+            <button id="prev-page" hidden><svg aria-hidden="true"><use href="#arrow"/></svg>Previous</button>
+            <button id="next-page" hidden>Next page<svg aria-hidden="true"><use href="#arrow"/></svg></button>
           </div>
-        </div>
+        </section>
       </div>
     </section>
 

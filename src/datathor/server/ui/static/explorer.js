@@ -40,6 +40,8 @@ export function explorer(summary, refreshFaults) {
     $("response-tab").disabled = response == null;
     $("response-tab").setAttribute("aria-pressed", String(showResponse));
     $("curl-tab").setAttribute("aria-pressed", String(!showResponse));
+    output.setAttribute("aria-label", showResponse ? "Response body" : "cURL command");
+    $("copy-call").title = showResponse ? "Copy response body" : "Copy cURL command";
     displayCode(output, showResponse ? response : curlRequest(auth, page.endpoint.method, page.url));
   }
 
@@ -55,6 +57,7 @@ export function explorer(summary, refreshFaults) {
     $("prev-page").hidden = !previous.length;
     $("next-page").hidden = true;
     $("elapsed").textContent = "";
+    $("page-number").textContent = previous.length ? "Page " + (previous.length + 1) : "";
     $("send").disabled = false;
     status.textContent = "";
     status.className = "";
@@ -96,10 +99,13 @@ export function explorer(summary, refreshFaults) {
     size.value = Math.min(3, route.default_size, route.max_size);
     query.value = "";
     query.placeholder = route.filters.length ? route.filters[0] + "=…" : "key=value";
-    const kind = route.single ? "Single record" : paged ? route.style.replaceAll("_", " ") + " pagination" : "Collection";
-    const details = [kind[0].toUpperCase() + kind.slice(1)];
-    if (route.filters.length) details.push("Filters: " + route.filters.join(", "));
+    const details = [];
+    if (paged) {
+      const style = route.style.replaceAll("_", " ");
+      details.push(style[0].toUpperCase() + style.slice(1) + " pagination");
+    }
     if (route.continuation_path) details.push("Next: " + route.continuation_path);
+    if (route.filters.length) details.push("Filters: " + route.filters.join(", "));
     $("contract").textContent = details.join("   ·   ");
     edit();
   }
@@ -120,10 +126,10 @@ export function explorer(summary, refreshFaults) {
       preview(true);
       status.className = result.ok ? "ok" : "error";
       status.textContent = [result.status, result.reason].join(" ").trim();
-      if (result.retry) status.textContent += " · Retry-After: " + result.retry + "s";
+      if (result.retry) status.append(element("span", "Retry-After: " + result.retry + "s"));
       if (result.ok) {
         const next = nextPage(endpoint, url, result.body);
-        if (next || previous.length) status.textContent += " · Page " + (previous.length + 1);
+        if (next && !previous.length) $("page-number").textContent = "Page 1";
         $("next-page").hidden = !next;
         $("next-page").onclick = () => {
           const continuation = endpoint.style === "next_route"
@@ -133,7 +139,7 @@ export function explorer(summary, refreshFaults) {
         };
       }
       if (!$("tab-endpoints").hidden && matchMedia("(max-width: 800px)").matches) {
-        output.closest(".device").scrollIntoView({ block: "nearest" });
+        output.closest(".inspector").scrollIntoView({ block: "nearest" });
       }
     } catch (error) {
       if (controller.signal.aborted) return;
