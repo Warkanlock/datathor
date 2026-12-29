@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>{title} | datathor</title>
+  <link rel="icon" href="../datathor.svg">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../guides.css">
+  <script defer src="../common.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap">
+    <a class="brand" href="../index.html"><img src="../datathor.svg" alt="" width="36" height="36">datathor</a>
+    <nav aria-label="Main">
+      <a href="../index.html#start">Quickstart</a><a href="../index.html#examples">Examples</a><a href="../index.html#benchmarks">Benchmarks</a>
+      <a class="repo" href="https://github.com/Warkanlock/datathor">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main class="wrap manual">
+    <aside>
+      <details open>
+        <summary>Browse guides</summary>
+        <nav aria-label="Guides">{navigation}</nav>
+      </details>
+    </aside>
+    <article id="main">{article}</article>
+  </main>
+  <footer class="wrap">
+    <a href="index.html">All guides</a>
+    <nav aria-label="Project"><a href="https://github.com/Warkanlock/datathor/blob/main/wiki/{source}">Markdown source</a><a href="#main">Back to top</a></nav>
+  </footer>
+</body>
+</html>

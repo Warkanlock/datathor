@@ -6,7 +6,7 @@
 
 **Test how your client recovers when a paginated request fails.**
 
-[Interactive guide](https://blog.ignaciobrasca.com/datathor/) · [Quickstart](#quickstart) · [Examples](examples/) · [Wiki](wiki/Home.md) · [Benchmarks](docs/benchmarks.md)
+[Interactive guide](https://blog.ignaciobrasca.com/datathor/) · [Quickstart](#quickstart) · [Examples](examples/) · [Guides](https://blog.ignaciobrasca.com/datathor/guides/) · [Benchmarks](docs/benchmarks.md)
 
 </div>
 

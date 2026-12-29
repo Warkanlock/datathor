@@ -1,9 +1,5 @@
 "use strict";
 
-if (location.protocol === "http:" && location.hostname === "blog.ignaciobrasca.com") {
-  location.replace("https://" + location.host + location.pathname + location.search + location.hash);
-}
-
 const replay = document.querySelector(".replay");
 const events = JSON.parse(replay.dataset.events);
 const total = events.reduce((sum, event) => sum + event.rows, 0);

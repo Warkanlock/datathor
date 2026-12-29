@@ -1,4 +1,4 @@
-# datathor
+# Integration guides
 
 Run a local HTTP API for your integration tests. A JSON spec defines the records, routes,
 authentication, and pagination. A seed makes the generated records repeatable.

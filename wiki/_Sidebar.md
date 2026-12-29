@@ -1,4 +1,4 @@
-**[datathor](Home.md)**
+**[All guides](Home.md)**
 
 **Get started**
 

@@ -3,7 +3,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: [site/**, examples/**, src/**, tools/qa/publish_docs.py, pyproject.toml, uv.lock, LICENSE, .github/workflows/pages.yml]
+    paths: [site/**, wiki/**, examples/**, src/**, tools/qa/publish_docs.py, pyproject.toml, uv.lock, LICENSE, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions: {}
@@ -30,11 +30,12 @@ jobs:
         run: |
           uv sync --dev --locked
           node --check site/site.js
+          node --check site/common.js
           uv run --locked pytest -q tests/test_public_docs.py tests/client/test_invoice_sync.py
           uv run --locked python tools/qa/publish_docs.py site public
           unzip -q public/retry.zip -d "$RUNNER_TEMP/retry"
           uv run --locked python "$RUNNER_TEMP/retry/retry.py"
-          (cd public && sha256sum ./*)
+          (cd public && sha256sum ./*.* guides/*.html)
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: public

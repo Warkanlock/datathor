@@ -16,6 +16,9 @@ def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path
         "style.css",
         "datathor.svg",
         "site.js",
+        "common.js",
+        "guides.css",
+        "guides",
         "minimal.json",
         "measurements.csv",
         "pagination-styles.json",
@@ -60,3 +63,24 @@ def test_wiki_stages_navigation_and_resolves_every_page(tmp_path: Path) -> None:
         content = page.read_text(encoding="utf-8")
         for target in re.findall(r"\]\((?!https?:)([^)]+)\)", content):
             assert (tmp_path / f"{target}.md").exists(), (page, target)
+
+
+def test_public_guides_have_working_navigation_and_no_unlisted_files(tmp_path: Path) -> None:
+    stage_site(tmp_path)
+    pages = tmp_path / "guides"
+    expected = {p.with_suffix(".html").name for p in (ROOT / "wiki").glob("*.md") if p.stem not in {"_Sidebar", "Home", "README"}}
+    expected.add("index.html")
+    assert {page.name for page in pages.iterdir()} == expected
+    for page in pages.iterdir():
+        body = page.read_text(encoding="utf-8")
+        assert body.count("<h1>") == 1
+        assert ' style="' not in body
+        assert body.count('aria-current="page"') == 1
+        assert f'href="{page.name}" aria-current="page"' in body
+        for target in re.findall(r'(?:src|href)="(?!https?:|#)([^"]+)"', body):
+            assert (pages / target.split("#")[0]).is_file(), (page.name, target)
+    home = (pages / "index.html").read_text(encoding="utf-8")
+    assert "<table>" in home
+    assert 'href="Pagination.html"' in home.split("<article")[1]
+    assert "uv tool install git+https://github.com/Warkanlock/datathor" in home
+    assert 'href="./guides/index.html"' in (tmp_path / "index.html").read_text(encoding="utf-8")

@@ -7,7 +7,7 @@ Read [Home](Home.md) for the guides and [_Sidebar](_Sidebar.md) for the navigati
 1. Give the page a task name such as `Write-a-Spec.md` or a technical name such as `Pagination.md`.
 2. Add the page to [the sidebar](_Sidebar.md) or [Home](Home.md).
 3. Link to another guide with its relative Markdown filename, such as `[Pagination](Pagination.md)`.
-4. Use a full project URL for files outside this directory. The published wiki has its own repository.
+4. Use a full project URL for files outside this directory. Pages renders the guides under `guides/`.
 5. Run the checks from the project root.
 
 ```bash

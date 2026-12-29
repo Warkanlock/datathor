@@ -50,7 +50,7 @@ A missing, invalid, or nonpositive size uses `default_size`. So does an endpoint
 The effective size is the smaller of a positive request and `max_size`.
 
 | Rows | Requested size | Maximum | Page lengths |
-|---:|---:|---:|---|
+|---|---|---|---|
 | 47 | 100 | 10 | 10, 10, 10, 10, 7 |
 | 40 | 10 | 10 | 10, 10, 10, 10, 0 |
 

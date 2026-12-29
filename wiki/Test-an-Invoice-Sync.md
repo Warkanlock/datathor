@@ -32,7 +32,7 @@ The fault names the route without `/api/v1`. Zero seconds keeps this test fast.
 Use a positive delay and a controlled clock to test retry timing.
 
 | Request to `/api/v1/invoices` | HTTP | Rows | Client action |
-|---|---:|---:|---|
+|---|---|---|---|
 | Page one | 200 | 10 | Save the cursor at `pageInfo.nextPageCursor` |
 | Page two | 429 | 0 | Keep the cursor and cutoff. Read `Retry-After`. |
 | Retry page two | 200 | 10 | Use the new cursor |

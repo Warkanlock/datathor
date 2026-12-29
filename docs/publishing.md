@@ -18,8 +18,12 @@ Check each command tab and run the downloaded replay in a new directory. Stop th
 
 ## Deploy
 
-The Pages workflow stages a fixed set of files. It runs the Python example to get the response trace and reads the benchmark CSV.
+The Pages workflow builds a static guide for each page in the [sidebar](../wiki/_Sidebar.md). It checks the links and packages the examples. It runs the Python example to get the response trace and reads the benchmark CSV.
 It runs the archived example before deployment. Only the deploy job can publish the guide.
 
-The [wiki source](../wiki/Home.md) is available in every checkout.
+Read the [guides](https://blog.ignaciobrasca.com/datathor/guides/) on Pages or [in a checkout](../wiki/Home.md).
+
+## Optional GitHub wiki
+
+Create the Home page on GitHub before you use the manual Wiki workflow.
 Staging converts relative Markdown links to wiki paths. Review any edits on the live wiki before a manual update.

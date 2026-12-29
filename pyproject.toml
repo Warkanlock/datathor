@@ -22,7 +22,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://blog.ignaciobrasca.com/datathor/"
-Documentation = "https://github.com/Warkanlock/datathor/blob/main/wiki/Home.md"
+Documentation = "https://blog.ignaciobrasca.com/datathor/guides/"
 Issues = "https://github.com/Warkanlock/datathor/issues"
 Repository = "https://github.com/Warkanlock/datathor"
 
@@ -41,6 +41,7 @@ testpaths = ["tests"]
 
 [dependency-groups]
 dev = [
+    "markdown-it-py>=4,<5",
     "pytest>=8.0",
     "pytest-cov>=6.0",
     "pytest-mock>=3.14",

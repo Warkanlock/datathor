@@ -12,25 +12,58 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PUBLIC_FILES = ("style.css", "site.js", "datathor.svg", "measurements.csv")
+PUBLIC_FILES = ("style.css", "common.js", "guides.css", "site.js", "datathor.svg", "measurements.csv")
 PAGE_LINK = re.compile(r"\]\(([\w-]+)\.md\)")
+
+
+def guide_sources() -> dict[str, str]:
+    """Only publish pages listed in the sidebar."""
+    root = ROOT / "wiki"
+    sidebar = (root / "_Sidebar.md").read_text(encoding="utf-8")
+    names = set(PAGE_LINK.findall(sidebar))
+    if "Home" not in names or names & {"README", "_Sidebar"}:
+        raise ValueError("the sidebar must list Home and public guides only")
+    pages = {name: (root / f"{name}.md").read_text(encoding="utf-8") for name in sorted(names)}
+    for name, content in pages.items():
+        if missing := set(PAGE_LINK.findall(content)) - names:
+            raise ValueError(f"{name} links to unlisted guides: {sorted(missing)}")
+    return {"_Sidebar": sidebar, **pages}
 
 
 def stage_wiki(output: Path) -> None:
     """Rewrite source links for the separate GitHub wiki."""
-    pages = {path.stem: path for path in (ROOT / "wiki").glob("*.md") if path.name != "README.md"}
-    if not {"Home", "_Sidebar"} <= pages.keys():
-        raise ValueError("the wiki needs a home page and a sidebar")
-    for source in pages.values():
-        content = source.read_text(encoding="utf-8")
-        for target in PAGE_LINK.findall(content):
-            if target not in pages:
-                raise ValueError(f"{source.name} links to a missing page: {target}")
-        (output / source.name).write_text(PAGE_LINK.sub(r"](\1)", content), encoding="utf-8")
+    for name, content in guide_sources().items():
+        (output / f"{name}.md").write_text(PAGE_LINK.sub(r"](\1)", content), encoding="utf-8")
+
+
+def stage_guides(output: Path) -> None:
+    from markdown_it import MarkdownIt
+
+    output.mkdir()
+    pages = guide_sources()
+    filenames = {name: "index.html" if name == "Home" else f"{name}.html" for name in pages}
+    markdown = MarkdownIt("commonmark", {"html": False}).enable("table")
+    template = (ROOT / "site/guide.html").read_text(encoding="utf-8")
+
+    def render(source: str) -> str:
+        return markdown.render(PAGE_LINK.sub(lambda match: f"]({filenames[match[1]]})", source))
+
+    navigation = render(pages.pop("_Sidebar"))
+    for name, source in pages.items():
+        filename = filenames[name]
+        link = f'href="{filename}"'
+        page = template.format(
+            title=html.escape(source.splitlines()[0].removeprefix("# ")),
+            navigation=navigation.replace(link, f'{link} aria-current="page"'),
+            article=render(source),
+            source=f"{name}.md",
+        )
+        (output / filename).write_text(page, encoding="utf-8")
 
 
 def stage_site(output: Path) -> None:
-    """Publish only the landing page, its assets and the downloadable example."""
+    """Build the guide, its assets and the downloadable example."""
+    stage_guides(output / "guides")
     for name in PUBLIC_FILES:
         shutil.copyfile(ROOT / "site" / name, output / name)
     examples = ROOT / "examples"

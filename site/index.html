@@ -9,6 +9,7 @@
   <title>datathor | Local API mocks for integration tests</title>
   <link rel="icon" href="./datathor.svg">
   <link rel="stylesheet" href="./style.css">
+  <script defer src="./common.js"></script>
   <script defer src="./site.js"></script>
 </head>
 <body>
@@ -25,7 +26,7 @@
       <div>
         <h1>Mock an API.<br>Test the retry.</h1>
         <p class="lead">Run a local API from a JSON spec. Give your client the same invoices on every run, then make page two fail on demand.</p>
-        <div class="actions"><a class="primary" href="#start">Start a mock</a><a href="https://github.com/Warkanlock/datathor/blob/main/wiki/Home.md">Read the guides</a></div>
+        <div class="actions"><a class="primary" href="#start">Start a mock</a><a href="./guides/index.html">Read the guides</a></div>
         <p class="meta">Python 3.11+ &nbsp; / &nbsp; MIT license</p>
       </div>
       <figure class="replay" aria-label="Invoice sync replay" data-events='{{EVENTS}}'>
@@ -83,7 +84,7 @@ curl -i 'http://127.0.0.1:9999/api/v1/invoices?page-size=2' \
       <ul class="examples">
         <li><a href="./minimal.json" download>Invoice lines</a><span>Compare embedded lines with the rows at the child route.</span><small>JSON</small></li>
         <li><a href="./pagination-styles.json" download>Pagination</a><span>Fetch the same 47 payments with seven paging styles.</span><small>JSON</small></li>
-        <li><a href="https://github.com/Warkanlock/datathor/blob/main/wiki/Make-the-API-Fail.md">Fault injection</a><span>Distinguish a slow response from a broken connection.</span><small>Guide</small></li>
+        <li><a href="./guides/Make-the-API-Fail.html">Fault injection</a><span>Distinguish a slow response from a broken connection.</span><small>Guide</small></li>
         <li><a href="https://github.com/Warkanlock/datathor/blob/main/docs/recipes/ci.md">CI setup</a><span>Wait for readiness and isolate each test job.</span><small>Guide</small></li>
       </ul>
     </section>
@@ -94,7 +95,7 @@ curl -i 'http://127.0.0.1:9999/api/v1/invoices?page-size=2' \
         <figcaption><span>Workload</span><span>Median</span><span>Min to max</span></figcaption>
         {{MEASUREMENTS}}
       </figure>
-      <div class="actions"><a href="./measurements.csv" download>Download CSV</a><a href="https://github.com/Warkanlock/datathor/blob/main/docs/benchmarks.md">Run the benchmark</a></div>
+      <div class="actions"><a href="./measurements.csv" download>Download CSV</a><a href="./guides/Measure-Performance.html">Run the benchmark</a></div>
     </div></section>
   </main>
   <footer class="wrap"><a class="brand" href="#main"><img src="./datathor.svg" alt="" width="30" height="30">datathor</a>
