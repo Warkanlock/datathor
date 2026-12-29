@@ -107,7 +107,7 @@
                 </div>
               </div>
               <div class="packets" aria-hidden="true"></div>
-              <div class="readout caption-2"><span id="count">10 of 28 tasks</span><span id="seed">SEED 42</span></div>
+              <div class="readout caption-2"><span id="count">10 of 28 tasks</span><span id="request-count">2 REQUESTS</span></div>
             </div>
             <div class="controls" hidden>
               <div role="group" aria-labelledby="response-label">
@@ -134,23 +134,20 @@
       </figure>
     </section>
 
-    <section class="wrap block split" id="playground" aria-labelledby="seed-title">
+    <section class="wrap block split" id="playground" aria-labelledby="playground-title">
       <div>
-        <p class="kicker caption-3 mono">01 / Seed playground</p>
-        <h2 class="heading-2" id="seed-title">Replay the same request.</h2>
-        <p>Switch seeds to highlight changes. Pick 42 to restore the original rows.</p>
-        <p data-enhanced hidden>Trigger a 429 on the next page, then retry with the same cursor.</p>
+        <p class="kicker caption-3 mono">01 / API playground</p>
+        <h2 class="heading-2" id="playground-title">Follow a task to its project.</h2>
+        <p data-fallback>Compare the first page of tasks and projects from the demo API.</p>
+        <p data-enhanced hidden>Select a project ID to see the matching record. Switch to JSON to inspect the next page’s cursor.</p>
+        <p data-enhanced hidden>Hit a rate limit, then retry the same page. The cursor stays the same.</p>
         <a class="text-link button-sm" href="#start">Run this API locally <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg></a>
       </div>
-      <div class="seed-lab">
+      <div class="api-lab">
         <div class="sample-tools">
-          <div class="seed-picker">
-            <span class="title-4"><svg class="icon" aria-hidden="true"><use href="./icons.svg#database"></use></svg> Seed</span>
-            <div class="selector mono" role="group" aria-label="Data seed">
-              <label><input type="radio" name="seed" value="42" checked>42</label>
-              <label><input type="radio" name="seed" value="17">17</label>
-              <label><input type="radio" name="seed" value="89">89</label>
-            </div>
+          <div class="selector" role="group" aria-label="API collection">
+            <label><input type="radio" name="collection" value="tasks" checked>Tasks</label>
+            <label><input type="radio" name="collection" value="projects">Projects</label>
           </div>
           <div class="selector" role="group" aria-label="Preview format" data-enhanced hidden>
             <button type="button" aria-pressed="true" aria-controls="sample-table">Table</button>
@@ -160,11 +157,7 @@
         <div class="result">
           <div class="result-top mono">
             <span class="method caption-3">GET</span>
-            <span id="sample-route" class="caption-2">/api/v1/tasks</span>
-            <select id="collection" class="caption-2" aria-label="Preview collection" data-enhanced hidden>
-              <option value="tasks">/api/v1/tasks</option>
-              <option value="projects">/api/v1/projects</option>
-            </select>
+            <span id="sample-route" class="caption-2"><span data-collection="tasks">/api/v1/tasks</span><span data-collection="projects">/api/v1/projects</span></span>
             <span class="sample-status caption-3">200 OK</span>
           </div>
           <div class="request-params caption-4" data-enhanced hidden>
@@ -174,21 +167,19 @@
           <div class="sample-content">
             <table class="mono caption-2" id="sample-table">
               <caption class="sr-only">Starter API records</caption>
-              <thead><tr><th>taskId</th><th>projectId</th><th>priority</th></tr></thead>
-              <tbody data-for-seed="42">
+              <thead>
+                <tr data-collection="tasks"><th>taskId</th><th>projectId</th><th>priority</th></tr>
+                <tr data-collection="projects"><th>id</th><th>region</th><th>status</th></tr>
+              </thead>
+              <tbody data-collection="tasks">
                 <tr><td>task-0001</td><td>project-0020</td><td>5</td></tr>
                 <tr><td>task-0002</td><td>project-0015</td><td>1</td></tr>
                 <tr><td>task-0003</td><td>project-0014</td><td>3</td></tr>
               </tbody>
-              <tbody data-for-seed="17">
-                <tr><td>task-0001</td><td>project-0024</td><td>4</td></tr>
-                <tr><td>task-0002</td><td>project-0013</td><td>4</td></tr>
-                <tr><td>task-0003</td><td>project-0004</td><td>2</td></tr>
-              </tbody>
-              <tbody data-for-seed="89">
-                <tr><td>task-0001</td><td>project-0024</td><td>2</td></tr>
-                <tr><td>task-0002</td><td>project-0010</td><td>2</td></tr>
-                <tr><td>task-0003</td><td>project-0008</td><td>2</td></tr>
+              <tbody data-collection="projects">
+                <tr><td>project-0001</td><td>NE</td><td>ACTIVE</td></tr>
+                <tr><td>project-0002</td><td>KE</td><td>ACTIVE</td></tr>
+                <tr><td>project-0003</td><td>ZA</td><td>ACTIVE</td></tr>
               </tbody>
             </table>
             <div id="sample-json" hidden>
@@ -204,10 +195,11 @@
           <div class="page-summary caption-4" role="status" aria-atomic="true" data-enhanced hidden>
             <span id="sample-range"></span>
             <span id="sample-update"></span>
+            <button type="button" id="return-task" hidden></button>
           </div>
         </div>
         <div class="page-controls button-sm" data-enhanced hidden>
-          <button id="fail-page" type="button"><svg class="icon" aria-hidden="true"><use href="./icons.svg#lightning"></use></svg><span>Fail page 2</span></button>
+          <button id="fail-page" type="button"><svg class="icon" aria-hidden="true"><use href="./icons.svg#lightning"></use></svg><span>Hit rate limit</span></button>
           <button id="prev-page" type="button" aria-label="Previous page"><svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></button>
           <button id="next-page" type="button"><span>Next page</span><svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></button>
         </div>
@@ -282,7 +274,7 @@ curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=3' \
           <div class="plate">
             <span class="title-3"><svg class="icon" aria-hidden="true"><use href="./icons.svg#lightning"></use></svg> datathor</span>
             <span class="vents" aria-hidden="true"></span>
-            <span class="caption-3 mono">Seed 42</span>
+            <span class="caption-3 mono">3 tasks</span>
           </div>
           <div class="screens">
             <div class="display client">

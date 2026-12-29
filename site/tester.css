@@ -35,7 +35,7 @@
 }
 .route { color: #eeeee9; }
 .route b { color: #ff8650; font-weight: 600; }
-#page-no, #seed { margin-left: auto; color: #bbbcb5; }
+#page-no, #request-count { margin-left: auto; color: #bbbcb5; }
 .reading { margin-block: 24px; gap: 24px; }
 #digits { width: 44%; height: auto; fill: #ff793b; filter: drop-shadow(0 0 5px #ff742035); }
 #digits .off { fill: #30302e; }

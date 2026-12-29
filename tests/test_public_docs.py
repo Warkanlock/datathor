@@ -93,31 +93,37 @@ def test_playground_pages_match_the_starter_api(tmp_path: Path) -> None:
     stage_site(tmp_path)
     script = (tmp_path / "playground-data.js").read_text(encoding="utf-8")
     samples = json.loads(script.removeprefix("window.datathorPages = ").removesuffix(";\n"))
-    html = (tmp_path / "index.html").read_text(encoding="utf-8")
-    fallback = dict(re.findall(r'<tbody data-for-seed="(\d+)">(.*?)</tbody>', html, re.DOTALL))
-    assert fallback.keys() == samples["tasks"].keys()
-    for seed, body in fallback.items():
-        rows = [re.findall(r"<td>(.*?)</td>", row) for row in re.findall(r"<tr>(.*?)</tr>", body)]
-        assert rows == [[str(value) for value in item.values()] for item in samples["tasks"][seed][0]["items"]]
     fields = {"tasks": ("taskId", "projectId", "priority"), "projects": ("id", "region", "status")}
-    assert set(samples) == fields.keys()
-    assert all(set(group) == {"42", "17", "89"} for group in samples.values())
+    assert samples.keys() == fields.keys()
     spec = loads(CliRunner().invoke(app, ["init", "--name", "demo"]).stdout)
-    for seed in samples["tasks"]:
-        with TestClient(build_app(spec, generate(spec, seed=int(seed)))) as client:
-            token = client.post("/oauth/token", json={"grant_type": "client_credentials"}).raise_for_status().json()["access_token"]
-            client.headers["Authorization"] = f"Bearer {token}"
-            for collection, columns in fields.items():
-                pages = samples[collection][seed]
-                assert len(pages) == (67 if collection == "tasks" else 9)
-                params = {"page-size": "3"}
-                for index, page in enumerate(pages, start=1):
-                    body = client.get(f"/api/v1/{collection}", params=params).raise_for_status().json()
-                    body["items"] = [{key: row[key] for key in columns} for row in body["items"]]
-                    assert page == body
-                    cursor = body["pageInfo"]["nextPageCursor"]
-                    assert (cursor is None) == (index == len(pages))
-                    params["page-cursor"] = cursor
+    with TestClient(build_app(spec, generate(spec, seed=42))) as client:
+        token = client.post("/oauth/token", json={"grant_type": "client_credentials"}).raise_for_status().json()["access_token"]
+        client.headers["Authorization"] = f"Bearer {token}"
+        for collection, columns in fields.items():
+            pages = samples[collection]
+            assert len(pages) == (67 if collection == "tasks" else 9)
+            params = {"page-size": "3"}
+            for index, page in enumerate(pages, start=1):
+                body = client.get(f"/api/v1/{collection}", params=params).raise_for_status().json()
+                body["items"] = [{key: row[key] for key in columns} for row in body["items"]]
+                assert page == body
+                cursor = body["pageInfo"]["nextPageCursor"]
+                assert (cursor is None) == (index == len(pages))
+                params["page-cursor"] = cursor
+
+    projects = [project["id"] for page in samples["projects"] for project in page["items"]]
+    tasks = [task for page in samples["tasks"] for task in page["items"]]
+    assert len(set(projects)) == len(projects) == 25
+    assert len({task["taskId"] for task in tasks}) == len(tasks) == 200
+    assert {task["projectId"] for task in tasks} <= set(projects)
+
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    fallback = re.findall(r'<tbody data-collection="([^"]+)">(.*?)</tbody>', html, re.DOTALL)
+    assert sorted(name for name, _ in fallback) == sorted(fields)
+    for collection, table in fallback:
+        rows = [re.findall(r"<td>(.*?)</td>", row, re.DOTALL) for row in re.findall(r"<tr>(.*?)</tr>", table, re.DOTALL)]
+        assert len(rows) == 3
+        assert rows == [[str(item[key]) for key in fields[collection]] for item in samples[collection][0]["items"]]
 
 
 def test_the_chart_matches_the_measured_times_and_scale(tmp_path: Path) -> None:

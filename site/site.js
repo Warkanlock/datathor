@@ -107,6 +107,7 @@ function bindTester() {
     byId("response").textContent = message[event.status];
     byId("detail").textContent = failed ? "Retry after 0s" : "+" + event.rows + " tasks";
     byId("page-no").textContent = "PAGE 0" + page;
+    byId("request-count").textContent = (step + 1) + " REQUESTS";
     byId("count").textContent = received + " of " + total + " tasks";
     retry.querySelector("span").textContent = label;
     retry.querySelector("use").setAttribute("href", "./icons.svg#" + (done ? "arrow-counter-clockwise" : failed ? "arrow-clockwise" : "arrow-right"));

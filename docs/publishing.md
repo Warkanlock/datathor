@@ -16,9 +16,10 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory "$preview/site"
 Open `http://127.0.0.1:8080` in your browser. Retry the failed request and fetch the last page.
 Check each command tab. Run the downloaded `tasks.py` script with the quickstart server running. Stop the preview with Ctrl+C.
 
-## Refresh the seed playground
+## Refresh the playground
 
-The playground replays pages from the starter API in the browser. Each record shows three fields.
+The playground uses the same 200 tasks and 25 projects as `datathor serve --seed 42`.
+The browser reads three fields per record and up to three records per page from `site/playground-data.js`.
 After a change to the starter spec, generator or pagination, refresh the saved pages.
 
 ```bash
@@ -26,8 +27,8 @@ uv run --locked python tools/qa/publish_docs.py playground site/playground-data.
 uv run --locked pytest -q tests/test_public_docs.py
 ```
 
-If the first three tasks change, update the three `data-for-seed` tables in `site/index.html`.
-The tests compare each table to the first page and check all pages against the API.
+If the first page changes, update the matching `data-collection` table body in `site/index.html` for visitors with JavaScript disabled.
+The tests compare both tables with the first page, check every page and cursor against the API and verify that each task points to a project.
 
 ## Refresh the dashboard screenshots
 
@@ -43,7 +44,7 @@ Repeat for `task-0002` and `task-0003`. Use the starter data only.
 ## Check the interactive examples
 
 With the preview running, open another terminal at the project root. The browser check uses Chrome.
-The first check switches seeds, compares pages, retries a rate limit and copies JSON. It compares the Python download with the highlighted script and opens each dashboard screenshot. It also checks seed and task selection without scripts.
+The first check switches collections, compares pages, retries a rate limit and copies JSON. It compares the Python download with the highlighted script and opens each dashboard screenshot. It also checks both collections and task selection without scripts.
 The second checks search, JSON editing, lint messages, tree views and downloads on mobile and desktop.
 
 ```bash

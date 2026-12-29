@@ -1,13 +1,15 @@
 "use strict";
 
 (() => {
-  const lab = document.querySelector(".seed-lab");
+  const lab = document.querySelector(".api-lab");
   const data = window.datathorPages;
   if (!lab || !data) return;
 
   const find = (selector) => lab.querySelector(selector);
-  const seeds = [...lab.querySelectorAll('input[name="seed"]')];
-  const collection = find("#collection");
+  const collections = [...lab.querySelectorAll('input[name="collection"]')];
+  const tasks = find('[value="tasks"]');
+  const projects = find('[value="projects"]');
+  const back = find("#return-task");
   const formats = lab.querySelectorAll("[aria-pressed]");
   const table = find("#sample-table");
   const json = find("#sample-json");
@@ -17,23 +19,23 @@
   const previous = find("#prev-page");
   const next = find("#next-page");
 
-  // Keep the three HTML samples if a deployment serves incompatible assets.
+  // Keep both first pages usable if the saved responses fail to load.
   const fields = { tasks: ["taskId", "projectId", "priority"], projects: ["id", "region", "status"] };
   function complete(route) {
-    const baseline = data[route]?.["42"];
-    if (!Array.isArray(baseline) || !baseline.length || !fields[route]) return false;
-    return seeds.every(({ value }) => {
-      const pages = data[route][value];
-      return Array.isArray(pages) && pages.length === baseline.length && pages.every((page, index) =>
-        Array.isArray(page?.items) && page.items.length > 0 && page.items.length === baseline[index].items.length &&
-        page.items.every(row => fields[route].every(field => row?.[field] != null)) &&
-        (index === pages.length - 1 ? page.pageInfo?.nextPageCursor === null : !!page.pageInfo?.nextPageCursor)
-      );
-    });
+    const pages = data[route];
+    return Array.isArray(pages) && pages.length && pages.every((page, index) =>
+      Array.isArray(page?.items) && page.items.length &&
+      page.items.every(row => fields[route].every(field => row?.[field] != null)) &&
+      (index === pages.length - 1 ? page.pageInfo?.nextPageCursor === null : !!page.pageInfo?.nextPageCursor)
+    );
   }
-  if (!collection || !seeds.length || ![...collection.options].every(option => complete(option.value))) return;
+  if (!Object.keys(fields).every(complete)) return;
 
-  let seed = find("input:checked").value;
+  const projectPages = new Map();
+  data.projects.forEach((page, number) => {
+    for (const row of page.items) projectPages.set(row.id, number);
+  });
+  let origin;
   let index = 0;
   let limited = false;
   let retryTimer;
@@ -58,35 +60,48 @@
     copy.querySelector("span").textContent = "Copy JSON";
   }
 
-  function renderRows(columns, items, original) {
-    let changes = 0;
-    const body = document.createElement("tbody");
-    items.forEach((item, i) => {
+  function followProject(task) {
+    origin = { task, index };
+    projects.checked = true;
+    showPage(projectPages.get(task.projectId));
+    back.focus({ preventScroll: true });
+  }
+
+  function renderRows(route, items) {
+    const body = find(`tbody[data-collection="${route}"]`);
+    body.replaceChildren();
+    for (const item of items) {
       const row = body.insertRow();
-      for (const field of columns) {
-        const value = document.createElement("span");
-        value.textContent = item[field];
-        if (item[field] !== original[i][field]) {
-          value.className = "changed";
-          changes++;
-        }
-        row.insertCell().append(value);
+      if (origin && item.id === origin.task.projectId) {
+        row.className = "related";
+        row.setAttribute("aria-current", "true");
       }
-    });
-    columns.forEach((field, i) => { table.tHead.rows[0].cells[i].textContent = field; });
-    table.replaceChildren(table.caption, table.tHead, body);
-    return changes;
+      for (const field of fields[route]) {
+        const cell = row.insertCell();
+        if (field === "projectId" && projectPages.has(item.projectId) && !limited) {
+          const link = document.createElement("button");
+          link.type = "button";
+          link.textContent = item.projectId;
+          link.title = "Show the project for " + item.taskId;
+          link.addEventListener("click", () => followProject(item));
+          cell.append(link);
+        } else {
+          cell.textContent = item[field];
+        }
+      }
+    }
   }
 
   function render(message) {
-    const route = collection.value;
-    const pages = data[route][seed];
+    const route = tasks.checked ? "tasks" : "projects";
+    const pages = data[route];
     const page = pages[index];
     const first = index * pages[0].items.length + 1;
     const total = pages.reduce((count, page) => count + page.items.length, 0);
     const end = !page.pageInfo.nextPageCursor;
-    const changes = renderRows(fields[route], page.items, data[route]["42"][index].items);
-    const comparison = changes === 1 ? "1 value changed" : `${changes} values changed`;
+    renderRows(route, page.items);
+    back.hidden = !origin || limited;
+    if (origin) back.textContent = "Back to " + origin.task.taskId;
     lab.classList.toggle("limited", limited);
     find(".sample-status").textContent = limited ? "429" : "200 OK";
     const requested = limited ? index + 1 : index;
@@ -95,14 +110,14 @@
     find("#sample-param").textContent = cursor ? `page-cursor=${cursor}` : `page-size=${pages[0].items.length}`;
     const range = `${first}–${first + page.items.length - 1} of ${total} ${route}`;
     find("#sample-range").textContent = limited ? `Last success · ${range}` : range;
-    find("#sample-update").textContent = limited ? `Page ${requested + 1} failed · Retry-After: 1s` : message || (seed === "42" ? "Seed 42" : comparison);
+    find("#sample-update").textContent = limited ? `Page ${requested + 1} failed · Retry-After: 1s` : message || "";
     table.caption.textContent = limited ? `Last successful page of ${route}` : `Page ${index + 1} of ${route}`;
     find(".json-tools > span").textContent = limited ? "Rate limit" : "Selected fields";
     renderJSON(limited ? { error: "fault", message: "datathor fault returned status 429" } : page);
 
     previous.disabled = !index || limited;
     fail.disabled = end;
-    fail.querySelector("span").textContent = limited ? "Cancel" : end ? "Last page" : `Fail page ${index + 2}`;
+    fail.querySelector("span").textContent = limited ? "Cancel" : "Hit rate limit";
     next.querySelector("span").textContent = limited ? `Retry page ${index + 2}` : end ? "First page" : "Next page";
     next.querySelector("use").setAttribute("href", "./icons.svg#" + (limited || end ? "arrow-clockwise" : "arrow-right"));
     next.disabled = limited;
@@ -121,17 +136,24 @@
     render(message);
   }
 
-  for (const input of seeds) {
-    input.addEventListener("click", () => {
-      const replay = seed === input.value;
-      seed = input.value;
-      showPage(index, replay ? `Seed ${seed} replayed` : seed === "42" ? "Seed 42 restored" : "");
+  for (const input of collections) {
+    input.addEventListener("change", () => {
+      origin = null;
+      showPage(0);
     });
   }
-  collection.addEventListener("change", () => showPage(0));
+  back.addEventListener("click", () => {
+    const source = origin;
+    origin = null;
+    tasks.checked = true;
+    showPage(source.index);
+    const row = data.tasks[source.index].items.indexOf(source.task);
+    const target = table.hidden ? tasks : find('tbody[data-collection="tasks"]').rows[row].querySelector("button");
+    target.focus({ preventScroll: true });
+  });
   previous.addEventListener("click", () => showPage(index - 1));
   next.addEventListener("click", () => {
-    const page = data[collection.value][seed][index];
+    const page = data[tasks.checked ? "tasks" : "projects"][index];
     showPage(page.pageInfo.nextPageCursor ? index + 1 : 0, limited ? `Page ${index + 2} recovered` : "");
   });
   fail.addEventListener("click", () => {
@@ -164,6 +186,6 @@
   });
 
   render();
-  find("#sample-route").hidden = true;
+  document.querySelector("#playground [data-fallback]").hidden = true;
   document.querySelectorAll("#playground [data-enhanced]").forEach(el => { el.hidden = false; });
 })();

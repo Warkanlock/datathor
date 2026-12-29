@@ -269,26 +269,24 @@ def playground_data() -> bytes:
     spec = loads(json.dumps(starter_spec()))
     page_size = 3
     fields = {"task": ("taskId", "projectId", "priority"), "project": ("id", "region", "status")}
-    samples: dict[str, dict[int, list[dict[str, object]]]] = {"tasks": {}, "projects": {}}
-    for seed in (42, 17, 89):
-        dataset = generate(spec, seed=seed)
-        for route in spec.endpoints:
-            if route.single:
-                continue
-            pages = []
-            rows = dataset.of(route.entity)
-            params = {"page-size": str(page_size)}
-            for _ in range(0, len(rows), page_size):
-                page, status = build_page(route, rows, params, spec.base_path + route.path, base_path=spec.base_path, id_field=spec.entity(route.entity).id_field)
-                if status != HTTP_OK or not isinstance(page, dict):
-                    raise ValueError(f"Cannot build the playground page for {route.path} with seed {seed}")
-                page["items"] = [{key: row[key] for key in fields[route.entity]} for row in page["items"]]
-                pages.append(page)
-                cursor = page["pageInfo"]["nextPageCursor"]
-                if cursor is None:
-                    break
-                params["page-cursor"] = cursor
-            samples[route.path.lstrip("/")][seed] = pages
+    samples: dict[str, list[dict[str, object]]] = {"tasks": [], "projects": []}
+    dataset = generate(spec, seed=42)
+    for route in spec.endpoints:
+        if route.single:
+            continue
+        pages = samples[route.path.lstrip("/")]
+        rows = dataset.of(route.entity)
+        params = {"page-size": str(page_size)}
+        for _ in range(0, len(rows), page_size):
+            page, status = build_page(route, rows, params, spec.base_path + route.path, base_path=spec.base_path, id_field=spec.entity(route.entity).id_field)
+            if status != HTTP_OK or not isinstance(page, dict):
+                raise ValueError(f"Cannot build the playground page for {route.path}")
+            page["items"] = [{key: row[key] for key in fields[route.entity]} for row in page["items"]]
+            pages.append(page)
+            cursor = page["pageInfo"]["nextPageCursor"]
+            if cursor is None:
+                break
+            params["page-cursor"] = cursor
     payload = json.dumps(samples, separators=(",", ":"))
     return f"window.datathorPages = {payload};\n".encode()
 
