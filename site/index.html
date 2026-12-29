@@ -219,8 +219,8 @@
         <p class="kicker caption-3 mono">02 / Quickstart</p>
         <h2 id="start-title" class="heading-2">Start a local API.</h2>
         <p>Run the demo with <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and Python 3.11 or newer. One command starts the dashboard and serves 200 tasks across 25 projects.</p>
-        <p>Leave the server running. In another terminal, fetch three tasks with curl and jq or <a href="#examples">use the Python script</a>.</p>
-        <a class="text-link button-sm" href="http://127.0.0.1:9999/_datathor">Open the local dashboard <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
+        <p>Once the server starts, open the <b>Dashboard</b> URL in your terminal. Leave the server running while you <a href="#examples">fetch tasks from your app</a>.</p>
+        <a class="text-link button-sm" id="preview-dashboard" href="./task-0001.png">Preview the dashboard <svg class="icon" aria-hidden="true"><use href="./icons.svg#search"></use></svg></a>
       </div>
       <div class="console">
         <span class="port out" aria-hidden="true"></span>
@@ -323,13 +323,15 @@ curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=3' \
           </div>
         </div>
       </div>
-      <p class="lookup">In the <a href="http://127.0.0.1:9999/_datathor">local dashboard</a>, open <b>Endpoints</b> and select <code>/api/v1/tasks/{taskId}</code>. Enter a task ID from the script and choose <b>Send</b>.</p>
+      <p class="lookup">To look up a task after <a href="#start">starting the server</a>, open <b>Endpoints</b> in the dashboard. Select <code>/api/v1/tasks/{taskId}</code>. Enter a task ID from the script and choose <b>Send</b>.</p>
       <dialog id="dashboard-detail" aria-labelledby="detail-title">
         <div class="screen-title">
-          <span id="detail-title" class="mono"></span>
+          <span id="detail-title">Dashboard preview</span>
+          <button type="button" id="zoom-preview">Zoom in</button>
           <form method="dialog"><button class="button-sm">Close <svg class="icon" aria-hidden="true"><use href="./icons.svg#x"></use></svg></button></form>
         </div>
-        <div class="full-record" tabindex="0" aria-label="Full dashboard screenshot" role="group"><img alt="" width="960" height="555"></div>
+        <div class="full-record" tabindex="0" aria-label="Dashboard screenshot" role="group" aria-live="polite"><img alt="" width="960" height="555"></div>
+        <div class="preview-tasks mono" role="group" aria-label="Preview a task"><span>GET /api/v1/tasks/</span></div>
       </dialog>
 
       <ul class="examples">

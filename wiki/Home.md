@@ -6,7 +6,7 @@ Start a local API with 200 tasks and 25 projects. The demo uses [uv](https://doc
 uvx https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl serve --seed 42
 ```
 
-Open the [local dashboard](http://127.0.0.1:9999/_datathor). In **Endpoints**, choose `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**.
+Once the server starts, open the **Dashboard** URL printed in your terminal. In **Endpoints**, choose `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**.
 Choose **Next page** to move from `task-0001` to `task-0004`, then **Previous** to return to the first page.
 
 [Explore the dashboard](Control-the-Mock.md) or press `Ctrl+C` to stop the demo before you start your own API.

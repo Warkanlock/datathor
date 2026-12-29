@@ -26,7 +26,7 @@ API        http://127.0.0.1:9999/api/v1
 Dashboard  http://127.0.0.1:9999/_datathor
 ```
 
-Open the [local dashboard](http://127.0.0.1:9999/_datathor). In **Endpoints**, select `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**.
+Once the server starts, open the **Dashboard** URL printed in your terminal. In **Endpoints**, select `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**.
 The first page starts with `task-0001`. Choose **Next page** to see `task-0004`.
 [Follow the same request from a Python client](https://blog.ignaciobrasca.com/datathor/#examples).
 

@@ -12,7 +12,7 @@ API        http://127.0.0.1:9999/api/v1
 Dashboard  http://127.0.0.1:9999/_datathor
 ```
 
-Open the [local dashboard](http://127.0.0.1:9999/_datathor). The **Endpoints** tab handles authentication for you.
+Once the server starts, open the **Dashboard** URL printed in your terminal. The **Endpoints** tab handles authentication for you.
 Select `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**. Choose **Next page** to request the next three tasks.
 
 To try the HTTP calls, leave the demo running and skip to step 4. To edit the API, stop the demo with `Ctrl+C` and follow steps 1 through 3.

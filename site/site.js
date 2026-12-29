@@ -179,21 +179,54 @@ function bindWalkthrough() {
     setExpanded(!mobile.matches);
   }
 
+  bindDashboardPreview();
+}
+
+function bindDashboardPreview() {
   const detail = byId("dashboard-detail");
   if (!detail?.showModal) return;
-  for (const link of document.querySelectorAll(".dashboard a")) {
-    link.addEventListener("click", event => {
+  const frame = detail.querySelector(".full-record");
+  const full = frame.querySelector("img");
+  const zoom = byId("zoom-preview");
+  const tasks = detail.querySelector(".preview-tasks");
+  const links = [...document.querySelectorAll(".dashboard a")];
+
+  function showTask(link) {
+    const image = link.querySelector("img");
+    full.alt = image.alt;
+    full.src = image.src;
+    for (const button of tasks.querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.value === link.id));
+    }
+  }
+
+  function setZoom(large) {
+    frame.classList.toggle("zoomed", large);
+    zoom.textContent = large ? "Zoom out" : "Zoom in";
+    // Keep the response in view on phones when the screenshot expands.
+    frame.scrollTo(large ? full.clientWidth / 3 : 0, 0);
+  }
+  zoom.addEventListener("click", () => setZoom(!frame.classList.contains("zoomed")));
+
+  function openPreview(trigger, link) {
+    trigger.setAttribute("aria-haspopup", "dialog");
+    trigger.addEventListener("click", event => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      const image = link.querySelector("img");
-      const full = detail.querySelector("img");
-      full.alt = image.alt;
-      full.src = image.src;
-      byId("detail-title").textContent = "GET " + link.querySelector("code").textContent;
+      showTask(link);
       detail.showModal();
-      detail.querySelector(".full-record").scrollLeft = 0;
+      setZoom(false);
     });
   }
+  for (const link of links) {
+    const button = document.createElement("button");
+    button.textContent = link.querySelector("code").textContent.split("/").pop();
+    button.value = link.id;
+    button.addEventListener("click", () => showTask(link));
+    tasks.append(button);
+    openPreview(link, link);
+  }
+  openPreview(byId("preview-dashboard"), links[0]);
   detail.addEventListener("click", event => {
     if (event.target === detail) detail.close();
   });

@@ -9,7 +9,7 @@ uv run datathor validate examples/minimal.json --strict
 uv run datathor serve examples/minimal.json --port 9999 --seed 42
 ```
 
-Open [the local control panel](http://127.0.0.1:9999/_datathor).
+Once the server starts, open the **Dashboard** URL printed in your terminal.
 Select a task and check its `projectId` against the `project` rows.
 The `comments` array and `/api/v1/tasks/{taskId}/comments` contain the same records.
 

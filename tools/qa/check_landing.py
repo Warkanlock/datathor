@@ -101,6 +101,32 @@ def check_commands(page: Page) -> None:
     first.check()
 
 
+def check_dashboard_preview(page: Page, *, scripts: bool = True) -> None:
+    preview = page.get_by_role("link", name="Preview the dashboard")
+    expect(preview).to_have_attribute("href", re.compile(r"^\./task-0001\.png\?v=[a-f0-9]{12}$"))
+    if not scripts:
+        return
+    preview.click()
+    dialog = page.get_by_role("dialog", name="Dashboard preview")
+    expect(dialog).to_be_visible()
+    image = dialog.locator("img")
+    for task in ("task-0001", "task-0003", "task-0002"):
+        button = dialog.get_by_role("button", name=task)
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "true")
+        expect(image).to_have_attribute("src", re.compile(rf"/{task}\.png\?v="))
+        expect(image).to_have_attribute("alt", re.compile(task))
+        image.evaluate("img => img.decode()")
+    if page.viewport_size["width"] < 1000:
+        dialog.get_by_role("button", name="Zoom in").click()
+        expect(image).to_have_css("width", "960px")
+        dialog.get_by_role("button", name="Zoom out").click()
+        expect(image).not_to_have_css("width", "960px")
+    page.keyboard.press("Escape")
+    expect(dialog).not_to_be_visible()
+    expect(preview).to_be_focused()
+
+
 def check_walkthrough(page: Page, *, scripts: bool = True) -> None:
     example = page.locator("#examples")
     with page.expect_download() as event:
@@ -125,7 +151,7 @@ def check_walkthrough(page: Page, *, scripts: bool = True) -> None:
             preview.click()
             dialog = example.get_by_role("dialog")
             expect(dialog).to_be_visible()
-            expect(dialog).to_contain_text(task)
+            expect(dialog.get_by_role("button", name=task)).to_have_attribute("aria-pressed", "true")
             expect(dialog.locator("img")).to_have_attribute("src", image)
             dialog.get_by_role("button", name="Close").click()
             expect(dialog).not_to_be_visible()
@@ -177,6 +203,7 @@ def main() -> None:
             check_seeds(page)
             check_rate_limit(page)
             check_commands(page)
+            check_dashboard_preview(page)
             check_walkthrough(page)
             check_copy(page)
             if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
@@ -192,6 +219,7 @@ def main() -> None:
         check_seed_switch(fallback)
         link = fallback.get_by_role("figure", name="Interactive task sync replay").get_by_role("link", name="See an example")
         expect(link).to_have_attribute("href", "#examples")
+        check_dashboard_preview(fallback, scripts=False)
         check_walkthrough(fallback, scripts=False)
         check_commands(fallback)
         fallback.close()

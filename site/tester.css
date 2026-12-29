@@ -192,7 +192,7 @@ noscript .action { margin-top: 24px; text-decoration: none; }
 .record-info span { margin-left: auto; padding: 2px 8px; border-radius: 5px; color: #c0d6ff; background: #212b40; font: 500 .75rem/1.4 Geist, sans-serif; }
 .dashboard a::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
 .dashboard a:focus-visible::after { outline: 3px solid var(--orange); }
-.dashboard img, .full-record img { display: block; width: 100%; height: auto; border-radius: 0 0 8px 8px; }
+.dashboard img, .full-record img { display: block; width: 100%; height: auto; }
 .walkthrough:has([aria-controls="view-1"]:checked) #view-1,
 .walkthrough:has([aria-controls="view-2"]:checked) #view-2,
 .walkthrough:has([aria-controls="view-3"]:checked) #view-3 { display: block; }
@@ -212,8 +212,23 @@ noscript .action { margin-top: 24px; text-decoration: none; }
 }
 #dashboard-detail::backdrop { background: #181818b3; backdrop-filter: blur(5px); }
 body:has(#dashboard-detail[open]) { overflow: hidden; }
-.full-record { overflow: auto; max-height: 80dvh; }
-.full-record img { min-width: 880px; }
+#zoom-preview { display: none; margin-left: auto; }
+.full-record { overflow: auto; max-height: calc(90dvh - 108px); }
+.full-record:focus-visible { outline-offset: -3px; }
+.preview-tasks { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px; color: #eee; font-size: .8125rem; }
+.preview-tasks button { padding: 10px 12px; border-radius: 6px; transition: none; }
+.preview-tasks button:hover { background: #30302e; }
+.preview-tasks button[aria-pressed="true"] { background: var(--orange); color: var(--ink); font-weight: 650; }
+.preview-tasks button:focus-visible { outline: 2px solid white; outline-offset: 1px; }
+@media (max-width: 999px) {
+  #zoom-preview { display: block; }
+  .full-record.zoomed img { width: 960px; max-width: none; }
+}
+@media (max-width: 540px) {
+  .preview-tasks span { display: none; }
+  .preview-tasks { font-size: .75rem; gap: 2px; padding-inline: 3px; }
+  .preview-tasks button { padding-inline: 7px; }
+}
 @container (max-width: 975px) {
   .walkthrough .screens { grid-template-columns: minmax(0, 1fr); }
   .walkthrough .client pre { font-size: .875rem; }

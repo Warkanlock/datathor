@@ -87,7 +87,7 @@ datathor serve examples/connectors/tracker.json --port 9999 --seed 42
 
 ## Read a task's comments in the dashboard
 
-Open the [dashboard](http://127.0.0.1:9999/_datathor). In **Endpoints**, select `GET /api/v1/tasks` and choose **Send**.
+Once the server starts, open the **Dashboard** URL printed in your terminal. In **Endpoints**, select `GET /api/v1/tasks` and choose **Send**.
 The dashboard gets a token automatically. Copy the first task's `id` from **Response**, including the leading zeros.
 
 Select `GET /api/v1/tasks/{id}/comments`, paste the ID and set **Page size** to `2`.

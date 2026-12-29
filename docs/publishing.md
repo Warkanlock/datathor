@@ -13,7 +13,7 @@ uv run --locked pytest -q tests/test_snippets.py tests/test_public_docs.py tests
 python3 -m http.server 8080 --bind 127.0.0.1 --directory "$preview/site"
 ```
 
-Open [the preview](http://127.0.0.1:8080). Retry the failed request and fetch the last page.
+Open `http://127.0.0.1:8080` in your browser. Retry the failed request and fetch the last page.
 Check each command tab. Run the downloaded `tasks.py` script with the quickstart server running. Stop the preview with Ctrl+C.
 
 ## Refresh the seed playground
@@ -35,7 +35,7 @@ Pages displays and serves the same file, [tasks.py](../site/tasks.py). The scrip
 Start the built-in demo from the checkout with `uv run --locked datathor serve --seed 42`.
 Run `python3 site/tasks.py` in another terminal.
 
-Open the [local dashboard](http://127.0.0.1:9999/_datathor) in Chrome. Use a 960 by 555 viewport at a device scale factor of 1.
+Once the server starts, copy the **Dashboard** URL from your terminal and open it in Chrome. Use a 960 by 555 viewport at a device scale factor of 1.
 In **Endpoints**, select `/api/v1/tasks/{taskId}`. Enter the first task ID from the script and choose **Send**.
 Check that the project ID and priority in **Response** match the script. Capture the viewport as `site/task-0001.png`.
 Repeat for `task-0002` and `task-0003`. Use the starter data only.

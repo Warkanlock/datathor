@@ -185,6 +185,13 @@ def test_landing_highlights_without_changing_the_commands(tmp_path: Path) -> Non
     assert 'class="nt"' in rendered[2]
 
 
+def test_public_pages_do_not_link_to_a_visitors_local_server(tmp_path: Path) -> None:
+    stage_site(tmp_path)
+    for page in tmp_path.rglob("*.html"):
+        for link in re.findall(r'<a\b[^>]*\bhref="([^"]+)"', page.read_text(encoding="utf-8")):
+            assert urlsplit(link).hostname not in {"localhost", "127.0.0.1", "::1"}, (page.name, link)
+
+
 def test_the_dashboard_matches_the_downloaded_client(tmp_path: Path) -> None:
     stage_site(tmp_path)
     body = (tmp_path / "index.html").read_text(encoding="utf-8")

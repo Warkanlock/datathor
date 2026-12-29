@@ -8,7 +8,7 @@ Run the demo without a checkout or a spec file.
 uvx https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl serve --seed 42
 ```
 
-Open the [local dashboard](http://127.0.0.1:9999/_datathor). To keep the CLI, stop the server with `Ctrl+C` and install the release.
+Once the server starts, open the **Dashboard** URL printed in your terminal. To keep the CLI, stop the server with `Ctrl+C` and install the release.
 
 ```bash
 uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl

@@ -1,7 +1,7 @@
 # Control the mock
 
 After [installing datathor](Install-and-Run.md), run `datathor serve --seed 42` for the built-in demo
-or `datathor serve spec.json --seed 42` for your own spec. Open the [local dashboard](http://127.0.0.1:9999/_datathor).
+or `datathor serve spec.json --seed 42` for your own spec. Once the server starts, open the **Dashboard** URL printed in your terminal.
 
 The server reserves `/_datathor` for the control panel and its API.
 Anyone who can reach this port can inspect data and add faults.
