@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from unittest.mock import Mock
 
+import click
 import pytest
 from click.testing import CliRunner
 from rich.text import Text
@@ -88,20 +89,62 @@ def test_version_prints_the_package_version():
 
 def test_no_arguments_shows_help():
     result = runner.invoke(app, [])
+    help_result = runner.invoke(app, ["--help"])
     assert result.exit_code == 2
-    assert "validate" in result.stdout
-    assert "serve" in result.stdout
+    assert help_result.exit_code == 0
+    assert result.stdout == help_result.stdout
+    assert "uvx datathor serve --seed 42" in result.stdout
     assert result.stderr == ""
+
+
+@pytest.mark.parametrize("command", [None, *app.commands])
+def test_help_fits_a_narrow_pipe_without_color_or_truncated_commands(command: str | None) -> None:
+    args = [command, "--help"] if command else ["--help"]
+    result = runner.invoke(app, args, terminal_width=40, env={"TERM": "xterm-256color", "NO_COLOR": None})
+
+    assert result.exit_code == 0
+    assert result.stderr == ""
+    assert result.stdout.isascii()
+    assert "\x1b" not in result.stdout
+    assert f"v{__version__}" in result.stdout
+    assert max(map(len, result.stdout.splitlines())) <= 40
+    if command:
+        assert f"datathor {command}" in result.stdout
+        for param in app.commands[command].params:
+            if isinstance(param, click.Option):
+                assert param.opts[0] in result.stdout
+    else:
+        for cmd in app.commands.values():
+            assert cmd.name in result.stdout
+            assert cmd.help.splitlines()[0] in " ".join(result.stdout.split())
 
 
 def test_serve_help_describes_the_demo_and_defaults():
     result = runner.invoke(app, ["serve", "--help"])
 
     assert result.exit_code == 0
+    assert "datathor serve [OPTIONS] [SPEC_PATH]" in result.stdout
+    assert "datathor serve --seed 42" in result.stdout
     assert "demo" in result.stdout
-    assert "127.0.0.1" in result.stdout
-    assert "9999" in result.stdout
-    assert "--seed" in result.stdout
+    for default in ("127.0.0.1", "9999", "0"):
+        assert f"[default: {default}]" in result.stdout
+
+
+def test_help_respects_terminal_color_preferences(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+    monkeypatch.setenv("COLORTERM", "truecolor")
+    with app.make_context("datathor", [], color=True, terminal_width=80) as ctx:
+        colored = ctx.get_help()
+        assert "\x1b[38;2;246;107;56m" in colored
+        assert "uvx datathor serve --seed 42" in click.unstyle(colored)
+        monkeypatch.setenv("NO_COLOR", "1")
+        plain = ctx.get_help()
+        assert plain.isascii()
+        assert "\x1b" not in plain
+        monkeypatch.delenv("NO_COLOR")
+        monkeypatch.setenv("TERM", "dumb")
+        assert ctx.get_help() == plain
 
 
 def test_fixture_export_refuses_symbolic_links_before_writing(tmp_path: Path) -> None:

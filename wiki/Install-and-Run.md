@@ -26,8 +26,11 @@ uv tool install datathor
 datathor version
 ```
 
+Run `datathor --help` to list the commands. Use `datathor serve --help` to see the server defaults and examples.
+Set `NO_COLOR=1` for plain help. Redirected help uses plain text automatically.
+
 If your shell cannot find `datathor`, run `uv tool update-shell` and open a new terminal.
-To repeat the demo with version `0.4.5`, run `uvx datathor==0.4.5 serve --seed 42`.
+To repeat the demo with version `0.4.6`, run `uvx datathor==0.4.6 serve --seed 42`.
 
 ## 2. Create and check the spec
 

@@ -5,15 +5,16 @@ from pathlib import Path
 
 import click
 
+from datathor.cli.help import Command
 from datathor.cli.output import checked_outputs, load_or_exit
 
 
-@click.command("generate")
+@click.command("generate", cls=Command, epilog="datathor generate spec.json --seed 42")
 @click.argument("spec_path", type=click.Path(path_type=Path), help="Path to the JSON spec.")
-@click.option("--out", "out_dir", type=click.Path(path_type=Path), default=Path("fixtures"), help="Directory for the fixture files.")
-@click.option("--seed", default=0, help="Reuse the seed with the same spec and package versions to generate the same rows.")
+@click.option("--out", "out_dir", type=click.Path(path_type=Path), default=Path("fixtures"), help="Fixture directory.")
+@click.option("--seed", default=0, help="Seed for generated records.")
 def generate_fixtures(spec_path: Path, out_dir: Path, seed: int) -> None:
-    """Save the generated rows as JSON fixtures, one file per entity."""
+    """Save one JSON fixture per entity."""
     spec = load_or_exit(spec_path)
 
     from rich.console import Console

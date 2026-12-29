@@ -3,20 +3,22 @@ from __future__ import annotations
 import click
 
 from datathor.cli.commands import artifact, fixtures, scaffold, serve, validate, version
+from datathor.cli.help import Group
 
 __all__ = ["app"]
 
 
 @click.group(
     name="datathor",
-    commands=[validate.validate, serve.serve, fixtures.generate_fixtures, artifact.import_artifact, scaffold.init, version.version],
+    cls=Group,
+    commands=[serve.serve, scaffold.init, artifact.import_artifact, validate.validate, fixtures.generate_fixtures, version.version],
     context_settings={"show_default": True},
     invoke_without_command=True,
     subcommand_metavar="COMMAND [ARGS]...",
 )
 @click.pass_context
 def app(ctx: click.Context) -> None:
-    """Run a local mock server from a JSON spec. Test integrations with repeatable data and errors you control."""
+    """Run a local mock API from JSON. Choose when requests fail."""
     if ctx.invoked_subcommand is None:
         click.echo(ctx.get_help())
         ctx.exit(2)

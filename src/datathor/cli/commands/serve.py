@@ -5,16 +5,17 @@ from pathlib import Path
 
 import click
 
+from datathor.cli.help import Command
 from datathor.cli.output import count_label, load_or_exit
 
 
-@click.command()
-@click.argument("spec_path", required=False, type=click.Path(path_type=Path), help="Path to a JSON spec. Omit it to run the project and task demo in memory.")
-@click.option("--port", default=9999, help="Port to listen on.")
-@click.option("--host", default="127.0.0.1", help="Address to listen on.")
-@click.option("--seed", default=0, help="Reuse the seed with the same spec and package versions to generate the same rows.")
+@click.command(cls=Command, epilog="datathor serve --seed 42\ndatathor serve spec.json --port 8080")
+@click.argument("spec_path", required=False, type=click.Path(path_type=Path), help="JSON spec file. Omit it to run the built-in demo.")
+@click.option("--port", default=9999, help="Listen on this port.")
+@click.option("--host", default="127.0.0.1", help="Bind to this address.")
+@click.option("--seed", default=0, help="Seed for generated records.")
 def serve(spec_path: Path | None, port: int, host: str, seed: int) -> None:
-    """Start the API and dashboard with a spec or the demo."""
+    """Start the local API and dashboard."""
     if spec_path is None:
         from datathor.spec import loads
         from datathor.spec.starter import starter_spec

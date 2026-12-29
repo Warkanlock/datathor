@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.6
+
+- Run `uvx datathor --help` for a quickstart and a list of commands. Command help includes options, defaults and usage examples.
+- The CLI uses the dashboard colors in compatible terminals. Narrow terminals show descriptions below each option.
+- Set `NO_COLOR=1` or redirect help to a file for plain text. The runtime dependencies stay the same.
+
 ## 0.4.5
 
 - A fresh `uvx datathor serve --seed 42` install no longer shows the Shellingham version warning.

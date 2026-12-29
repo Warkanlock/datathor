@@ -4,14 +4,15 @@ from pathlib import Path
 
 import click
 
+from datathor.cli.help import Command
 from datathor.cli.output import EXIT_BAD_INPUT, count_label, load_or_exit
 
 
-@click.command()
+@click.command(cls=Command, epilog="datathor validate spec.json --strict")
 @click.argument("spec_path", type=click.Path(path_type=Path), help="Path to the JSON spec.")
 @click.option("--strict", is_flag=True, help="Exit with status 1 if the spec has warnings.")
 def validate(spec_path: Path, *, strict: bool) -> None:
-    """Check a spec and report the JSON path of each problem."""
+    """Check a spec and report errors by JSON path."""
     spec = load_or_exit(spec_path)
     warnings = spec.warnings
     failed = strict and bool(warnings)

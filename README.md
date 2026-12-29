@@ -223,6 +223,8 @@ The [minimal example](https://github.com/Warkanlock/datathor/blob/main/examples/
 
 ## Commands
 
+Run `datathor --help` to list the commands. Use `datathor serve --help` for the server options, defaults and examples.
+
 | Command | What it does |
 |---|---|
 | `datathor init --out spec.json` | Write a starter spec with projects and tasks. |
