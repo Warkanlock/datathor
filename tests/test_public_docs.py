@@ -4,8 +4,16 @@ import csv
 import json
 import re
 import zipfile
+from html import unescape
 from pathlib import Path
 
+from fastapi.testclient import TestClient
+from typer.testing import CliRunner
+
+from datathor.cli import app
+from datathor.generate import generate
+from datathor.server import build_app
+from datathor.spec import loads
 from tools.qa.publish_docs import ROOT, stage_site, stage_wiki
 
 
@@ -14,7 +22,15 @@ def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path
     assert {path.name for path in tmp_path.iterdir()} == {
         "index.html",
         "style.css",
+        "tester.css",
+        "privacy.html",
+        "404.html",
+        "assets-license.txt",
+        "icons.svg",
+        "geist.woff2",
+        "geist-mono.woff2",
         "datathor.svg",
+        "datathor.png",
         "site.js",
         "common.js",
         "guides.css",
@@ -27,7 +43,12 @@ def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path
     assert (tmp_path / "minimal.json").read_bytes() == (ROOT / "examples/minimal.json").read_bytes()
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     for target in re.findall(r'(?:src|href)="\./([^"]+)"', html):
-        assert (tmp_path / target).is_file()
+        assert (tmp_path / target.split("#")[0]).is_file()
+    assert 'property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png"' in html
+    image = (tmp_path / "datathor.png").read_bytes()
+    assert image == (ROOT / "site/datathor.png").read_bytes()
+    assert image.startswith(b"\x89PNG\r\n\x1a\n")
+    assert (int.from_bytes(image[16:20]), int.from_bytes(image[20:24])) == (1200, 630)
     for fragment in re.findall(r'href="#([^"]+)"', html):
         assert f'id="{fragment}"' in html
 
@@ -40,7 +61,27 @@ def test_replay_contains_the_runnable_example_and_its_actual_trace(tmp_path: Pat
             assert archive.read(name) == (ROOT / "examples" / name).read_bytes()
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     events = json.loads(re.search(r"data-events='([^']+)'", html)[1])
-    assert [(event["status"], event["rows"]) for event in events] == [(200, 10), (429, 0), (200, 10), (200, 4)]
+    scenarios = json.loads(unescape(re.search(r"data-scenarios='([^']+)'", html)[1]))
+    assert events == scenarios["429"]
+    assert {status: [(event["status"], event["rows"]) for event in trace] for status, trace in scenarios.items()} == {
+        "200": [(200, 10), (200, 10), (200, 4)],
+        "429": [(200, 10), (429, 0), (200, 10), (200, 4)],
+        "503": [(200, 10), (503, 0), (200, 10), (200, 4)],
+    }
+
+
+def test_seed_preview_matches_the_starter_api(tmp_path: Path) -> None:
+    stage_site(tmp_path)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    samples = json.loads(unescape(re.search(r"data-samples='([^']+)'", html)[1]))
+    assert set(samples) == {"42", "17", "89"}
+    spec = loads(CliRunner().invoke(app, ["init", "--name", "demo"]).stdout)
+    for seed, preview in samples.items():
+        with TestClient(build_app(spec, generate(spec, seed=int(seed)))) as client:
+            token = client.post("/oauth/token", json={"grant_type": "client_credentials"}).raise_for_status().json()["access_token"]
+            response = client.get("/api/v1/invoices?page-size=3", headers={"Authorization": f"Bearer {token}"})
+            invoices = response.raise_for_status().json()["items"]
+            assert preview == [{key: row[key] for key in ("invoiceId", "vendorId", "amount")} for row in invoices]
 
 
 def test_the_chart_matches_the_measured_times_and_scale(tmp_path: Path) -> None:

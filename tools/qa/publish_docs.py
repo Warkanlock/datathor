@@ -7,13 +7,27 @@ import json
 import math
 import re
 import shutil
-import subprocess
-import sys
 import zipfile
 from pathlib import Path
+from runpy import run_path
 
 ROOT = Path(__file__).resolve().parents[2]
-PUBLIC_FILES = ("style.css", "common.js", "guides.css", "site.js", "datathor.svg", "measurements.csv")
+PUBLIC_FILES = (
+    "style.css",
+    "common.js",
+    "guides.css",
+    "site.js",
+    "datathor.svg",
+    "datathor.png",
+    "measurements.csv",
+    "tester.css",
+    "geist.woff2",
+    "geist-mono.woff2",
+    "icons.svg",
+    "assets-license.txt",
+    "404.html",
+    "privacy.html",
+)
 PAGE_LINK = re.compile(r"\]\(([\w-]+)\.md\)")
 
 
@@ -62,6 +76,22 @@ def stage_guides(output: Path) -> None:
         (output / filename).write_text(page, encoding="utf-8")
 
 
+def starter_samples() -> dict[int, list[dict[str, str]]]:
+    """Preview the first three invoices from the quickstart for each seed."""
+    from datathor.cli.starter import STARTER_SPEC
+    from datathor.generate import generate
+    from datathor.spec import loads
+
+    spec = loads(json.dumps(STARTER_SPEC))
+    fields = ("invoiceId", "vendorId", "amount")
+    return {seed: [{key: row[key] for key in fields} for row in generate(spec, seed=seed).of("invoice")[:3]] for seed in (42, 17, 89)}
+
+
+def json_attribute(value: object) -> str:
+    """Encode JSON for a single quoted HTML attribute."""
+    return html.escape(json.dumps(value, separators=(",", ":")), quote=False).replace("'", "&#39;")
+
+
 def stage_site(output: Path) -> None:
     """Build the guide, its assets and the downloadable example."""
     stage_guides(output / "guides")
@@ -76,7 +106,8 @@ def stage_site(output: Path) -> None:
             name = str(path.relative_to(examples)) if path.is_relative_to(examples) else path.name
             archive.writestr(zipfile.ZipInfo(name), path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
 
-    trace = subprocess.check_output([sys.executable, str(examples / "retry.py")], text=True)
+    replay = run_path(str(examples / "retry.py"))["replay"]
+    scenarios = {200: replay(None), 429: replay(), 503: replay(503)}
     template = (ROOT / "site/index.html").read_text(encoding="utf-8")
     with (output / "measurements.csv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
@@ -91,7 +122,15 @@ def stage_site(output: Path) -> None:
             f'<div><b>{label}</b><span><meter aria-label="{label} in milliseconds" min="0" max="{scale}" value="{median}"></meter>{median:.2f} ms</span>'
             f"<small>{low:.2f} to {high:.2f} ms</small></div>"
         )
-    page = template.replace("{{EVENTS}}", json.dumps(json.loads(trace))).replace("{{MEASUREMENTS}}", "\n".join(chart))
+    samples = starter_samples()
+    preview = "".join("<tr>" + "".join(f"<td>{html.escape(value)}</td>" for value in invoice.values()) + "</tr>" for invoice in samples[42])
+    page = (
+        template.replace("{{EVENTS}}", json_attribute(scenarios[429]))
+        .replace("{{SCENARIOS}}", json_attribute(scenarios))
+        .replace("{{SAMPLES}}", json_attribute(samples))
+        .replace("{{INVOICES}}", preview)
+        .replace("{{MEASUREMENTS}}", "\n".join(chart))
+    )
     (output / "index.html").write_text(page, encoding="utf-8")
 
 

@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from playwright.sync_api import expect, sync_playwright
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Page
+
+
+def check_replay(page: Page) -> None:
+    action = page.locator("#retry")
+    count = page.locator("#count")
+    for code in (429, 503, 200):
+        page.get_by_role("button", name=str(code)).press("Space")
+        expect(page.get_by_role("status").filter(has_text=f"HTTP {code}")).to_have_count(1)
+        if code != 200:
+            expect(count).to_have_text("10 of 24 invoices")
+            action.press("Enter")
+        expect(count).to_have_text("20 of 24 invoices")
+        action.press("Enter")
+        expect(count).to_have_text("24 of 24 invoices")
+        action.press("Enter")
+        expect(count).to_have_text(f"{20 if code == 200 else 10} of 24 invoices")
+
+
+def check_seeds(page: Page) -> None:
+    rows = page.locator("#rows")
+    first = rows.inner_text()
+    for seed in ("17", "89"):
+        page.get_by_role("button", name=seed, exact=True).click()
+        expect(rows).not_to_have_text(first, use_inner_text=True)
+    page.get_by_role("button", name="42", exact=True).click()
+    expect(rows).to_have_text(first, use_inner_text=True)
+
+
+def share_preview(page: Page, output: Path) -> None:
+    """Capture the original replay with the wordmark in place of the release link."""
+    page.set_viewport_size({"width": 1200, "height": 630})
+    page.reload()
+    page.locator(".mast").evaluate("header => { document.querySelector('.version').replaceWith(header.querySelector('.brand')); header.remove(); }")
+    page.evaluate("document.fonts.ready")
+    page.evaluate("window.scrollTo(0, 0)")
+    expect(page.locator("#response")).to_have_text("Rate limited")
+    page.screenshot(path=output, animations="disabled")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Test the published page with Chrome and optionally capture the share image.")
+    parser.add_argument("url")
+    parser.add_argument("--preview", type=Path)
+    args = parser.parse_args()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="chrome")
+        page = browser.new_page(reduced_motion="reduce")
+        for width in (390, 1440):
+            page.set_viewport_size({"width": width, "height": 844})
+            page.goto(args.url)
+            check_replay(page)
+            check_seeds(page)
+            if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                raise ValueError(f"Horizontal overflow at {width}px")
+        if args.preview:
+            share_preview(page, args.preview)
+        browser.close()
+
+
+if __name__ == "__main__":
+    main()

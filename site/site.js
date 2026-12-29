@@ -1,81 +1,251 @@
 "use strict";
 
-const replay = document.querySelector(".replay");
-const events = JSON.parse(replay.dataset.events);
-const total = events.reduce((sum, event) => sum + event.rows, 0);
-const retry = document.getElementById("retry");
-const trace = document.getElementById("trace");
-const packets = document.querySelector(".packets");
-const actions = ["Retry page 2", "Fetch page 3", "Replay"];
-const notes = [
-  "Keep the cursor and date filter.",
-  "The retry kept the same cursor.",
-  "All 24 invoices arrived once."
-];
-const labels = ["Page 1", "Page 2", "Retry page 2", "Page 3"];
-let step = 0;
-for (const event of events) {
-  if (!event.rows) continue;
-  const page = document.createElement("div");
-  for (let i = 0; i < event.rows; i++) page.append(document.createElement("i"));
-  packets.append(page);
-}
-function render() {
-  let received = 0;
-  trace.replaceChildren();
-  for (const [index, event] of events.entries()) {
-    const row = document.createElement("li");
-    const status = document.createElement("b");
-    row.textContent = labels[index];
-    if (index > step + 1) {
-      status.textContent = "Waiting";
-      row.className = "waiting";
-    } else if (event.status === 429) {
-      status.textContent = "429  Rate limit";
-      row.className = "limited";
-    } else {
-      received += event.rows;
-      status.textContent = event.status + "  ·  " + event.rows + " rows";
-    }
-    row.append(status);
-    trace.append(row);
-  }
-  packets.querySelectorAll("i").forEach((cell, index) => {
-    cell.className = index < received ? "received" : step === 0 && index < 20 ? "blocked" : "";
-  });
-  document.getElementById("count").textContent = received + " of " + total + " invoices";
-  document.getElementById("note").textContent = notes[step];
-  retry.textContent = actions[step];
-}
-retry.hidden = false;
-retry.addEventListener("click", () => { step = (step + 1) % actions.length; render(); });
-render();
+const byId = id => document.getElementById(id);
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+const motion = { duration: 500, easing: "cubic-bezier(.22,1,.36,1)" };
 
-const copy = document.getElementById("copy");
-const shell = document.getElementById("shell");
-const tips = {
-  "start-code": "Leave the server running. Use a second terminal for the requests.",
-  "read-code": "Run with curl and jq. The first invoice has ID inv-0001.",
-  "fault-code": "Repeat the invoice request twice. The first returns 429 and the retry returns 200."
-};
-for (const button of document.querySelectorAll("[data-code]")) {
-  button.addEventListener("click", () => {
-    for (const tab of document.querySelectorAll("[data-code]")) tab.setAttribute("aria-pressed", String(tab === button));
-    for (const code of document.querySelectorAll(".terminal pre")) code.hidden = code.id !== button.dataset.code;
-    shell.textContent = button.dataset.code === "start-code" ? "Terminal 1" : "Terminal 2";
-    document.getElementById("tip").textContent = tips[button.dataset.code];
-    copy.textContent = "Copy commands";
+function refresh(element) {
+  const start = reduced.matches ? {opacity: .6} : {opacity: .25, transform: "translateY(8px)"};
+  element.animate([start, {opacity: 1, transform: "none"}], motion);
+}
+
+function bindNavigation() {
+  const menu = document.querySelector(".menu");
+  const nav = byId("nav");
+  const narrow = window.matchMedia("(max-width: 768px)");
+  menu.hidden = false;
+  function toggle(open) {
+    menu.setAttribute("aria-expanded", String(open));
+    menu.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    if (open) nav.querySelector("a").focus();
+  }
+  menu.addEventListener("click", () => toggle(menu.getAttribute("aria-expanded") !== "true"));
+  narrow.addEventListener("change", () => toggle(false));
+  document.querySelector(".mast").addEventListener("click", event => {
+    if (event.target.closest("a")) toggle(false);
+  });
+  document.addEventListener("keydown", event => {
+    if (menu.getAttribute("aria-expanded") !== "true") return;
+    if (event.key === "Escape") {
+      toggle(false);
+      menu.focus();
+    }
+    const brand = document.querySelector(".mast .brand");
+    if (event.key === "Tab" && event.shiftKey && document.activeElement === brand) {
+      event.preventDefault();
+      menu.focus();
+    } else if (event.key === "Tab" && !event.shiftKey && document.activeElement === menu) {
+      event.preventDefault();
+      brand.focus();
+    }
+  });
+  const sections = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const link = nav.querySelector('a[href="#' + entry.target.id + '"]');
+      if (entry.isIntersecting && entry.intersectionRatio >= .35) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    }
+  }, {rootMargin: "-96px 0px -50px", threshold: .35});
+  for (const link of nav.querySelectorAll('a[href^="#"]')) sections.observe(document.querySelector(link.hash));
+}
+
+function displayStatus(status) {
+  const glyphs = {
+    0: [14,17,19,21,25,17,14],
+    2: [14,17,1,2,4,8,31],
+    3: [30,1,1,14,1,1,30],
+    4: [2,6,10,18,31,2,2],
+    5: [31,16,16,30,1,1,30],
+    9: [14,17,17,15,1,1,14]
+  };
+  const digits = byId("digits");
+  digits.replaceChildren();
+  Array.from(String(status)).forEach((digit, index) => {
+    glyphs[digit].forEach((line, row) => {
+      for (let col = 0; col < 5; col++) {
+        const dot = document.createElementNS(digits.namespaceURI, "circle");
+        dot.setAttribute("cx", 3.5 + 7 * (col + 6 * index));
+        dot.setAttribute("cy", 3.5 + 7 * row);
+        dot.setAttribute("r", 3);
+        if (!(line & (16 >> col))) dot.classList.add("off");
+        digits.append(dot);
+      }
+    });
   });
 }
-copy.hidden = false;
-copy.addEventListener("click", async () => {
-  const current = document.querySelector(".terminal pre:not([hidden])");
-  try {
-    await navigator.clipboard.writeText(current.textContent);
-    copy.textContent = "Copied";
-  } catch {
-    window.getSelection().selectAllChildren(current);
-    copy.textContent = "Selected for copying";
+
+function bindTester() {
+  const tester = document.querySelector(".tester");
+  const scenarios = JSON.parse(tester.dataset.scenarios);
+  const modes = tester.querySelectorAll("[data-code-status]");
+  const retry = byId("retry");
+  const packets = tester.querySelector(".packets");
+  const example = JSON.parse(tester.dataset.events);
+  const total = example.reduce((sum, event) => sum + event.rows, 0);
+  for (let i = 0; i < total; i++) packets.append(document.createElement("i"));
+  for (const event of example) {
+    const label = document.createElement("b");
+    label.textContent = event.status;
+    if (event.status !== 200) label.className = "fault";
+    document.querySelector(".trace-strip").append(label);
   }
-  setTimeout(() => { copy.textContent = "Copy commands"; }, 2200);
-});
+
+  tester.querySelector(".controls").hidden = false;
+  byId("hint").hidden = false;
+  let mode = "429";
+  let step = 1;
+  function render() {
+    const trace = scenarios[mode];
+    const event = trace[step];
+    const done = step === trace.length - 1;
+    const failed = event.status !== 200;
+    const received = trace.slice(0, step + 1).reduce((sum, row) => sum + row.rows, 0);
+    const page = done ? 3 : 2;
+    const label = failed ? "Retry page 2" : done ? "Replay" : "Fetch page 3";
+    const message = {429: "Rate limited", 503: "Unavailable", 200: done ? "Sync complete" : "Page received"};
+    displayStatus(event.status);
+    byId("response").textContent = message[event.status];
+    byId("detail").textContent = failed ? "Retry after 0s" : "+" + event.rows + " invoices";
+    byId("page-no").textContent = "PAGE 0" + page;
+    byId("count").textContent = received + " of " + total + " invoices";
+    retry.querySelector("span").textContent = label;
+    retry.querySelector("use").setAttribute("href", "./icons.svg#" + (done ? "arrow-counter-clockwise" : failed ? "arrow-clockwise" : "arrow-right"));
+    byId("hint").textContent = failed ? "Choose a status code, then retry page 2." :
+      done ? "All 24 invoices arrived once, in order." : "The client kept the cursor. Fetch the last four invoices.";
+    for (const button of modes) button.setAttribute("aria-pressed", String(button.dataset.codeStatus === mode));
+    Array.from(packets.children).forEach((cell, i) => {
+      const active = i < received;
+      if (active && !cell.classList.contains("received") && !reduced.matches) {
+        cell.animate([{opacity: .3, transform: "scaleY(.4)"}, {opacity: 1, transform: "scaleY(1)"}], {...motion, delay: (i % 10) * 24});
+      }
+      cell.className = active ? "received" : failed && i < received + trace[step + 1].rows ? "next" : "";
+    });
+    byId("status").textContent = "Page " + page + ", HTTP " + event.status + ". " + message[event.status] + ". " + byId("count").textContent + ".";
+    refresh(tester.querySelector(".reading"));
+  }
+  for (const button of modes) button.addEventListener("click", () => {
+    mode = button.dataset.codeStatus;
+    step = 1;
+    render();
+  });
+  retry.addEventListener("click", () => {
+    step = step === scenarios[mode].length - 1 ? 1 : step + 1;
+    render();
+  });
+  render();
+}
+
+function bindSeeds() {
+  const sample = document.querySelector(".sample");
+  const samples = JSON.parse(sample.dataset.samples);
+  sample.querySelector(".sample-tools").hidden = false;
+  const buttons = sample.querySelectorAll("[data-seed]");
+  function show(seed) {
+    const body = byId("rows");
+    body.replaceChildren();
+    for (const invoice of samples[seed]) {
+      const row = body.insertRow();
+      for (const field of ["invoiceId", "vendorId", "amount"]) row.insertCell().textContent = invoice[field];
+    }
+    byId("batch").textContent = "SEED " + seed;
+    byId("sample-update").textContent = "Seed " + seed + ". First amount " + samples[seed][0].amount + ".";
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.seed === seed));
+    refresh(sample.querySelector(".paper"));
+  }
+  for (const button of buttons) button.addEventListener("click", () => show(button.dataset.seed));
+  show("42");
+}
+
+function bindQuickstart() {
+  const copy = byId("copy");
+  const buttons = document.querySelectorAll("[data-code]");
+  const tips = {
+    "start-code": "Leave the server running. Send requests from a second terminal.",
+    "read-code": "Use curl and jq. With seed 42, the first invoice has ID inv-0001.",
+    "fault-code": "Request invoices again. After the 429, wait one second and retry for a 200."
+  };
+  let timer;
+  const feedback = copy.querySelector("span");
+  function reset() {
+    clearTimeout(timer);
+    feedback.textContent = "Copy commands";
+    copy.querySelector("use").setAttribute("href", "./icons.svg#copy");
+  }
+  for (const button of buttons) button.addEventListener("click", () => {
+    for (const tab of buttons) tab.setAttribute("aria-pressed", String(tab === button));
+    for (const code of document.querySelectorAll(".terminal pre")) code.hidden = code.id !== button.dataset.code;
+    byId("shell").textContent = button.dataset.code === "start-code" ? "Terminal 1" : "Terminal 2";
+    byId("tip").textContent = tips[button.dataset.code];
+    refresh(byId(button.dataset.code));
+    reset();
+  });
+  document.querySelector(".steps-list").hidden = false;
+  document.querySelector(".bar").hidden = false;
+  byId("read-code").hidden = true;
+  byId("fault-code").hidden = true;
+  byId("tip").hidden = false;
+  copy.hidden = false;
+  copy.addEventListener("click", async () => {
+    const current = document.querySelector(".terminal pre:not([hidden])");
+    reset();
+    try {
+      await navigator.clipboard.writeText(current.textContent);
+      if (current.hidden) return;
+      feedback.textContent = "Copied";
+      copy.querySelector("use").setAttribute("href", "./icons.svg#check");
+    } catch {
+      if (current.hidden) return;
+      window.getSelection().selectAllChildren(current);
+      feedback.textContent = "Copy selection";
+    }
+    timer = setTimeout(reset, 2200);
+  });
+}
+
+function revealSections() {
+  if (reduced.matches) return;
+  const intro = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add("enter");
+      intro.unobserve(entry.target);
+    }
+  });
+  document.querySelectorAll(".block, .closing").forEach(section => intro.observe(section));
+  const claim = byId("claim");
+  for (const node of Array.from(claim.childNodes)) {
+    if (node.nodeType !== Node.TEXT_NODE) continue;
+    const words = node.textContent.split(" ").map(word => {
+      const span = document.createElement("span");
+      span.textContent = word;
+      return span;
+    });
+    node.replaceWith(...words.flatMap((word, i) => i ? [" ", word] : [word]));
+  }
+  const words = Array.from(claim.querySelectorAll("span"));
+  let frame;
+  function lightWords() {
+    frame = null;
+    const distance = window.innerHeight - claim.getBoundingClientRect().top;
+    const progress = distance / Math.min(320, window.innerHeight * .4);
+    words.forEach((word, i) => {
+      if (progress >= (i + 1) / words.length) word.classList.add("lit");
+    });
+    if (progress >= 1) {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    }
+  }
+  function schedule() {
+    frame ??= requestAnimationFrame(lightWords);
+  }
+  window.addEventListener("scroll", schedule, {passive: true});
+  window.addEventListener("resize", schedule);
+  schedule();
+}
+
+bindNavigation();
+bindTester();
+bindSeeds();
+bindQuickstart();
+revealSections();

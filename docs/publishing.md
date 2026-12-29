@@ -16,6 +16,18 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory "$preview/site"
 Open [the preview](http://127.0.0.1:8080). Retry the failed request and fetch the last page.
 Check each command tab and run the downloaded replay in a new directory. Stop the preview with Ctrl+C.
 
+## Check the interactive examples
+
+With the preview running, open another terminal at the project root. The browser check uses Chrome.
+It tries all three page responses, checks the invoice totals and switches seeds on mobile and desktop.
+
+```bash
+uv run --locked --with playwright==1.66.1 python tools/qa/check_landing.py http://127.0.0.1:8080/ --preview site/datathor.png
+```
+
+Inspect the 1200 by 630 image before committing it. Browser and system font rendering can change individual pixels.
+Omit `--preview` to run the checks without writing a file.
+
 ## Deploy
 
 The Pages workflow builds the guides from the [sidebar](../wiki/_Sidebar.md) and checks their links.

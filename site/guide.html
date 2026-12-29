@@ -7,31 +7,39 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
   <title>{title} | datathor</title>
   <link rel="icon" href="../datathor.svg">
+  <link rel="preload" href="../geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="../guides.css">
   <script defer src="../common.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="wrap">
-    <a class="brand" href="../index.html"><img src="../datathor.svg" alt="" width="36" height="36">datathor</a>
+  <header class="wrap guide-head title-4">
+    <a class="brand heading-5" href="../index.html"><img src="../datathor.svg" alt="" width="32" height="32">datathor</a>
     <nav aria-label="Main">
-      <a href="../index.html#start">Quickstart</a><a href="../index.html#examples">Examples</a><a href="../index.html#benchmarks">Benchmarks</a>
-      <a class="repo" href="https://github.com/Warkanlock/datathor">GitHub <span aria-hidden="true">↗</span></a>
+      <a href="../index.html#start">Quickstart</a>
+      <a href="../index.html#examples">Examples</a>
+      <a href="../index.html#benchmarks">Benchmarks</a>
     </nav>
+    <a class="guide-repo button-sm" href="https://github.com/Warkanlock/datathor">
+      <svg class="icon" aria-hidden="true"><use href="../icons.svg#github-logo"></use></svg> GitHub
+    </a>
   </header>
   <main class="wrap manual">
     <aside>
       <details open>
-        <summary>Browse guides</summary>
-        <nav aria-label="Guides">{navigation}</nav>
+        <summary class="title-3">Browse guides</summary>
+        <nav class="title-4" aria-label="Guides">{navigation}</nav>
       </details>
     </aside>
-    <article id="main">{article}</article>
+    <article id="main" class="body-3" tabindex="-1">{article}</article>
   </main>
-  <footer class="wrap">
+  <footer class="wrap caption-1">
     <a href="index.html">All guides</a>
-    <nav aria-label="Project"><a href="https://github.com/Warkanlock/datathor/blob/main/wiki/{source}">Markdown source</a><a href="#main">Back to top</a></nav>
+    <nav aria-label="Project">
+      <a href="https://github.com/Warkanlock/datathor/blob/main/wiki/{source}">Markdown source</a>
+      <a href="#main">Back to top</a>
+    </nav>
   </footer>
 </body>
 </html>
