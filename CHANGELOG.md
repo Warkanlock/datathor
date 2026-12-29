@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.7
+
+- `datathor serve` shows the dashboard URL first, followed by the API base URL. The header matches `--help`.
+- The URLs appear once the server listens. With `--port 0`, they include the port that the system chose.
+- Narrow terminals show each URL below its label. Redirect output or set `NO_COLOR=1` to keep the three plain lines.
+
 ## 0.4.6
 
 - Run `uvx datathor --help` for a quickstart and a list of commands. Command help includes options, defaults and usage examples.

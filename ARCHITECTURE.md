@@ -35,7 +35,9 @@ flowchart LR
 The CLI loads the server and generator when `serve` needs them.
 `datathor serve --seed 42` validates the built-in [starter spec](src/datathor/spec/starter.py) in memory.
 `datathor init` writes the same spec as JSON.
-Pass a file to `serve` to load your own spec. Both paths generate the dataset once, build the app and print the API and dashboard URLs.
+Pass a file to `serve` to load your own spec. Both paths generate the dataset once and build the app.
+The [startup handler](src/datathor/cli/startup.py) prints the URLs after Uvicorn binds the socket.
+It reads the port from the socket so that `--port 0` shows the assigned port.
 
 ## Spec and generation
 

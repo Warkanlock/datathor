@@ -80,9 +80,9 @@ datathor validate examples/connectors/tracker.json
 # ok: 11 entities, 14 endpoints, 9 references, 0 warnings
 
 datathor serve examples/connectors/tracker.json --port 9999 --seed 42
-# Serving tracker with seed 42, 332 rows across 11 entities
-# API        http://127.0.0.1:9999/api/v1
-# Dashboard  http://127.0.0.1:9999/_datathor
+# ● Serving tracker · Seed 42 · 332 rows · 11 entities
+# DASHBOARD  http://127.0.0.1:9999/_datathor
+# API BASE   http://127.0.0.1:9999/api/v1
 ```
 
 ## Read a task's comments in the dashboard

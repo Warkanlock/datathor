@@ -42,7 +42,7 @@ def prose() -> str:
 def test_the_tutorial_quotes_the_real_row_count(prose: str):
     dataset = generate(load(SPEC), seed=SEED)
     total = sum(len(rows) for rows in dataset.rows.values())
-    assert f"seed {SEED}, {total} rows across {len(dataset.rows)} entities" in prose
+    assert f"Seed {SEED} · {total} rows · {len(dataset.rows)} entities" in prose
 
 
 def test_the_tutorial_quotes_the_real_validate_line(prose: str):

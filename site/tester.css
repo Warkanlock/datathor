@@ -126,6 +126,31 @@ noscript .action { margin-top: 24px; text-decoration: none; }
 .terminal:has([aria-controls="serve-step"]:checked) #serve-step,
 .terminal:has([aria-controls="read-step"]:checked) #read-step,
 .terminal:has([aria-controls="fault-step"]:checked) #fault-step { visibility: visible; }
+.startup {
+  display: grid; container-type: inline-size; gap: .8em; margin-top: 1em;
+  font-size: clamp(.75rem, 2.5cqw, .875rem); line-height: 1.6; overflow-wrap: anywhere;
+}
+.startup .dim { color: #b6b6af; font-weight: 400; }
+.startup-title {
+  display: flex; justify-content: space-between; flex-wrap: wrap; font-weight: 700; padding-bottom: .5em;
+  background: linear-gradient(to right, var(--orange) 12ch, #555550 12ch) bottom / 100% 2px no-repeat;
+}
+.startup-title b { display: inline-block; width: 3ch; text-align: center; background: var(--orange); color: var(--ink); }
+.startup .signal { color: #208558; }
+.startup-urls { display: grid; grid-template-columns: 11ch 1fr; }
+.startup-urls b { color: var(--orange); }
+.startup-urls span { text-decoration: underline; text-underline-offset: .15em; }
+@container (width < 49ch) {
+  .startup-details { display: block; padding-left: 2ch; }
+  .startup-details .dim:first-child { display: none; }
+}
+@container (width < 43ch) {
+  .startup-urls { grid-template-columns: 1fr; }
+  .startup-urls span { padding-left: 2ch; }
+}
+@container (width < 34ch) {
+  .startup-details, .startup-urls span { padding-left: 0; }
+}
 .command-keys { display: flex; align-items: center; gap: 20px; padding-top: 20px; }
 .command-keys .keys { flex: 1; gap: 10px; }
 .command-keys .key { height: 48px; }

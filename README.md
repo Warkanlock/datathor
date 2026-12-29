@@ -23,12 +23,15 @@ uvx datathor serve --seed 42
 ```
 
 ```text
-Serving demo with seed 42, 225 rows across 2 entities
-API        http://127.0.0.1:9999/api/v1
-Dashboard  http://127.0.0.1:9999/_datathor
+● Serving demo · Seed 42 · 225 rows · 2 entities
+
+DASHBOARD  http://127.0.0.1:9999/_datathor
+API BASE   http://127.0.0.1:9999/api/v1
+
+Ctrl+C to stop
 ```
 
-Once the server starts, open the **Dashboard** URL printed in your terminal.
+Open the **Dashboard** URL in your browser. Use **API base** for your client.
 In [**Endpoints**](https://blog.ignaciobrasca.com/datathor/guides/Control-the-Mock.html#send-a-request), select `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**.
 The first page starts with `task-0001`. Choose **Next page** to see `task-0004`.
 [Follow the same request from a Python client](https://blog.ignaciobrasca.com/datathor/walkthrough.html#examples).

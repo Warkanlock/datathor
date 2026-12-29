@@ -122,7 +122,15 @@
             <div class="command" id="serve-step">
               <p class="prompt"><b>Terminal 1</b></p>
               <pre id="start-code"><code>uvx datathor serve --seed 42</code></pre>
-              <samp class="mono caption-2"><br>Serving demo with seed 42, 225 rows across 2 entities<br>API &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; http://127.0.0.1:9999/<wbr>api/v1<br>Dashboard &nbsp;http://127.0.0.1:9999/<wbr>_datathor</samp>
+              <samp class="startup mono">
+                <span class="startup-title"><span><b aria-hidden="true">ϟ</b> datathor <span class="dim">/</span> serve</span> <span class="dim">v{{VERSION}}</span></span>
+                <span><span class="signal" aria-hidden="true">●</span> Serving <b>demo</b><span class="startup-details"><span class="dim"> · </span>Seed 42 <span class="dim">·</span> 225 rows <span class="dim">·</span> 2 entities</span></span>
+                <span class="startup-urls">
+                  <b>DASHBOARD</b> <span>http://127.0.0.1:9999/_datathor</span>
+                  <b>API BASE</b> <span>http://127.0.0.1:9999/api/v1</span>
+                </span>
+                <span><b>Ctrl+C</b> <span class="dim">to stop</span></span>
+              </samp>
             </div>
             <div class="command" id="read-step">
               <p class="prompt"><b>Terminal 2</b> Get a token and read three tasks.</p>

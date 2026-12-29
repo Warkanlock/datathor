@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import socket
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -233,43 +234,104 @@ def test_serve_without_a_file_runs_the_starter_in_memory(tmp_path: Path, monkeyp
 
     monkeypatch.chdir(tmp_path)
     run = Mock()
-    monkeypatch.setattr("uvicorn.run", run)
+    monkeypatch.setattr("datathor.cli.startup.run_server", run)
     result = runner.invoke(app, ["serve", "--seed", "42"])
 
     assert result.exit_code == 0, result.output
     assert not list(tmp_path.iterdir())
     run.assert_called_once()
-    assert run.call_args.kwargs["host"] == "127.0.0.1"
-    assert run.call_args.kwargs["port"] == 9999
-    assert "http://127.0.0.1:9999/_datathor" in result.stdout
-    assert "http://127.0.0.1:9999/api/v1" in result.stdout
+    assert run.call_args.args[1:] == ("127.0.0.1", 9999)
     demo = loads(runner.invoke(app, ["init"]).stdout)
     server = run.call_args.args[0]
     assert server.state.spec == demo
     assert server.state.dataset == generate(demo, seed=42)
 
 
-def test_serve_keeps_explicit_specs_and_reports_the_bound_address(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_serve_keeps_explicit_specs_and_bind_options(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     run = Mock()
-    monkeypatch.setattr("uvicorn.run", run)
+    monkeypatch.setattr("datathor.cli.startup.run_server", run)
     path = tmp_path / "custom.json"
     runner.invoke(app, ["init", "--collection", "devices", "--out", str(path)])
     result = runner.invoke(app, ["serve", str(path), "--host", "::1", "--port", "8081"])
 
     assert result.exit_code == 0, result.output
-    assert "http://[::1]:8081/_datathor" in result.stdout
     server = run.call_args.args[0]
     assert server.state.dataset.seed == 0
     assert server.state.dataset.count("devices") == 100
-    assert run.call_args.kwargs["host"] == "::1"
-    assert run.call_args.kwargs["port"] == 8081
+    assert run.call_args.args[1:] == ("::1", 8081)
 
 
 def test_serve_rejects_an_explicit_invalid_spec_instead_of_running_the_demo(bad_spec: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     run = Mock()
-    monkeypatch.setattr("uvicorn.run", run)
+    monkeypatch.setattr("datathor.cli.startup.run_server", run)
     result = runner.invoke(app, ["serve", str(bad_spec)])
 
     assert result.exit_code == 1
     assert "entities.0.fields.name.type" in result.stderr
     run.assert_not_called()
+
+
+def test_serve_prints_the_bound_port_in_plain_logs(monkeypatch: pytest.MonkeyPatch) -> None:
+    import uvicorn
+
+    ports: list[int] = []
+
+    async def record_port(server: uvicorn.Server) -> None:
+        ports.append(server.servers[0].sockets[0].getsockname()[1])
+
+    monkeypatch.setattr(uvicorn.Server, "main_loop", record_port)
+    result = runner.invoke(app, ["serve", "--seed", "42", "--port", "0"])
+    assert result.exit_code == 0, result.output
+    assert result.stderr == ""
+    assert ports[0] > 0
+    assert result.stdout.splitlines() == [
+        "Serving demo with seed 42, 225 rows across 2 entities",
+        f"API        http://127.0.0.1:{ports[0]}/api/v1",
+        f"Dashboard  http://127.0.0.1:{ports[0]}/_datathor",
+    ]
+
+
+def test_serve_does_not_advertise_a_busy_port() -> None:
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        result = runner.invoke(app, ["serve", "--port", str(listener.getsockname()[1])])
+    assert result.exit_code != 0
+    assert result.stderr
+    assert result.stdout == ""
+
+
+@pytest.mark.parametrize("width", [40, 80])
+def test_startup_matches_help_and_keeps_urls_intact(width: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    from datathor.cli.startup import startup_message
+    from datathor.generate import generate
+    from datathor.spec import loads
+
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setenv("TERM", "xterm-256color")
+    monkeypatch.setenv("COLORTERM", "truecolor")
+    source = json.loads(runner.invoke(app, ["init", "--name", "sensor", "--collection", "devices"]).stdout)
+    source["entities"][0]["count"] = 1
+    source["base_path"] = "/v2"
+    spec = loads(json.dumps(source))
+    dataset = generate(spec, seed=42)
+
+    with app.make_context("datathor", [], color=True, terminal_width=width) as ctx:
+        message = startup_message(ctx, spec, dataset, "::1", 8081)
+        assert message.splitlines()[:2] == ctx.command.commands["serve"].make_context("serve", [], parent=ctx).get_help().splitlines()[:2]
+        assert "\x1b[38;2;246;107;56m" in message
+        text = click.unstyle(message)
+        assert max(map(len, text.splitlines())) <= width
+        assert "Serving sensor" in text
+        assert "Seed 42 · 1 row · 1 entity" in text
+        assert text.index("http://[::1]:8081/_datathor") < text.index("http://[::1]:8081/v2")
+        assert "Ctrl+C" in text
+
+        monkeypatch.setenv("NO_COLOR", "1")
+        plain = startup_message(ctx, spec, dataset, "::1", 8081)
+        assert plain.isascii()
+        assert "\x1b" not in plain
+        assert "Serving sensor with seed 42, 1 row across 1 entity" in plain
+        monkeypatch.delenv("NO_COLOR")
+        monkeypatch.setenv("TERM", "dumb")
+        assert startup_message(ctx, spec, dataset, "::1", 8081) == plain

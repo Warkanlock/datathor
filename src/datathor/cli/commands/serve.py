@@ -6,7 +6,7 @@ from pathlib import Path
 import click
 
 from datathor.cli.help import Command
-from datathor.cli.output import count_label, load_or_exit
+from datathor.cli.output import load_or_exit
 
 
 @click.command(cls=Command, epilog="datathor serve --seed 42\ndatathor serve spec.json --port 8080")
@@ -26,19 +26,9 @@ def serve(spec_path: Path | None, port: int, host: str, seed: int) -> None:
     for warning in spec.warnings:
         click.secho(f"warning: {warning}", fg="yellow", err=True)
 
-    import uvicorn
-
+    from datathor.cli.startup import run_server
     from datathor.generate import generate
     from datathor.server import build_app
-    from datathor.server.ui import UI_PREFIX
 
     dataset = generate(spec, seed=seed)
-    server = build_app(spec, dataset)
-
-    address = f"[{host}]" if ":" in host else host
-    base = f"http://{address}:{port}"
-    total = sum(len(rows) for rows in dataset.rows.values())
-    click.echo(f"Serving {spec.name} with seed {seed}, {count_label(total, 'row')} across {count_label(len(spec.entities), 'entity', 'entities')}")
-    click.echo(f"API        {base}{spec.base_path}")
-    click.echo(f"Dashboard  {base}{UI_PREFIX}")
-    uvicorn.run(server, host=host, port=port, log_level="warning")
+    run_server(build_app(spec, dataset), host, port)

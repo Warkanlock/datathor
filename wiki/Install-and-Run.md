@@ -7,12 +7,15 @@ uvx datathor serve --seed 42
 ```
 
 ```text
-Serving demo with seed 42, 225 rows across 2 entities
-API        http://127.0.0.1:9999/api/v1
-Dashboard  http://127.0.0.1:9999/_datathor
+● Serving demo · Seed 42 · 225 rows · 2 entities
+
+DASHBOARD  http://127.0.0.1:9999/_datathor
+API BASE   http://127.0.0.1:9999/api/v1
+
+Ctrl+C to stop
 ```
 
-Once the server starts, open the **Dashboard** URL printed in your terminal. The **Endpoints** tab handles authentication for you.
+Open the **Dashboard** URL in your browser. Use **API base** for your client. The **Endpoints** tab handles authentication for you.
 Select `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**. Choose **Next page** to request the next three tasks.
 
 To try the HTTP calls, leave the demo running and skip to step 4. To edit the API, stop the demo with `Ctrl+C` and follow steps 1 through 3.
@@ -27,10 +30,10 @@ datathor version
 ```
 
 Run `datathor --help` to list the commands. Use `datathor serve --help` to see the server defaults and examples.
-Set `NO_COLOR=1` for plain help. Redirected help uses plain text automatically.
+Set `NO_COLOR=1` for plain help and startup output. Redirected output uses plain text automatically.
 
 If your shell cannot find `datathor`, run `uv tool update-shell` and open a new terminal.
-To repeat the demo with version `0.4.6`, run `uvx datathor==0.4.6 serve --seed 42`.
+To repeat the demo with version `0.4.7`, run `uvx datathor==0.4.7 serve --seed 42`.
 
 ## 2. Create and check the spec
 
@@ -55,6 +58,8 @@ Use `datathor validate spec.json --strict` to fail a build on warnings.
 ```bash
 datathor serve spec.json --port 9999 --seed 42
 ```
+
+Use `--port 0` to let the system choose a free port. Use the port in the startup output for all requests.
 
 Leave this terminal open. In the [dashboard](Control-the-Mock.md), use **Records** to inspect the data as a table or JSON.
 The same spec, seed and package versions produce the same rows after a restart.
