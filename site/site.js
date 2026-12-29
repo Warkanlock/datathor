@@ -179,7 +179,7 @@ function bindClipboard(terminal) {
   const icon = copy.querySelector("use");
   const current = () => {
     const control = terminal.querySelector("input:checked");
-    return control ? byId(control.getAttribute("aria-controls")).querySelector("code") : terminal.querySelector("code");
+    return byId(control.getAttribute("aria-controls")).querySelector("pre code");
   };
   let timer;
   function reset() {

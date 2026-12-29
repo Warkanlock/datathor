@@ -139,11 +139,24 @@ noscript .action { margin-top: 24px; text-decoration: none; }
 .terminal :is(.o,.m,.mi,.mf,.kc,.k,.se) { color: #c6b8ff; }
 .terminal .na { color: #a5d4ff; white-space: nowrap; }
 .terminal .nb { font-weight: 600; }
-#start .display { display: grid; align-items: start; }
+.terminal .display { display: grid; }
 .command { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
 .terminal:has([aria-controls="serve-step"]:checked) #serve-step,
 .terminal:has([aria-controls="read-step"]:checked) #read-step,
-.terminal:has([aria-controls="fault-step"]:checked) #fault-step { visibility: visible; }
+.terminal:has([aria-controls="fault-step"]:checked) #fault-step,
+.terminal:has([aria-controls="events-step"]:checked) #events-step,
+.terminal:has([aria-controls="limit-step"]:checked) #limit-step,
+.terminal:has([aria-controls="verify-step"]:checked) #verify-step { visibility: visible; }
+#examples .text-link { display: flex; width: fit-content; }
+#examples .command { display: flex; flex-direction: column; }
+#examples pre { flex: 1; margin-bottom: 14px; }
+.terminal .result-note {
+  max-width: none; padding-top: 12px; border-top: 1px solid #3a3a36; font: 400 .875rem/1.5 Geist, sans-serif;
+  color: #c4c5be; overflow-wrap: anywhere;
+}
+.result-note code { font-size: .8125rem; color: #a3e1c9; }
+.client-settings { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; }
+.client-settings dd { min-width: 0; }
 .command-keys { display: flex; align-items: center; gap: 20px; padding-top: 20px; }
 .command-keys .keys { flex: 1; gap: 10px; }
 .command-keys .key { height: 48px; }
@@ -156,7 +169,6 @@ noscript .action { margin-top: 24px; text-decoration: none; }
 .command-keys input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
 .command-keys label:has(:focus-visible) { outline: 3px solid var(--link); outline-offset: 5px; }
 .command-keys .action { width: 24%; }
-.command-keys a { margin-inline: 4px auto; }
 .command-keys .action:focus-visible { outline-offset: 5px; }
 
 @container (max-width: 570px) {
@@ -170,11 +182,12 @@ noscript .action { margin-top: 24px; text-decoration: none; }
   .command-keys label { gap: 4px; }
 }
 @container (max-width: 420px) {
-  .terminal pre { font-size: .75rem; }
+  .terminal pre, .terminal .result-note, .result-note code { font-size: .75rem; }
+  .client-settings { column-gap: 10px; }
   .terminal .display { padding-inline: 10px; }
   .command-keys .action { width: 22%; font-size: .75rem; }
   .command-keys .icon { display: none; }
-  .command-keys label, .command-keys .action, .command-keys a { font-size: .8125rem; }
+  .command-keys label, .command-keys .action { font-size: .8125rem; }
   .command-keys label span { font-size: .75rem; }
 }
 @container (max-width: 340px) {

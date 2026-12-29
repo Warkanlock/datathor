@@ -152,7 +152,7 @@ def test_landing_highlights_without_changing_the_commands(tmp_path: Path) -> Non
     body = (tmp_path / "index.html").read_text(encoding="utf-8")
     commands = re.findall(r"<pre[^>]*><code>(.*?)</code></pre>", template, re.DOTALL)
     rendered = re.findall(r'<pre[^>]*><code class="language-bash">(.*?)</code></pre>', body, re.DOTALL)
-    assert len(commands) == len(rendered) == 4
+    assert len(commands) == len(rendered) == 6
     for original, block in zip(commands, rendered, strict=True):
         assert 'class="nb"' in block
         assert 'class="na"' in block
@@ -169,8 +169,41 @@ def test_public_install_commands_use_the_release_wheel(tmp_path: Path) -> None:
         html = (tmp_path / page).read_text(encoding="utf-8")
         commands = unescape(re.sub(r"</?span[^>]*>|<wbr>", "", html))
         assert re.findall(r"uv tool install ([^\s<]+)", commands) == [wheel]
-    home = (tmp_path / "index.html").read_text(encoding="utf-8")
-    assert f"uv run --with {wheel} python retry.py" in unescape(re.sub(r"</?span[^>]*>|<wbr>", "", home))
+
+
+def test_published_cursor_example_retries_page_two_and_matches_the_fixture(tmp_path: Path) -> None:
+    stage_site(tmp_path)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    commands = unescape(re.sub(r"</?span[^>]*>|<wbr>", "", html))
+    commands = re.sub(r"\\\n\s*", "", commands)
+    assert "datathor serve pagination-styles.json --seed 42 --port 9998" in commands
+    assert re.search(r"datathor generate pagination-styles\.json --seed 42 --out \S+", commands)
+    limit = re.search(r'<pre[^>]* id="limit-code"[^>]*>(.*?)</pre>', commands, re.DOTALL)[1]
+    fault = json.loads(re.search(r"-d '([^']+)'", limit)[1])
+
+    path = tmp_path / "pagination-styles.json"
+    spec = loads(path.read_text(encoding="utf-8"))
+    events = []
+    params = {"limit": "10"}
+    with TestClient(build_app(spec, generate(spec, seed=42))) as client:
+        assert client.post("/_datathor/api/faults", json=fault).status_code == 201
+        client.headers["Authorization"] = "Bearer demo"
+        for page, size in enumerate((10, 10, 10, 10, 7), start=1):
+            response = client.get("/v2/events/cursor", params=params)
+            if page == 2:
+                assert response.status_code == 429
+                assert response.headers["Retry-After"] == "1"
+                response = client.get("/v2/events/cursor", params=params)
+            body = response.raise_for_status().json()
+            assert len(body["items"]) == size
+            events.extend(body["items"])
+            params["cursor"] = body["pageInfo"]["nextPageCursor"]
+        assert params["cursor"] is None
+
+    fixture = tmp_path / "fixtures"
+    result = CliRunner().invoke(app, ["generate", str(path), "--seed", "42", "--out", str(fixture)])
+    assert result.exit_code == 0, result.output
+    assert events == json.loads((fixture / "event.json").read_text(encoding="utf-8"))
 
 
 def test_search_links_to_real_sections(tmp_path: Path) -> None:

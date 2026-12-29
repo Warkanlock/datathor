@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="Test pagination and retries against a local mock API. Define routes in JSON, generate seeded data with the Python CLI and trigger rate limits from the web UI.">
+  <meta name="description" content="Test pagination and retries against a local mock API. Define routes in JSON, generate seeded data with the datathor CLI and trigger rate limits from the web UI.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
   <title>datathor | Mock the API. Choose when it fails.</title>
   <link rel="canonical" href="https://blog.ignaciobrasca.com/datathor/">
   <meta property="og:title" content="datathor | Mock the API. Choose when it fails.">
-  <meta property="og:description" content="Test pagination and retries against a local mock API. Define routes in JSON, generate seeded data with the Python CLI and trigger rate limits from the web UI.">
+  <meta property="og:description" content="Test pagination and retries against a local mock API. Define routes in JSON, generate seeded data with the datathor CLI and trigger rate limits from the web UI.">
   <meta property="og:url" content="https://blog.ignaciobrasca.com/datathor/">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png?v={{IMAGE_VERSION}}">
@@ -122,8 +122,8 @@
               </div>
             </div>
             <noscript>
-              <a class="key action button-md" href="./retry.zip" download>
-                <svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg> Download replay (ZIP)
+              <a class="key action button-md" href="#examples">
+                <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg> Test a retry
               </a>
             </noscript>
             <p class="sr-only" role="status" id="status"></p>
@@ -229,11 +229,12 @@ curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=2' \
       <div class="split">
         <div>
           <p class="kicker caption-3 mono">03 / Examples</p>
-          <h2 class="heading-2" id="examples-title">Test a retry in Python.</h2>
-          <p>The Tracker example selects 28 of 120 tasks by date. Page two returns a 429. The client keeps the cursor and filter, retries and checks each task.</p>
-          <a class="text-link button-sm" download href="./retry.zip"><svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg> Download the example <span class="caption-4 mono">ZIP</span></a>
+          <h2 class="heading-2" id="examples-title">Did all 47 events arrive?</h2>
+          <p>Make datathor return a 429 on page two. Use the same seed to catch missing, duplicate or out-of-order events after the retry.</p>
+          <a class="text-link button-sm" download href="./pagination-styles.json"><svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg> Download the events spec <span class="caption-4 mono">JSON</span></a>
+          <a class="text-link button-sm" href="./guides/Pagination.html#retry-page-two">Follow the retry test <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a>
         </div>
-        <div class="console replay-code">
+        <div class="console">
           <span class="port in" aria-hidden="true"></span>
           <div class="terminal case">
             <div class="plate">
@@ -241,12 +242,40 @@ curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=2' \
               <span class="vents" aria-hidden="true"></span>
               <span class="caption-3 mono">Bash</span>
             </div>
-            <div class="display mono">
-              <p class="prompt"><b>retry.py</b> Run in the extracted directory.</p>
-              <pre id="retry-code"><code>uv run --with https://github.com/Warkanlock/datathor/releases/download/v0.3.0/datathor-0.3.0-py3-none-any.whl python retry.py</code></pre>
+            <div class="display mono" aria-live="polite">
+              <div class="command" id="events-step">
+                <p class="prompt"><b>Terminal 1</b> Run from the download directory.</p>
+                <pre id="events-code"><code>datathor validate pagination-styles.json --strict
+datathor serve pagination-styles.json --seed 42 --port 9998</code></pre>
+                <dl class="result-note client-settings" aria-label="Client settings">
+                  <dt>Base URL</dt><dd><code>http://127.0.0.1:9998</code></dd>
+                  <dt>First page</dt><dd><code>GET /v2/events/cursor?limit=10</code></dd>
+                  <dt>Header</dt><dd><code>Authorization: Bearer demo</code></dd>
+                </dl>
+              </div>
+              <div class="command" id="limit-step">
+                <p class="prompt"><b>Terminal 2</b> Set the rate limit before your client starts.</p>
+                <pre id="limit-code"><code>curl -fsS http://127.0.0.1:9998/_datathor/api/faults \
+  -H 'Content-Type: application/json' \
+  -d '{"path":"/events/cursor","status":429,"after":1,"times":1,"retry_after":1}'</code></pre>
+                <p class="result-note">Send <code>pageInfo.nextPageCursor</code> as <code>cursor</code>. On a 429, wait one second and retry the same URL.</p>
+              </div>
+              <div class="command" id="verify-step">
+                <p class="prompt"><b>Terminal 2</b> Save the events as one array in actual.json.</p>
+                <pre id="verify-code"><code>expected=$(mktemp -d)
+datathor generate pagination-styles.json --seed 42 \
+  --out "$expected"
+jq -es 'length == 2 and .[0] == .[1]' \
+  "$expected/event.json" actual.json</code></pre>
+                <p class="result-note"><code>true</code> means all 47 events match in order. If you get <code>false</code>, check that page two starts with <code>evt-0011</code>.</p>
+              </div>
             </div>
             <div class="command-keys">
-              <a class="text-link button-sm" href="https://github.com/Warkanlock/datathor/blob/main/examples/retry.py">Inspect the Python client <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
+              <div class="keys" role="group" aria-label="Retry test commands">
+                <label class="key button-sm"><input type="radio" name="events" aria-controls="events-step" checked><span>1</span> Serve</label>
+                <label class="key button-sm"><input type="radio" name="events" aria-controls="limit-step"><span>2</span> Limit</label>
+                <label class="key button-sm"><input type="radio" name="events" aria-controls="verify-step"><span>3</span> Check</label>
+              </div>
               <button class="key action button-sm" type="button" aria-live="polite" hidden>
                 <svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg><span>Copy</span>
               </button>
@@ -256,7 +285,7 @@ curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=2' \
       </div>
       <ul class="examples">
         <li><a href="./minimal.json" download>Task comments</a><span>Compare embedded comments with the rows from the comments endpoint.</span><small class="caption-4 mono">JSON <svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg></small></li>
-        <li><a href="./pagination-styles.json" download>Pagination</a><span>Fetch the same 47 events with seven paging styles.</span><small class="caption-4 mono">JSON <svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg></small></li>
+        <li><a href="./guides/Pagination.html#choose-a-style">Pagination</a><span>Compare seven ways to page through the same events.</span><small class="caption-4 mono">Guide <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></small></li>
         <li><a href="./guides/Point-a-Connector-at-the-Mock.html">Your own client</a><span>Fail the second request and compare all 120 documents with a fixture.</span><small class="caption-4 mono">Guide <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></small></li>
         <li><a href="./guides/Make-the-API-Fail.html">Fault injection</a><span>Distinguish a slow response from a broken connection.</span><small class="caption-4 mono">Guide <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></small></li>
         <li><a href="https://github.com/Warkanlock/datathor/blob/main/docs/recipes/ci.md">CI setup</a><span>Start a server per job and wait for it to respond.</span><small class="caption-4 mono">Guide <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></small></li>
@@ -278,8 +307,8 @@ curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=2' \
       <h2 class="heading-2" id="faq-title">Using datathor</h2>
       <dl class="faq">
         <div>
-          <dt>Does my client need to use Python?</dt>
-          <dd>Any HTTP client can call the local server. Python tests can also <a href="./guides/Test-a-Client.html">run the mock in memory</a> without opening a port.</dd>
+          <dt>Which clients can use datathor?</dt>
+          <dd>Any HTTP client can call the local server. <a href="./guides/Point-a-Connector-at-the-Mock.html">Set your client’s base URL</a> to the mock and use the authentication method in the spec.</dd>
         </div>
         <div>
           <dt>Can I choose my own collection name?</dt>

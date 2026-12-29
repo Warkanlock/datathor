@@ -40,31 +40,34 @@ def check_seeds(page: Page) -> None:
         expect(rows).to_have_text(first, use_inner_text=True)
 
 
+COMMANDS = {"start": ("start", "read", "fault"), "examples": ("events", "limit", "verify")}
+
+
 def check_commands(page: Page) -> None:
-    terminal = page.locator("#start .terminal")
-    first = terminal.get_by_role("radio", name="1 Start")
-    first.check()
-    for name in ("start", "read", "fault"):
-        if name != "start":
-            terminal.get_by_role("radio", checked=True).press("ArrowRight")
-        expect(terminal.locator("pre:visible")).to_have_count(1)
-        expect(page.locator(f"#{name}-code")).to_be_visible()
-    first.check()
+    for section, steps in COMMANDS.items():
+        terminal = page.locator(f"#{section} .terminal")
+        first = terminal.get_by_role("radio").first
+        first.check()
+        for index, name in enumerate(steps):
+            if index:
+                terminal.get_by_role("radio", checked=True).press("ArrowRight")
+            expect(terminal.locator("pre:visible")).to_have_count(1)
+            expect(page.locator(f"#{name}-code")).to_be_visible()
+        first.check()
 
 
 def check_copy(page: Page) -> None:
     # Avoid changing the user's clipboard.
     page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: {writeText: text => {window.copied = text;}}})")
-    for code in ("start", "read", "fault", "retry"):
-        snippet = page.locator(f"#{code}-code")
-        if code != "retry":
-            panel = snippet.locator("..").get_attribute("id")
-            page.locator(f'input[aria-controls="{panel}"]').check()
-        button = page.locator(".terminal").filter(has=snippet).get_by_role("button")
-        button.click()
-        expect(button).to_have_text("Copied")
-        if page.evaluate("window.copied") != snippet.text_content():
-            raise ValueError(f"Copy changed the {code} command")
+    for section, steps in COMMANDS.items():
+        terminal = page.locator(f"#{section} .terminal")
+        for index, code in enumerate(steps):
+            terminal.get_by_role("radio").nth(index).check()
+            button = terminal.get_by_role("button")
+            button.click()
+            expect(button).to_have_text("Copied")
+            if page.evaluate("window.copied") != page.locator(f"#{code}-code").text_content():
+                raise ValueError(f"Copy changed the {code} command")
 
 
 def share_preview(page: Page, output: Path) -> None:
@@ -98,9 +101,15 @@ def main() -> None:
                 raise ValueError(f"Horizontal overflow at {width}px")
         fallback = browser.new_page(java_script_enabled=False)
         fallback.goto(args.url)
-        download = fallback.get_by_role("figure", name="Interactive task sync replay").get_by_role("link", name="Download replay (ZIP)")
-        download.click(trial=True)
-        expect(download).to_have_attribute("href", "./retry.zip")
+        link = fallback.get_by_role("figure", name="Interactive task sync replay").get_by_role("link", name="Test a retry")
+        expect(link).to_have_attribute("href", "#examples")
+        with fallback.expect_download() as event:
+            fallback.get_by_role("link", name="Download the events spec").click()
+        if event.value.suggested_filename != "pagination-styles.json":
+            raise ValueError("Unexpected spec filename")
+        fallback.get_by_role("link", name="Follow the retry test").click()
+        expect(fallback.locator("#retry-page-two")).to_be_in_viewport()
+        fallback.go_back()
         check_commands(fallback)
         fallback.close()
         if args.preview:

@@ -107,7 +107,12 @@ curl -X POST localhost:9999/_datathor/api/faults \
 Use `status` to return an HTTP error, `slow` to delay a response or `truncate` to shorten a page and keep its pagination keys.
 To test a broken connection, choose `close`. The mock sends `200` and interrupts the response body.
 
-## Replay a task sync
+## Check a retry against the original data
+
+[Run the 47-event test](https://blog.ignaciobrasca.com/datathor/#examples) with your own HTTP client or [follow the curl example](https://blog.ignaciobrasca.com/datathor/guides/Pagination.html#retry-page-two).
+Set datathor to return a 429 on the second request. Use `datathor generate` with the same seed to check for missing, repeated or out-of-order events.
+
+### Replay a task sync in memory
 
 Run the [Python example](examples/retry.py) from a checkout, or [download it with the spec](https://blog.ignaciobrasca.com/datathor/retry.zip).
 
