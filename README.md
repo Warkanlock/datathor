@@ -4,16 +4,16 @@
 
 # datathor
 
-**Run a local mock API from JSON. Reproduce pagination, rate limits and retries with seeded data, a Python CLI and a web UI.**
+**Mock the API. Choose when it fails.**
 
 [Interactive guide](https://blog.ignaciobrasca.com/datathor/) · [Quickstart](#quickstart) · [Examples](examples/) · [Guides](https://blog.ignaciobrasca.com/datathor/guides/) · [Benchmarks](docs/benchmarks.md)
 
 </div>
 
-Define routes, authentication and response shapes in a JSON spec. Run the mock over HTTP or in memory with Python.
+Datathor runs a local mock API for testing pagination and retries. Define routes and response shapes in JSON.
+Generate seeded data with the Python CLI and schedule failures in the web UI. You can also run the mock in memory from Python.
 
-Run the [quickstart](#quickstart) with seed `42`. Inspect 200 tasks in the web UI and schedule a `429` on page two.
-Check that your client retries the same cursor and returns each task once.
+Set the [quickstart](#quickstart) mock to return `429` on page two. Check that your client retries the same cursor and fetches all 200 tasks exactly once.
 
 To model your own API, [install datathor](#quickstart) and choose a collection name.
 

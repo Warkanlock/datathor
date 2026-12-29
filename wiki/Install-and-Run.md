@@ -1,6 +1,6 @@
 # Install and run datathor
 
-Run a local mock API from JSON. Read the first task and look up its project.
+Start the mock server, read a task and look up its project. Then trigger a rate limit and retry the request.
 Use Python 3.11 or newer, uv, curl and jq.
 
 ## 1. Install the command

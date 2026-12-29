@@ -112,7 +112,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   margin: 24px 0; max-width: 680px;
   background: linear-gradient(90deg, #000, #666); background-clip: text; color: transparent;
 }
-.lead { max-width: min(680px, 39ch); }
+.lead { max-width: min(680px, 39ch); text-wrap: balance; }
 .pitch .primary { margin: 32px 0 24px; }
 .meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .meta span { color: #aaa9a3; }

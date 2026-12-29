@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="Run a local mock API from JSON. Reproduce pagination, rate limits and retries with seeded data, a Python CLI and a web UI.">
+  <meta name="description" content="Test pagination and retries against a local mock API. Define routes in JSON, generate seeded data with the Python CLI and trigger rate limits from the web UI.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
-  <title>datathor | Run a local mock API from JSON</title>
+  <title>datathor | Mock the API. Choose when it fails.</title>
   <link rel="canonical" href="https://blog.ignaciobrasca.com/datathor/">
-  <meta property="og:title" content="datathor | Run a local mock API from JSON">
-  <meta property="og:description" content="Reproduce pagination, rate limits and retries with seeded data, a Python CLI and a web UI.">
+  <meta property="og:title" content="datathor | Mock the API. Choose when it fails.">
+  <meta property="og:description" content="Test pagination and retries against a local mock API. Define routes in JSON, generate seeded data with the Python CLI and trigger rate limits from the web UI.">
   <meta property="og:url" content="https://blog.ignaciobrasca.com/datathor/">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="The datathor task replay shows a 429 rate limit on page two.">
+  <meta property="og:image:alt" content="Mock the API. Choose when it fails. The datathor replay shows a 429 rate limit on page two.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./datathor.svg">
   <link rel="preload" href="./geist.woff2" as="font" type="font/woff2" crossorigin>
@@ -41,9 +41,9 @@
     <section class="hero wrap" aria-labelledby="headline">
       <div class="pitch">
         <a class="version caption-1" href="https://github.com/Warkanlock/datathor/releases/tag/v0.3.0"><i></i> v0.3.0 <span>Release notes</span> <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
-        <h1 class="heading-1" id="headline">Run a local<br>mock API from JSON.</h1>
-        <p class="lead body-7">Reproduce pagination, rate limits and retries with seeded data, a Python CLI and a web UI.</p>
-        <a class="primary button-md" href="#start"><svg class="icon" aria-hidden="true"><use href="./icons.svg#terminal"></use></svg> Start a local API <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg></a>
+        <h1 class="heading-1" id="headline">Mock the API.<br>Choose when it fails.</h1>
+        <p class="lead body-7">Define a local API in JSON. Trigger a 429 on page two and see if your client retries without skipping a record.</p>
+        <a class="primary button-md" href="#start"><svg class="icon" aria-hidden="true"><use href="./icons.svg#terminal"></use></svg> Start a mock API <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg></a>
         <p class="meta caption-2">Python 3.11+ <span aria-hidden="true">/</span> MIT license <span aria-hidden="true">/</span> 7 pagination styles</p>
       </div>
 
@@ -255,7 +255,7 @@ curl -i 'http://127.0.0.1:9999/api/v1/tasks?page-size=2' \
         <h2 class="heading-3">Run the mock on your machine.</h2>
         <p>Free under the MIT license. No account required.</p>
       </div>
-      <a class="primary button-md" href="#start"><svg class="icon" aria-hidden="true"><use href="./icons.svg#terminal"></use></svg> Start a local API <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a>
+      <a class="primary button-md" href="#start"><svg class="icon" aria-hidden="true"><use href="./icons.svg#terminal"></use></svg> Start a mock API <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a>
     </section>
   </main>
   <footer class="wrap">

@@ -1,6 +1,6 @@
 # Integration guides
 
-Run a local mock API from JSON. Reproduce pagination, rate limits and retries with seeded data, a Python CLI and a web UI.
+Test pagination and retries against a local mock API. Define routes in JSON, generate seeded data with the Python CLI and trigger rate limits from the web UI.
 
 ## Start a mock API
 
