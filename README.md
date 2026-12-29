@@ -4,13 +4,15 @@
 
 # datathor
 
-**Mock the API. Choose when it fails.**
+**Build your integration without the live API.**
 
 [Interactive guide](https://blog.ignaciobrasca.com/datathor/) · [Quickstart](https://blog.ignaciobrasca.com/datathor/#start) · [Examples](https://github.com/Warkanlock/datathor/tree/main/examples) · [Documentation](https://blog.ignaciobrasca.com/datathor/guides/) · [Benchmarks](https://github.com/Warkanlock/datathor/blob/main/docs/benchmarks.md)
 
 </div>
 
-Datathor runs a local mock API from JSON. Reproduce pagination, rate limits and retries with seeded data, a Python CLI and a web dashboard.
+Use the API docs to [draft a JSON spec](https://blog.ignaciobrasca.com/datathor/guides/Import-an-Artifact.html) for the endpoints your client calls. Datathor serves those routes on your machine with generated data. Point your client at the local server to work without production credentials or a sandbox.
+
+Keep the same spec, seed and package versions to reproduce the same records in CI. Use the dashboard to slow down a request or return an error on the exact call you choose.
 
 ## Quickstart
 

@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="Test pagination and retries against a local mock API. Define routes in JSON, generate seeded data with the datathor CLI and trigger rate limits from the web UI.">
+  <meta name="description" content="Build and test integrations without calling the live API. Use its docs to create a local mock server with repeatable data and errors you control.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
-  <title>datathor | Mock the API. Choose when it fails.</title>
+  <title>datathor | Build your integration without the live API.</title>
   <link rel="canonical" href="https://blog.ignaciobrasca.com/datathor/">
-  <meta property="og:title" content="datathor | Mock the API. Choose when it fails.">
-  <meta property="og:description" content="Test pagination and retries against a local mock API. Define routes in JSON, generate seeded data with the datathor CLI and trigger rate limits from the web UI.">
+  <meta property="og:title" content="datathor | Build your integration without the live API.">
+  <meta property="og:description" content="Build and test integrations without calling the live API. Use its docs to create a local mock server with repeatable data and errors you control.">
   <meta property="og:url" content="https://blog.ignaciobrasca.com/datathor/">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png?v={{IMAGE_VERSION}}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Mock the API. Choose when it fails. The datathor replay shows a 429 rate limit on page two.">
+  <meta property="og:image:alt" content="Build your integration without the live API. The datathor replay shows a 429 rate limit on page two.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./datathor.svg">
   <link rel="preload" href="./geist.woff2" as="font" type="font/woff2" crossorigin>
@@ -55,9 +55,9 @@
     </svg>
     <section class="hero wrap" aria-labelledby="headline">
       <div class="pitch">
-        <a class="version caption-1" href="https://github.com/Warkanlock/datathor/releases/tag/v0.4.2"><i></i> v0.4.2 <span>Release notes</span> <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
-        <h1 class="heading-1" id="headline">Mock the API.<br>Choose when it fails.</h1>
-        <p class="lead body-7">Define a local API in JSON. Trigger a 429 on page two and see if your client retries without skipping a record.</p>
+        <a class="version caption-1" href="https://github.com/Warkanlock/datathor/releases/tag/v0.4.3"><i></i> v0.4.3 <span>Release notes</span> <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
+        <h1 class="heading-1" id="headline">Build your integration<br>without the live API.</h1>
+        <p class="lead body-7">Use the API docs to <a href="./guides/Import-an-Artifact.html">draft a JSON spec</a>. Datathor runs a local mock server with repeatable data and errors you control.</p>
         <a class="primary button-md" href="#start"><svg class="icon" aria-hidden="true"><use href="./icons.svg#terminal"></use></svg> Start a mock API <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg></a>
       </div>
 
@@ -349,6 +349,10 @@ curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=3' \
       <p class="kicker caption-3 mono">05 / FAQ</p>
       <h2 class="heading-2" id="faq-title">Using datathor</h2>
       <dl class="faq">
+        <div>
+          <dt>How do I recreate an API from its docs?</dt>
+          <dd>Start with one endpoint your client calls. Copy the response fields into an <a href="./guides/Import-an-Artifact.html">entity list</a> and run <code>datathor import</code> to generate a draft spec. Add the route and check the local response against the documented example.</dd>
+        </div>
         <div>
           <dt>Which clients can use datathor?</dt>
           <dd>Any HTTP client can call the local server. <a href="./guides/Point-a-Connector-at-the-Mock.html">Set your client’s base URL</a> to the mock and use the authentication method in the spec.</dd>

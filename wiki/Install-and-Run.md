@@ -19,7 +19,7 @@ To try the HTTP calls, leave the demo running and skip to step 4. To edit the AP
 
 ## 1. Install the command
 
-Install the CLI from [PyPI](https://pypi.org/project/datathor/). If you used uv to install a GitHub wheel, the same command switches future updates to PyPI.
+Install the CLI from [PyPI](https://pypi.org/project/datathor/). To upgrade an existing installation or switch from a GitHub wheel, run `uv tool install --upgrade datathor`.
 
 ```bash
 uv tool install datathor
@@ -27,7 +27,7 @@ datathor version
 ```
 
 If your shell cannot find `datathor`, run `uv tool update-shell` and open a new terminal.
-To repeat the demo with version `0.4.2`, run `uvx datathor==0.4.2 serve --seed 42`.
+To repeat the demo with version `0.4.3`, run `uvx datathor==0.4.3 serve --seed 42`.
 
 ## 2. Create and check the spec
 
@@ -144,7 +144,7 @@ Edit the fields in `devices.json` and restart the server to try a different resp
 ## Use another spec
 
 - [Write a spec](Write-a-Spec.md) to change the starter data and routes.
-- [Import an artifact](Import-an-Artifact.md) if you have a JSON file with an `entities` list.
+- [Draft a spec from API docs](Import-an-Artifact.md) with a JSON list of entities and fields.
 - [Compare examples](Compare-Examples.md) to choose a complete workflow from the repository.
 - [Test a client](Test-a-Client.md) to run the mock in a test suite.
 

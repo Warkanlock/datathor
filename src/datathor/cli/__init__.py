@@ -6,7 +6,7 @@ from datathor.cli.commands import artifact, fixtures, scaffold, serve, validate,
 
 app = typer.Typer(
     name="datathor",
-    help="Define a mock API in JSON, generate seeded data and test how your client handles pagination and retries.",
+    help="Run a local mock server from a JSON spec. Test integrations with repeatable data and errors you control.",
     no_args_is_help=True,
     add_completion=False,
 )

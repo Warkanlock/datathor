@@ -1,5 +1,7 @@
 # Build your first mock API
 
+Build and test an integration without calling the live API. Use the demo below or [draft a spec from the API docs](Import-an-Artifact.md) for your own client.
+
 Start a local API with 200 tasks and 25 projects. The demo uses [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or newer. You can run it without a checkout or a JSON file.
 
 ```bash

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3
+
+- Follow the new guide to turn documented response fields into a local mock server with `datathor import`.
+- The README, website and CLI help now explain how to develop an integration without calling the live API.
+
 ## 0.4.2
 
 - Start the demo with `uvx datathor serve --seed 42`. Install the CLI with `uv tool install datathor`.

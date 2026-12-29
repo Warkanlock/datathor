@@ -10,7 +10,7 @@
 - [Write a spec](Write-a-Spec.md)
 - [Pagination](Pagination.md)
 - [Authentication](Authenticate-a-Client.md)
-- [Import an artifact](Import-an-Artifact.md)
+- [From API docs to a mock](Import-an-Artifact.md)
 
 **Test a client**
 

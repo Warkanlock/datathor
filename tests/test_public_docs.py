@@ -4,8 +4,9 @@ import csv
 import hashlib
 import json
 import re
+import tomllib
 import zipfile
-from html import unescape
+from html import escape, unescape
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -60,6 +61,10 @@ def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path
     for asset in ("style.css", "tester.css", "site.js", "playground-data.js", "playground.js", "datathor.png", "tasks.py", "task-0001.png", "task-0002.png", "task-0003.png"):
         version = hashlib.sha256((tmp_path / asset).read_bytes()).hexdigest()[:12]
         assert f'{asset}?v={version}"' in html
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    summary = escape(project["description"], quote=False)
+    assert f'name="description" content="{summary}"' in html
+    assert f'property="og:description" content="{summary}"' in html
     assert 'property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png?v=' in html
     image = (tmp_path / "datathor.png").read_bytes()
     assert image == (ROOT / "site/datathor.png").read_bytes()

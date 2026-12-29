@@ -1,11 +1,31 @@
-# Import an artifact
+# Import a field list from API docs
 
-`datathor import` reads a UTF-8 JSON file that lists entities and fields.
-It writes a draft spec and reports the decisions you need to make before a client can use it.
+Start with one endpoint your client calls. Use the documented response to describe its fields in JSON.
+`datathor import` turns that field list into a draft spec. You add the route and check the result against the docs.
+
+## Read the endpoint description
+
+Suppose the docs for `GET /datasets` say the response contains an `items` array. Each item describes a dataset.
+
+| What the docs say | What to put in the spec |
+|---|---|
+| `key` uniquely identifies a dataset. | Use `key` as the ID field. |
+| `rows` is an integer and `available` is a boolean. | Keep both field types so your client receives numbers and booleans. |
+| `created_at` contains a UTC timestamp. | Check that the importer selects `iso_datetime`. |
+| `tags` contains one to three strings. | Add a list generator after the import. |
 
 ## Prepare the input file
 
-Save this entity list as `catalog-entities.json`. Each dataset has a key, a row count, an availability flag, a creation time and tags.
+You can write the field list by hand or ask a coding assistant to extract it.
+Give the assistant the endpoint docs, this prompt and the example JSON below.
+
+```text
+Read the response schema for GET /datasets. Use the example below as the input format for datathor import.
+Create one entity for each type of record in items. Keep the documented field names and types.
+Set id_field to the unique identifier. List any missing details separately so I can review them.
+```
+
+Save the entity list as `catalog-entities.json` in UTF-8. The importer reads this file locally. It does not fetch the documentation URL.
 
 ```json
 {
@@ -93,6 +113,8 @@ The complete `catalog.json` spec looks like this.
 
 ## Check the response
 
+Check the spec and start the mock. Keep the spec, seed and package versions fixed to generate the same records again.
+
 ```bash
 datathor validate catalog.json --strict
 datathor serve catalog.json --port 9999 --seed 42
@@ -116,6 +138,9 @@ curl -fsS localhost:9999/datasets | jq '{count: (.items | length), first: .items
   }
 }
 ```
+
+Compare the field names and types with the docs. Check that `tags` contains one to three strings.
+[Point your client](Point-a-Connector-at-the-Mock.md) at `http://127.0.0.1:9999` and request `/datasets`. The client now reads the local data.
 
 ## Artifact keys
 
