@@ -21,14 +21,14 @@ The test uses the [ledger example](Build-a-Ledger-Mock.md) with seed `42`. Of 12
 `updatedDate >= 2024-01-01T00:00:00Z`. The test requests ten records at a time.
 
 1. Get a token from `POST /connect/token`.
-2. Send `updatedDate=2024-01-01T00:00:00Z` and `page-size=10` with each invoice request.
-3. After page one, send this fault with `POST` to `/_datathor/api/faults`.
+2. Before the first invoice request, send this fault with `POST` to `/_datathor/api/faults`.
 
 ```json
-{"path":"/invoices","status":429,"retry_after":0,"times":1}
+{"path":"/invoices","status":429,"retry_after":0,"after":1}
 ```
 
-The fault names the route without `/api/v1`. Zero seconds keeps this test fast.
+Send `updatedDate=2024-01-01T00:00:00Z` and `page-size=10` with each invoice request.
+The `after` count lets the first request through. The fault names the route without `/api/v1`. Zero seconds keeps this test fast.
 Use a positive delay and a controlled clock to test retry timing.
 
 | Request to `/api/v1/invoices` | HTTP | Rows | Client action |
@@ -50,7 +50,7 @@ assert actual == expected
 ```
 
 To test your connector, replace the call to `walk_rows` with the connector's sync method.
-Route its HTTP requests through the test client. Add the fault after the first page.
+Route its HTTP requests through the test client. Schedule the fault before the sync starts.
 Derive the expected rows from the dataset independently of the HTTP responses.
 For clients that require a real socket, use [Test a client](Test-a-Client.md).
 
@@ -61,6 +61,6 @@ For clients that require a real socket, use [Test a client](Test-a-Client.md).
 | Zero invoices | Check that the endpoint maps the timestamp with `gte`. |
 | A repeated first page | Compare the cursor on the failed request with the retry. |
 | More than 24 rows | Check the cutoff on every request. |
-| No rate limit | Add the fault after page one. Check the path and the token. |
+| No rate limit | Set `after` to `1` before the first request. Check the path and the token. |
 
 [Pagination](Pagination.md) · [Make the API fail](Make-the-API-Fail.md) · [Measure performance](Measure-Performance.md)

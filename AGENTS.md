@@ -1,6 +1,6 @@
 # datathor — Agent Guide
 
-datathor is a CLI that boots a local mock of a third-party API from a small spec file.
+datathor is a CLI that boots a local mock API from a JSON spec.
 Read [ARCHITECTURE.md](ARCHITECTURE.md) for the module map and the rules that must
 hold.
 
@@ -67,7 +67,7 @@ state and ships in the same process. Do not move it out of `server/`.
 **Determinism is load-bearing.** `generate(spec, seed)` gives byte-identical output for
 the same inputs. Tests compare full payloads, not lengths.
 
-**Pagination is per endpoint.** One vendor API often ships two mechanics.
+**Pagination is per endpoint.** Two routes can use different pagination styles.
 
 **A short page is the stop signal** for `offset` and `page` styles. An exact multiple ends with an empty page.
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -42,6 +43,7 @@ def _summary(request: Request) -> dict[str, Any]:
     dataset = request.app.state.dataset
     return {
         "name": spec.name,
+        "pid": os.getpid(),
         "base_path": spec.base_path,
         "seed": dataset.seed,
         "auth": spec.auth.model_dump(mode="json"),

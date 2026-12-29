@@ -1,7 +1,7 @@
 [project]
 name = "datathor"
-version = "0.1.0"
-description = "Run a local mock of a third-party API from a small hand-written spec, with deterministic fake data and a web UI"
+version = "0.2.0"
+description = "Test API clients with repeatable data, pagination and scheduled failures on a local HTTP server"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

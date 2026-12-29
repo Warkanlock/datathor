@@ -63,16 +63,32 @@ Set these values in the test configuration before the client starts.
 Run the client once. Expect 120 distinct bills. Compare the first two pages with the curl results.
 A `401` means the client needs a token from the running mock.
 
-## 4. Test the retry
+## 4. Fail the second bill request
 
-Add a fault before the next run.
+Schedule one rate limit before starting the next sync. Start with a new client checkpoint so it reads from the first page.
 
 ```bash
 curl -fsS localhost:9999/_datathor/api/faults \
   -H 'Content-Type: application/json' \
-  -d '{"path":"/bills","status":429,"retry_after":1,"times":2}'
+  -d '{"path":"/bills","after":1,"status":429,"retry_after":1}'
 ```
 
-The next two authenticated bill requests return `429` with `Retry-After: 1`.
-Check that the client waits, retries the same URL, and still reads all 120 bills.
-For a failure partway through a collection, see [Test an invoice sync](Test-an-Invoice-Sync.md).
+Run your client with one request at a time. The first bill request succeeds. The second returns `429` with `Retry-After: 1`.
+Check that the client waits one second and retries the same URL. With three bills per page, expect 41 attempts. Forty succeed and one returns `429`.
+The counter includes all authenticated bill requests. Use the control panel summary for readiness checks.
+
+## 5. Catch a missing or repeated bill
+
+Save the records your client received as one JSON array in `actual.json`, in arrival order, before any transformations.
+Generate the expected records from the same spec and seed. Use a fresh output directory.
+
+```bash
+EXPECTED=$(mktemp -d)
+uv run datathor generate examples/connectors/cards.json --seed 42 --out "$EXPECTED"
+jq -e -s 'length == 2 and (.[0] | length) == 120 and .[0] == .[1]' "$EXPECTED/bill.json" actual.json
+```
+
+The comparison prints `true` and exits with code zero when all fields and positions match.
+A duplicated bill can replace another bill without changing the count. This check catches both errors.
+
+For a filtered sync with a cursor, see [Test an invoice sync](Test-an-Invoice-Sync.md).

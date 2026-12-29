@@ -10,7 +10,7 @@ from uuid import UUID
 
 import pytest
 
-from datathor.generate.engine import GenerationError, generate
+from datathor.generate.engine import generate
 from datathor.spec import FieldType, SpecError, load, loads
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples"
@@ -244,16 +244,12 @@ def test_every_reference_points_at_an_existing_value():
 
 
 def test_a_reference_to_an_empty_entity_names_the_field():
-    spec = loads(
-        _spec_text(
-            [
-                {"name": "vendor", "id_field": "id", "count": 0, "fields": {"id": "string"}},
-                {"name": "invoice", "id_field": "id", "count": 3, "fields": {"id": "string", "vendorId": {"ref": "vendor.id"}}},
-            ],
-        ),
-    )
-    with pytest.raises(GenerationError) as exc:
-        generate(spec, 0)
+    entities = [
+        {"name": "vendor", "id_field": "id", "count": 0, "fields": {"id": "string"}},
+        {"name": "invoice", "id_field": "id", "count": 3, "fields": {"id": "string", "vendorId": {"ref": "vendor.id"}}},
+    ]
+    with pytest.raises(SpecError) as exc:
+        loads(_spec_text(entities))
     message = str(exc.value)
     assert "vendorId" in message
     assert "vendor" in message
@@ -379,3 +375,20 @@ def test_only_streams_that_draw_fake_values_construct_faker(mocker) -> None:
         {"id": 1, "valid": False, "metadata": {"key": "4d677749-ad67-4bdb-b78b-1deb24489fe5"}, "tags": ["once", "indeed"], "unused": None},
         {"id": 2, "valid": False, "metadata": {"key": "390b9876-7408-4992-b92b-9b4eb6613ebe"}, "tags": ["even", "growth"], "unused": None},
     ]
+
+
+def test_generated_contacts_do_not_point_to_live_domains() -> None:
+    from urllib.parse import urlsplit
+
+    fields = {"id": "string", "website": "url", "links": {"list": "url", "count": [2, 2]}, "email": "email"}
+    spec = loads(_spec_text([{"name": "contact", "id_field": "id", "count": 30, "fields": fields}]))
+    contacts = generate(spec, seed=42).of("contact")
+    assert len({row["website"] for row in contacts}) > 1
+    for row in contacts:
+        assert row["email"].split("@")[1] in {"example.net", "example.com", "example.org"}
+        assert len(row["links"]) == 2
+        for url in [row["website"], *row["links"]]:
+            parts = urlsplit(url)
+            assert parts.scheme == "https"
+            assert parts.hostname
+            assert parts.hostname.endswith(".invalid")

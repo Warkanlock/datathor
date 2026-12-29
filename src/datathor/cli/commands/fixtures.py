@@ -7,7 +7,7 @@ from typing import Annotated
 import typer
 from rich.table import Table
 
-from datathor.cli.output import EXIT_BAD_INPUT, err, load_or_exit, out
+from datathor.cli.output import checked_outputs, load_or_exit, out
 
 
 def generate_fixtures(
@@ -20,16 +20,13 @@ def generate_fixtures(
 
     spec = load_or_exit(spec_path)
     targets = {entity.name: out_dir / f"{entity.name}.json" for entity in spec.entities}
-    for target in targets.values():
-        if target.is_symlink():
-            err.print(f"Cannot write a fixture through the symbolic link {target}", markup=False)
-            raise typer.Exit(EXIT_BAD_INPUT)
-    dataset = generate(spec, seed=seed)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    with checked_outputs(targets.values(), source=spec_path):
+        dataset = generate(spec, seed=seed)
+        out_dir.mkdir(parents=True, exist_ok=True)
 
-    table = Table("entity", "rows", "file")
-    for name, target in targets.items():
-        rows = dataset.of(name)
-        target.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
-        table.add_row(name, str(len(rows)), str(target))
+        table = Table("entity", "rows", "file")
+        for name, target in targets.items():
+            rows = dataset.of(name)
+            target.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+            table.add_row(name, str(len(rows)), str(target))
     out.print(table)

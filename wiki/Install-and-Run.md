@@ -6,7 +6,7 @@ Git, uv, curl, and jq.
 ## 1. Install the command
 
 ```bash
-uv tool install git+https://github.com/Warkanlock/datathor
+uv tool install git+https://github.com/Warkanlock/datathor@v0.2.0
 datathor version
 ```
 

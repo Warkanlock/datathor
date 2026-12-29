@@ -27,6 +27,21 @@ If your test stops early, clear any unused faults before the next test.
 curl -fsS -X DELETE localhost:9999/_datathor/api/faults
 ```
 
+## Fail the second request
+
+In the control panel, select **Faults**, choose `/invoices` and set **Skip first** and **Apply to next** to `1`.
+Click **Add** before starting the client. The equivalent HTTP call is below.
+
+```bash
+curl -fsS localhost:9999/_datathor/api/faults \
+  -H 'Content-Type: application/json' \
+  -d '{"path":"/invoices","after":1,"status":429,"retry_after":1}'
+```
+
+The first matching call passes through. The second returns `429`. The third passes through.
+The rule counts requests after authentication. A different route or a failed login leaves the count unchanged.
+If your client sends requests in parallel, the first one to reach the rule counts first. Use one sequential client to target page two.
+
 ## Choose a failure
 
 Send one JSON object per `POST` to `/_datathor/api/faults`.
@@ -49,7 +64,8 @@ Use this fault to test how your client detects missing records.
 |---|---|
 | `path` | Exact endpoint path in the spec, without `base_path`. Use `*` to match any data route. |
 | `mode` | `status` by default. Other modes are `slow`, `close`, and `truncate`. |
-| `times` | Number of matching requests. Defaults to `1`. The server removes the fault after its last use. |
+| `after` | Number of matching calls to skip before the first failure. Defaults to `0`. |
+| `times` | Number of calls that receive the fault. Defaults to `1`. The server removes the fault after its last use. |
 | `status` | HTTP status for `status` mode. Defaults to `500`. |
 | `body` | JSON object that replaces the default error body in `status` mode. |
 | `retry_after` | Value of the `Retry-After` header in seconds. |
@@ -58,5 +74,6 @@ Use this fault to test how your client detects missing records.
 
 For a route with a path parameter, use the template, such as `/invoices/{invoiceId}`.
 The server applies an exact match before a wildcard. If several faults match the same path, the oldest one runs first.
+Only that rule counts a request, even when it skips the call. The list shows remaining counts for both `after` and `times`.
 
 [Run an invoice sync](Test-an-Invoice-Sync.md) to verify a retry on page two.

@@ -36,6 +36,9 @@ The loader expands shorthand before it validates the models. A hard error identi
 A warning explains a possible behavior problem, such as two fields that overwrite each other.
 Use `datathor validate --strict` to fail CI on any warning.
 
+The spec checks the dependency order and rejects cycles before generation.
+A reference that can draw a value needs a target with standalone rows. Validation and generation use the same ordering function.
+
 The generator derives a separate random stream for each field path. It initializes a data provider only when the field uses one.
 Generated dates use a fixed epoch. The same spec, seed, and package versions give the same generated rows.
 
@@ -50,9 +53,11 @@ sequenceDiagram
     participant Client
     participant Mock
     participant Faults
+    participant Test
+    Test->>Faults: Skip one call, then return 429 once
     Client->>Mock: Request page one
+    Mock->>Faults: Count one matching call
     Mock-->>Client: 200 with cursor
-    Client->>Faults: Set one 429 on /invoices
     Client->>Mock: Request page two
     Mock->>Faults: Claim after authentication
     Mock-->>Client: 429 with Retry-After
@@ -60,7 +65,9 @@ sequenceDiagram
     Mock-->>Client: 200 with the next cursor
 ```
 
-An authentication refusal leaves the fault pending. A status fault returns immediately.
+An authentication refusal leaves the fault pending.
+After authentication the first matching rule counts down `after` before consuming any of its `times` uses.
+An exact path takes precedence over a wildcard. The same lock protects both counters. A status fault returns immediately.
 A delay pauses the request. A short page keeps the continuation for the original page.
 A dropped connection starts the response and interrupts its body.
 [Run the example](examples/retry.py) to verify the complete result of a retry.

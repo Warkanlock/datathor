@@ -41,7 +41,8 @@ for attempt in {1..100}; do
     echo "datathor exited before it was ready" >&2
     exit 1
   fi
-  if curl -fs --max-time 1 -o /dev/null "$READY_URL"; then
+  if curl -fs --max-time 1 "$READY_URL" |
+    python -c 'import json,sys; sys.exit(json.load(sys.stdin)["pid"] != int(sys.argv[1]))' "$SERVER" 2>/dev/null; then
     pytest tests/
     exit 0
   fi
@@ -53,7 +54,7 @@ exit 1
 ```
 
 The `--strict` flag makes validation fail on warnings. Without it, a valid spec can report warnings and exit successfully.
-The script checks that the server process still runs between probes. The exit trap stops that process even if pytest fails.
+The script checks that the process ID in the response matches the server it started. The exit trap stops that process even if pytest fails.
 
 For parallel jobs on the same machine, assign a distinct `PORT` to each job.
 Use `SPEC` to select a different file.

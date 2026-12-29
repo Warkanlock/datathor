@@ -101,3 +101,70 @@ def test_fixture_export_refuses_symbolic_links_before_writing(tmp_path: Path) ->
     assert "invoice.json" in result.output
     assert protected.read_text(encoding="utf-8") == "untouched"
     assert not (fixtures / "vendor.json").exists()
+
+
+@pytest.mark.parametrize("alias", ["same", "hardlink", "input_symlink"])
+def test_import_keeps_the_source_when_the_output_names_the_same_file(tmp_path: Path, alias: str) -> None:
+    original = (EXAMPLES / "connectors/ledger-entities.json").read_bytes()
+    source = tmp_path / "entities.json"
+    source.write_bytes(original)
+    target = tmp_path / "draft.json"
+    if alias == "hardlink":
+        target.hardlink_to(source)
+    elif alias == "input_symlink":
+        source.rename(target)
+        source.symlink_to(target)
+    else:
+        target = source
+
+    result = runner.invoke(app, ["import", str(source), "--out", str(target)])
+
+    assert source.read_bytes() == original
+    assert result.exit_code == 1
+    assert target.name in result.stderr
+    assert result.stdout == ""
+
+
+@pytest.mark.parametrize("conflict", ["spec", "directory"])
+def test_fixture_export_checks_every_target_before_replacing_a_sibling(tmp_path: Path, conflict: str) -> None:
+    original = (EXAMPLES / "minimal.json").read_bytes()
+    sibling = tmp_path / "vendor.json"
+    sibling.write_bytes(b"existing fixture")
+    spec = tmp_path / "invoice.json"
+    if conflict == "directory":
+        spec.mkdir()
+        spec = tmp_path / "spec.json"
+    spec.write_bytes(original)
+
+    result = runner.invoke(app, ["generate", str(spec), "--out", str(tmp_path)])
+
+    assert spec.read_bytes() == original
+    assert sibling.read_bytes() == b"existing fixture"
+    assert result.exit_code == 1
+    assert "invoice.json" in result.stderr
+
+
+@pytest.mark.parametrize("link", ["symlink", "hardlink"])
+def test_init_preserves_files_with_another_name(tmp_path: Path, link: str) -> None:
+    original = tmp_path / "other.json"
+    original.write_bytes(b"untouched")
+    target = tmp_path / "demo.json"
+    if link == "symlink":
+        target.symlink_to(original)
+    else:
+        target.hardlink_to(original)
+
+    result = runner.invoke(app, ["init", "--out", str(target)])
+
+    assert original.read_bytes() == b"untouched"
+    assert result.exit_code == 1
+    assert target.name in result.stderr
+
+
+def test_init_reports_a_write_error_for_a_missing_parent(tmp_path: Path) -> None:
+    target = tmp_path / "missing" / "demo.json"
+    result = runner.invoke(app, ["init", "--out", str(target)])
+
+    assert result.exit_code == 1
+    assert target.name in result.stderr
+    assert result.stdout == ""

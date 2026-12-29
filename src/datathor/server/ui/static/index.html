@@ -133,15 +133,17 @@
           <label data-mode="status">Retry after (s)<input id="f-retry" type="number" value="1" min="0"></label>
           <label data-mode="slow" hidden>Delay (ms)<input id="f-delay" type="number" value="1000" min="0"></label>
           <label data-mode="truncate" hidden>Rows to keep<input id="f-rows" type="number" value="1" min="0"></label>
-          <label>Requests<input id="f-times" type="number" value="1" min="1"></label>
+        </div>
+        <div class="row">
+          <label>Skip first<input id="f-after" type="number" value="0" min="0"></label>
+          <label>Apply to next<input id="f-times" type="number" value="1" min="1"></label>
         </div>
         <div class="row">
           <button class="act" id="f-add">Add</button>
           <button class="act" id="f-clear">Clear all</button>
         </div>
         <p class="note">
-          A dropped connection and a 401 look the same to a person and leave different
-          state in a client. Emit each one and check both paths.
+          Only matching requests that pass authentication count. To fail the second request once, set both counts to 1.
         </p>
       </div>
       <div>
@@ -302,7 +304,7 @@ $("f-mode").addEventListener("change", () => {
 $("f-add").addEventListener("click", async () => {
   const path = $("f-path").value.trim();
   if (!path) { show($("faults-out"), "a fault needs a path"); return; }
-  const rule = { path, mode: $("f-mode").value, times: num("f-times") };
+  const rule = { path, mode: $("f-mode").value, after: num("f-after"), times: num("f-times") };
   if (rule.mode === "status") Object.assign(rule, {status: num("f-status"), retry_after: num("f-retry")});
   if (rule.mode === "truncate") rule.truncate_to = num("f-rows");
   if (rule.mode === "slow") rule.delay_ms = num("f-delay");

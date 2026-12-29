@@ -6,7 +6,7 @@ from datathor.cli.commands import artifact, fixtures, scaffold, serve, validate,
 
 app = typer.Typer(
     name="datathor",
-    help="Run a local mock of a third-party API from a small spec file.",
+    help="Run a local mock API from a JSON spec.",
     no_args_is_help=True,
     add_completion=False,
 )

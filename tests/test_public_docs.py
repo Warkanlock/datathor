@@ -48,7 +48,11 @@ def test_the_chart_matches_the_measured_times_and_scale(tmp_path: Path) -> None:
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     with (tmp_path / "measurements.csv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
-    assert len(rows) == 5
+    meters = re.findall(r'<meter [^>]*max="([\d.]+)" value="([\d.]+)"', html)
+    assert len(meters) == len(rows) == 5
+    assert len({scale for scale, _ in meters}) == 1
+    assert float(meters[0][0]) >= max(float(row["max_ms"]) for row in rows)
+    assert [float(value) for _, value in meters] == [float(row["median_ms"]) for row in rows]
     for row in rows:
         assert row["workload"] in html
         assert f'{row["median_ms"]} ms' in html

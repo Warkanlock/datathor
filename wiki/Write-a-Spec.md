@@ -125,7 +125,8 @@ The loader assigns a `kind` tag to each shorthand definition.
 
 | Definition under `fields` | Result |
 |---|---|
-| `"email": "email"` | A generated email address. |
+| `"email": "email"` | An address at `example.org`, `example.com` or `example.net`. |
+| `"link": "url"` | An HTTPS URL with a host under `.invalid`. |
 | `"note": {"type": "sentence", "nullable": true, "null_rate": 0.3}` | A sentence with a 30% chance of a null value. |
 | `"status": {"enum": ["OPEN", "PAID"], "unconfirmed": true}` | One of the two values. |
 | `"amount": {"decimal": 2, "min": 10, "max": 5000}` | A decimal string with two places. |

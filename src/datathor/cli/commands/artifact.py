@@ -28,7 +28,7 @@ def import_artifact(
 
     entities = result.spec["entities"]
     fields = sum(len(entity["fields"]) for entity in entities)
-    write_json(json.dumps(result.spec, indent=2) + "\n", out_path, f"{len(entities)} entities, {fields} fields, 0 endpoints")
+    write_json(json.dumps(result.spec, indent=2) + "\n", out_path, f"{len(entities)} entities, {fields} fields, 0 endpoints", source=artifact_path)
 
     err.print(f"[bold]{len(result.gaps)} gaps to review[/bold]")
     for gap in result.gaps:

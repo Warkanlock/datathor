@@ -26,6 +26,9 @@ def replay() -> list[dict[str, int]]:
         token = client.post("/connect/token", json={"grant_type": "client_credentials"}).raise_for_status()
         client.headers["Authorization"] = "Bearer " + token.json()["access_token"]
 
+        fault = {"path": endpoint.path, "status": 429, "retry_after": 0, "after": 1}
+        client.post("/_datathor/api/faults", json=fault).raise_for_status()
+
         def get(request: PageRequest) -> dict:
             params = {**request.params, "updatedDate": CUTOFF}
             response = client.get(request.url, params=params)
@@ -35,12 +38,11 @@ def replay() -> list[dict[str, int]]:
             response.raise_for_status()
             body = response.json()
             events.append({"status": response.status_code, "rows": len(body["items"])})
-            if len(events) == 1:
-                fault = {"path": endpoint.path, "status": 429, "retry_after": 0, "times": 1}
-                client.post("/_datathor/api/faults", json=fault).raise_for_status()
             return body
 
         received = walk_rows(spec, endpoint, get, size=10)
+    if [event["status"] for event in events] != [200, 429, 200, 200]:
+        raise RuntimeError("Expected a rate limit on the second request and one successful retry.")
     if received != expected:
         raise RuntimeError("The client lost, changed, or repeated an invoice.")
     return events

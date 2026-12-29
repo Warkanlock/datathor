@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -51,6 +52,7 @@ def test_a_wide_table_scrolls_instead_of_the_page(client: TestClient):
 def test_summary_lists_every_entity_with_its_row_count(client: TestClient):
     body = client.get("/_datathor/api/summary").json()
     assert body["name"] == "demo"
+    assert body["pid"] == os.getpid()
     assert body["seed"] == 42
     names = {entity["name"]: entity for entity in body["entities"]}
     assert set(names) == {"vendor", "invoice", "invoice_line"}
@@ -286,3 +288,30 @@ def test_local_control_panel_only_connects_to_its_own_origin(client: TestClient)
     policy = client.get("/_datathor").headers["content-security-policy"]
     assert "connect-src 'self'" in policy
     assert "frame-ancestors 'none'" in policy
+
+
+def test_schedule_a_rate_limit_before_the_client_starts(client: TestClient) -> None:
+    url = "/_datathor/api/faults"
+    requests = "/api/v1/invoices"
+    rule = {"path": "/invoices", "status": 429, "retry_after": 1, "after": 1, "times": 2}
+    added = client.post(url, json=rule)
+    assert added.status_code == 201
+    assert added.json()["added"]["after"] == 1
+    assert client.get(requests).status_code == 401
+    token = client.post("/oauth/token").json()["access_token"]
+    client.headers["Authorization"] = f"Bearer {token}"
+    assert client.get("/api/v1/vendors").status_code == 200
+    assert client.get(requests).status_code == 200
+    pending = client.get(url).json()["faults"][0]
+    assert (pending["after"], pending["times"]) == (0, 2)
+    assert [client.get(requests).status_code for _ in range(3)] == [429, 429, 200]
+    assert client.get(url).json() == {"faults": []}
+
+
+@pytest.mark.parametrize("value", [-1, True, 1.5, "1"])
+def test_a_fault_needs_a_nonnegative_integer_offset(client: TestClient, value: object) -> None:
+    url = "/_datathor/api/faults"
+    response = client.post(url, json={"path": "/invoices", "status": 429, "after": value})
+    assert response.status_code == 400
+    assert response.json()["problems"][0]["field"] == "after"
+    assert client.get(url).json() == {"faults": []}

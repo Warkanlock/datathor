@@ -14,6 +14,8 @@ Use the latest release or the current main branch when you check a fix.
 - Use synthetic input and disposable credentials. Authentication, token lifetimes, and cursors simulate a client protocol.
 - Review specs before loading them. Large counts and nested embeds can consume memory.
 - Write fixtures to a dedicated directory. Existing fixture files with the same names can be replaced.
+- The CLI checks output paths before writing. Keep other processes out of the output directory during generation.
+- Generated URLs use `.invalid`. Email addresses use example domains. Disable outbound messages and external calls in the client.
 - Keep real client requests inside your test environment. Check the base URL and token URL before starting the client.
 
 The website serves static documentation. It does not run your mock or accept your data.

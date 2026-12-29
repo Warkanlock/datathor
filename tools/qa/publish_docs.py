@@ -4,6 +4,7 @@ import argparse
 import csv
 import html
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -79,14 +80,15 @@ def stage_site(output: Path) -> None:
     template = (ROOT / "site/index.html").read_text(encoding="utf-8")
     with (output / "measurements.csv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
+    scale = max(float(row["max_ms"]) for row in rows) or 1.0
     chart = []
     for row in rows:
         label = html.escape(row["workload"])
         low, median, high = (float(row[key]) for key in ("min_ms", "median_ms", "max_ms"))
-        if not 0 <= low <= median <= high <= 100:
-            raise ValueError(f"Invalid times or chart scale for {label}")
+        if not 0 <= low <= median <= high or not math.isfinite(high):
+            raise ValueError(f"Invalid times for {label}")
         chart.append(
-            f'<div><b>{label}</b><span><meter aria-label="{label} in milliseconds" min="0" max="100" value="{median}"></meter>{median:.2f} ms</span>'
+            f'<div><b>{label}</b><span><meter aria-label="{label} in milliseconds" min="0" max="{scale}" value="{median}"></meter>{median:.2f} ms</span>'
             f"<small>{low:.2f} to {high:.2f} ms</small></div>"
         )
     page = template.replace("{{EVENTS}}", json.dumps(json.loads(trace))).replace("{{MEASUREMENTS}}", "\n".join(chart))

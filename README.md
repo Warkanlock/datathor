@@ -20,6 +20,7 @@ Run the mock over HTTP for any client or in memory with Python. The control pane
 
 | What you need to test | Start here | What to check |
 |---|---|---|
+| Test an existing client without changing its code | [Connect over HTTP](wiki/Point-a-Connector-at-the-Mock.md) | Fail the second request and compare the full result with a generated fixture. |
 | Resume an invoice sync after a rate limit | [Retry page two](wiki/Test-an-Invoice-Sync.md) | A retry keeps the cutoff and cursor. Exactly 24 of 120 invoices arrive. |
 | Join invoices to vendors and lines | [Minimal spec](examples/minimal.json) | Each vendor exists. The lines route returns the children in the invoice. |
 | Support different page formats in one client | [Seven pagination styles](examples/pagination-styles.json) | Compare ordered IDs across all 47 payments. |
@@ -35,11 +36,11 @@ Use Python 3.11 or newer, Git and [uv](https://docs.astral.sh/uv/). The HTTP exa
 Run these commands in a new directory.
 
 ```bash
-uv tool install git+https://github.com/Warkanlock/datathor
+uv tool install git+https://github.com/Warkanlock/datathor@v0.2.0
 ```
 
 ```bash
-datathor init --name demo > demo.json
+datathor init --name demo --out demo.json
 datathor validate demo.json --strict
 datathor serve demo.json --port 9999 --seed 42
 ```
@@ -70,15 +71,22 @@ Use a `401` fault to test a refresh.
 
 Pin your dependency versions when you save fixtures. Keep the same spec and seed to repeat a run.
 
-Return a rate limit on the next two calls to the invoices route.
+### Fail page two in your own client
+
+Point the client at `http://127.0.0.1:9999`. Use `/oauth/token` for authentication and `/api/v1/invoices` for the collection.
+Start with a page size of ten. Schedule the failure before you run the client.
 
 ```bash
 curl -X POST localhost:9999/_datathor/api/faults \
   -H 'content-type: application/json' \
-  -d '{"path":"/invoices","status":429,"retry_after":1,"times":2}'
+  -d '{"path":"/invoices","status":429,"retry_after":1,"after":1}'
 ```
 
-Run your client again. Assert that it retried twice and then completed.
+The first invoice request succeeds. The second returns `429`. The client must wait one second and retry the same cursor.
+Verify that all 200 invoices arrive once. The [HTTP guide](wiki/Point-a-Connector-at-the-Mock.md) shows how to compare the output with an independent fixture.
+
+The `after` count skips matching requests that pass authentication. It counts calls, so a probe on the same route also counts.
+Use a separate mock for each concurrent test.
 
 Set a response body to test how your client handles a specific error code.
 

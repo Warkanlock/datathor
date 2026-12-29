@@ -280,3 +280,10 @@ class TestStoreIsolation:
     def test_a_passed_store_is_the_one_on_state(self, store: FaultStore):
         app = build_app(payment_spec(LIST_ENDPOINT), dataset_of(payment_rows()), store)
         assert app.state.faults is store
+
+
+def test_queue_order_counts_only_calls_that_reach_the_front_rule(store: FaultStore, client: TestClient) -> None:
+    store.add(Fault(path=ANY_PATH, status=503))
+    store.add(Fault(path="/payments", status=429, after=1))
+    store.add(Fault(path="/payments", status=409, after=1))
+    assert [client.get("/payments").status_code for _ in range(6)] == [200, 429, 200, 409, 503, 200]

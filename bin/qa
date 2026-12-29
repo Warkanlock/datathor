@@ -29,23 +29,37 @@ code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 
 # --- serve helpers -------------------------------------------------------------
 SERVER_PID=""
-stop_server() { [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null; SERVER_PID=""; }
+stop_server() {
+  if [ -n "$SERVER_PID" ]; then
+    kill "$SERVER_PID" 2>/dev/null || true
+    wait "$SERVER_PID" 2>/dev/null || true
+    SERVER_PID=""
+  fi
+}
 trap 'stop_server; [ "$KEEP" = "--keep" ] || rm -rf "$WORK"' EXIT
 
 start_server() { # start_server <spec> <port> [seed]
   "$WORK/venv/bin/datathor" serve "$1" --port "$2" --seed "${3:-42}" >"$WORK/serve-$2.log" 2>&1 &
   SERVER_PID=$!
   for _ in $(seq 1 100); do
-    curl -fsS -o /dev/null "localhost:$2/_datathor/api/summary" 2>/dev/null && return 0
-    kill -0 "$SERVER_PID" 2>/dev/null || { bad "the server exited before it was ready: $(tail -2 "$WORK/serve-$2.log")" blocker; return 1; }
+    if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+      bad "the server exited before it was ready: $(tail -2 "$WORK/serve-$2.log")" blocker
+      stop_server
+      return 1
+    fi
+    if curl -fs --max-time 1 "http://127.0.0.1:$2/_datathor/api/summary" |
+      python3 -c 'import json,sys; sys.exit(json.load(sys.stdin)["pid"] != int(sys.argv[1]))' "$SERVER_PID" 2>/dev/null; then
+      return 0
+    fi
     sleep 0.1
   done
-  bad "the server was not ready in 10s on port $2" blocker
+  stop_server
+  bad "the server was not ready after 100 probes on port $2" blocker
   return 1
 }
 
 token_for() { # token_for <port> <token_path>
-  curl -s -X POST "localhost:$1$2" -H 'content-type: application/json' \
+  curl -s -X POST "127.0.0.1:$1$2" -H 'content-type: application/json' \
     -d '{"grant_type":"client_credentials"}' | python3 -c 'import json,sys; print(json.load(sys.stdin).get("access_token",""))'
 }
 
@@ -97,16 +111,16 @@ for spec in $SPECS; do
 
   port=$((port + 1))
   if start_server "$spec" "$port"; then
-    check "$spec serves its control plane" 200 "$(code "localhost:$port/_datathor")"
-    check "$spec serves its summary" 200 "$(code "localhost:$port/_datathor/api/summary")"
+    check "$spec serves its control plane" 200 "$(code "127.0.0.1:$port/_datathor")"
+    check "$spec serves its summary" 200 "$(code "127.0.0.1:$port/_datathor/api/summary")"
 
     # The spec route must round-trip through the loader, or a captured spec is useless.
-    curl -s "localhost:$port/_datathor/api/spec" >"$WORK/roundtrip.json"
+    curl -s "127.0.0.1:$port/_datathor/api/spec" >"$WORK/roundtrip.json"
     check "$spec round-trips through validate" 200 \
-      "$(code -X POST "localhost:$port/_datathor/api/validate" --data-binary @"$WORK/roundtrip.json")"
+      "$(code -X POST "127.0.0.1:$port/_datathor/api/validate" --data-binary @"$WORK/roundtrip.json")"
 
     # Every documented route answers. 404 means the spec and the prose have drifted.
-    "$WORK/venv/bin/python" "$REPO/tools/qa/check_routes.py" "$spec" "http://localhost:$port" \
+    "$WORK/venv/bin/python" "$REPO/tools/qa/check_routes.py" "$spec" "http://127.0.0.1:$port" \
       && ok "$spec answers on every declared route" || bad "$spec has a declared route that does not answer" blocker
     stop_server
   fi
@@ -116,7 +130,7 @@ done
 step "walk every pagination style"
 port=$((port + 1))
 if start_server examples/pagination-styles.json "$port" 7; then
-  "$WORK/venv/bin/python" "$REPO/tools/qa/walk_pages.py" "http://localhost:$port" examples/pagination-styles.json \
+  "$WORK/venv/bin/python" "$REPO/tools/qa/walk_pages.py" "http://127.0.0.1:$port" examples/pagination-styles.json \
     && ok "every style delivers the whole collection exactly once" \
     || bad "a pagination style dropped or duplicated rows" blocker
   stop_server
@@ -126,14 +140,14 @@ fi
 step "auth guard and handshake"
 port=$((port + 1))
 if start_server examples/minimal.json "$port"; then
-  check "a call with no token is refused" 401 "$(code "localhost:$port/api/v1/invoices")"
-  check "an invented token is refused" 401 "$(code "localhost:$port/api/v1/invoices" -H 'Authorization: Bearer made-up')"
+  check "a call with no token is refused" 401 "$(code "127.0.0.1:$port/api/v1/invoices")"
+  check "an invented token is refused" 401 "$(code "127.0.0.1:$port/api/v1/invoices" -H 'Authorization: Bearer made-up')"
   TOKEN=$(token_for "$port" /oauth/token)
-  check "a token from the handshake is accepted" 200 "$(code "localhost:$port/api/v1/invoices" -H "Authorization: Bearer $TOKEN")"
-  curl -s -X POST "localhost:$port/oauth/token" -d '{}' -H 'content-type: application/json' | grep -q expires_in \
+  check "a token from the handshake is accepted" 200 "$(code "127.0.0.1:$port/api/v1/invoices" -H "Authorization: Bearer $TOKEN")"
+  curl -s -X POST "127.0.0.1:$port/oauth/token" -d '{}' -H 'content-type: application/json' | grep -q expires_in \
     && ok "the handshake states expires_in" || bad "the handshake omits expires_in" blocker
-  check "a forged cursor is rejected" 400 "$(code "localhost:$port/api/v1/invoices?page-cursor=ZmFrZQ" -H "Authorization: Bearer $TOKEN")"
-  check "an unknown sub-collection parent gives 404" 404 "$(code "localhost:$port/api/v1/invoices/nope-9999/lines" -H "Authorization: Bearer $TOKEN")"
+  check "a forged cursor is rejected" 400 "$(code "127.0.0.1:$port/api/v1/invoices?page-cursor=ZmFrZQ" -H "Authorization: Bearer $TOKEN")"
+  check "an unknown sub-collection parent gives 404" 404 "$(code "127.0.0.1:$port/api/v1/invoices/nope-9999/lines" -H "Authorization: Bearer $TOKEN")"
   stop_server
 fi
 
@@ -143,21 +157,22 @@ port=$((port + 1))
 if start_server examples/minimal.json "$port"; then
   TOKEN=$(token_for "$port" /oauth/token)
   A="Authorization: Bearer $TOKEN"
-  fault() { curl -s -o /dev/null -X POST "localhost:$port/_datathor/api/faults" -H 'content-type: application/json' -d "$1"; }
+  fault() { curl -s -o /dev/null -X POST "127.0.0.1:$port/_datathor/api/faults" -H 'content-type: application/json' -d "$1"; }
 
-  fault '{"path":"/invoices","status":429,"retry_after":1,"times":2}'
-  check "a fault with times=2 fires on call one" 429 "$(code "localhost:$port/api/v1/invoices" -H "$A")"
-  check "a fault with times=2 fires on call two" 429 "$(code "localhost:$port/api/v1/invoices" -H "$A")"
-  check "a spent fault stops firing" 200 "$(code "localhost:$port/api/v1/invoices" -H "$A")"
+  fault '{"path":"/invoices","status":429,"retry_after":1,"after":1,"times":2}'
+  check "a scheduled fault lets the first call through" 200 "$(code "127.0.0.1:$port/api/v1/invoices" -H "$A")"
+  check "the scheduled fault fires on call two" 429 "$(code "127.0.0.1:$port/api/v1/invoices" -H "$A")"
+  check "the scheduled fault fires again on call three" 429 "$(code "127.0.0.1:$port/api/v1/invoices" -H "$A")"
+  check "a spent fault stops firing" 200 "$(code "127.0.0.1:$port/api/v1/invoices" -H "$A")"
 
   fault '{"path":"/invoices","status":400,"body":{"error_code":"INVALID_REQUEST"}}'
-  curl -s "localhost:$port/api/v1/invoices" -H "$A" | grep -q INVALID_REQUEST \
+  curl -s "127.0.0.1:$port/api/v1/invoices" -H "$A" | grep -q INVALID_REQUEST \
     && ok "a fault can replace the response body" || bad "a fault body did not reach the client" blocker
 
   fault '{"path":"/invoices","mode":"truncate","truncate_to":1}'
   python3 -c "
 import json, urllib.request
-request = urllib.request.Request('http://localhost:$port/api/v1/invoices?page-size=10', headers={'Authorization': 'Bearer $TOKEN'})
+request = urllib.request.Request('http://127.0.0.1:$port/api/v1/invoices?page-size=10', headers={'Authorization': 'Bearer $TOKEN'})
 body = json.loads(urllib.request.urlopen(request, timeout=5).read())
 # A short page that keeps its cursor is the trap: correct stop signal for offset and page,
 # wrong for cursor. Both must be observable.
@@ -166,14 +181,14 @@ assert body['pageInfo']['nextPageCursor'], 'the truncated page dropped its curso
 " 2>/dev/null && ok "truncate shortens the page and keeps the paging keys" || bad "truncate did not keep the paging keys" blocker
 
   fault '{"path":"/invoices","mode":"slow","delay_ms":600}'
-  elapsed=$(curl -s -o /dev/null -w '%{time_total}' "localhost:$port/api/v1/invoices" -H "$A")
+  elapsed=$(curl -s -o /dev/null -w '%{time_total}' "127.0.0.1:$port/api/v1/invoices" -H "$A")
   python3 -c "import sys; sys.exit(0 if float('$elapsed') >= 0.5 else 1)" \
     && ok "slow delays the answer (${elapsed}s)" || bad "slow did not delay the answer (${elapsed}s)" blocker
 
   fault '{"path":"/invoices","mode":"close"}'
   python3 -c "
 from http.client import HTTPConnection, IncompleteRead
-connection = HTTPConnection('localhost:$port', timeout=5)
+connection = HTTPConnection('127.0.0.1:$port', timeout=5)
 connection.request('GET', '/api/v1/invoices', headers={'Authorization': 'Bearer $TOKEN'})
 response = connection.getresponse()
 # The status line is already written, so it reads 200. What matters is the read failing,
@@ -186,8 +201,8 @@ except IncompleteRead:
 raise SystemExit('the aborted body was readable')
 " 2>/dev/null && ok "close aborts the body and never reads as a refusal" || bad "close did not abort the body" blocker
 
-  curl -s -o /dev/null -X DELETE "localhost:$port/_datathor/api/faults"
-  check "clearing faults restores the route" 200 "$(code "localhost:$port/api/v1/invoices" -H "$A")"
+  curl -s -o /dev/null -X DELETE "127.0.0.1:$port/_datathor/api/faults"
+  check "clearing faults restores the route" 200 "$(code "127.0.0.1:$port/api/v1/invoices" -H "$A")"
   stop_server
 fi
 

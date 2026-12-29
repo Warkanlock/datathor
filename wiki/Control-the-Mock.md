@@ -17,7 +17,7 @@ BASE=http://127.0.0.1:9999/_datathor/api
 curl -fsS "$BASE/summary" | jq '{name, seed, endpoints, warnings}'
 ```
 
-A `200` response means the spec loaded and the dataset is ready.
+A `200` response means the dataset is ready. Check `pid` against the process ID of the server you started.
 [The continuous integration recipe](https://github.com/Warkanlock/datathor/blob/main/docs/recipes/ci.md)
 shows how to poll this route with a timeout.
 

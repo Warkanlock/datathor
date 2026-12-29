@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
@@ -59,6 +59,7 @@ class Fault:
     delay_ms: int | None = None
     truncate_to: int | None = None
     body: dict[str, Any] | None = None
+    after: int = 0
 
 
 class FaultRequest(BaseModel):
@@ -74,35 +75,18 @@ class FaultRequest(BaseModel):
     delay_ms: int | None = PydanticField(default=None, ge=0)
     truncate_to: int | None = PydanticField(default=None, ge=0)
     body: dict[str, Any] | None = None
+    after: int = PydanticField(default=0, ge=0, strict=True)
 
     def as_fault(self) -> Fault:
-        return Fault(
-            path=self.path,
-            mode=self.mode,
-            status=self.status,
-            retry_after=self.retry_after,
-            times=self.times,
-            delay_ms=self.delay_ms,
-            truncate_to=self.truncate_to,
-            body=self.body,
-        )
+        return Fault(**self.model_dump())
 
     def view(self) -> dict[str, Any]:
-        return {"mode": str(self.mode), **self.model_dump(exclude={"mode"})}
+        return self.model_dump(mode="json")
 
 
 def fault_view(fault: Fault) -> dict[str, Any]:
-    """The wire shape of a pending fault. One serializer, used by every fault route."""
-    return {
-        "path": fault.path,
-        "mode": str(fault.mode),
-        "status": fault.status,
-        "retry_after": fault.retry_after,
-        "times": fault.times,
-        "delay_ms": fault.delay_ms,
-        "truncate_to": fault.truncate_to,
-        "body": fault.body,
-    }
+    """Report the remaining calls to skip and the remaining uses."""
+    return {**asdict(fault), "mode": str(fault.mode)}
 
 
 class ConnectionDroppedError(Exception):
@@ -123,7 +107,7 @@ class FaultStore:
 
     def add(self, fault: Fault) -> Fault:
         with self._lock:
-            self._faults.append(fault)
+            self._faults.append(replace(fault))
         return fault
 
     def take(self, path: str) -> Fault | None:
@@ -131,8 +115,8 @@ class FaultStore:
         Claim one fault for this path, and count the use down.
 
         A fault declared for the exact path wins over a `*` fault, so one wildcard can
-        cover the whole API while a single endpoint keeps its own behaviour. A fault at
-        zero uses left removes itself.
+        cover the whole API while a single endpoint keeps its own behaviour.
+        Only the first matching rule counts this request, even when it lets the call pass.
         """
         with self._lock:
             match = next((fault for fault in self._faults if fault.path == path), None)
@@ -140,14 +124,17 @@ class FaultStore:
                 match = next((fault for fault in self._faults if fault.path == ANY_PATH), None)
             if match is None:
                 return None
+            if match.after > 0:
+                match.after -= 1
+                return None
             match.times -= 1
             if match.times <= 0:
                 self._faults.remove(match)
-            return match
+            return replace(match)
 
     def list(self) -> list[Fault]:
         with self._lock:
-            return list(self._faults)
+            return [replace(fault) for fault in self._faults]
 
     def clear(self) -> None:
         with self._lock:

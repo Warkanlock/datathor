@@ -24,6 +24,9 @@ def test_retry_page_two_without_losing_the_invoice_filter() -> None:
         token = client.post("/connect/token", json={"grant_type": "client_credentials"}).json()["access_token"]
         client.headers["Authorization"] = f"Bearer {token}"
 
+        fault = {"path": endpoint.path, "status": 429, "retry_after": 0, "after": 1}
+        assert client.post("/_datathor/api/faults", json=fault).status_code == 201
+
         def get(request: PageRequest) -> dict[str, Any]:
             params = {**request.params, "updatedDate": CUTOFF}
             response = client.get(request.url, params=params)
@@ -34,9 +37,6 @@ def test_retry_page_two_without_losing_the_invoice_filter() -> None:
                 response = client.get(request.url, params=params)
                 statuses.append(response.status_code)
             response.raise_for_status()
-            if len(statuses) == 1:
-                fault = {"path": endpoint.path, "status": 429, "retry_after": 0, "times": 1}
-                assert client.post("/_datathor/api/faults", json=fault).status_code == 201
             return response.json()
 
         actual = walk_rows(spec, endpoint, get, size=10)

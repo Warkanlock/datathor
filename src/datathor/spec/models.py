@@ -10,6 +10,8 @@ from typing import Annotated, Any, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, field_validator, model_serializer, model_validator
 
+from datathor.spec.relationships import order as generation_order
+
 SPEC_VERSION = "1"
 
 SLUG_FORMAT = "slug:"
@@ -608,6 +610,8 @@ class Spec(_Model):
                 if isinstance(field, EmbedField) and field.embed not in by_name:
                     raise ValueError(f"entities.{entity.name}.fields.{field_name}.embed points at unknown entity '{field.embed}'")
 
+        self._check_reference_pools(by_name)
+
         for index, endpoint in enumerate(self.endpoints):
             if endpoint.entity not in by_name:
                 raise ValueError(f"endpoints.{index}.entity points at unknown entity '{endpoint.entity}'")
@@ -644,6 +648,20 @@ class Spec(_Model):
                     raise ValueError(f"endpoints.{index}.filters.{query_param} points at unknown field '{field_name}' on entity '{endpoint.entity}'")
 
         return self
+
+    def _check_reference_pools(self, by_name: dict[str, Entity]) -> None:
+        standalone = {entity.name for entity in self.entities if entity.count and not entity.embedded_only}
+        active = standalone.copy()
+        # A child with no standalone rows can still draw references when a parent embeds it.
+        for name in reversed(generation_order(self)):
+            if name not in active:
+                continue
+            entity = by_name[name]
+            for path, field in _walk_fields(entity.fields, generated_only=True):
+                if isinstance(field, EmbedField) and field.count[1]:
+                    active.add(field.embed)
+                if isinstance(field, RefField) and field.entity not in standalone:
+                    raise ValueError(f"entities.{name}.fields.{path}.ref points at '{field.ref}', which has no standalone rows")
 
     @property
     def reference_count(self) -> int:
@@ -711,13 +729,15 @@ class Spec(_Model):
         return tuple(found)
 
 
-def _walk_fields(fields: dict[str, FieldSpec], prefix: str = "") -> Iterator[tuple[str, FieldSpec]]:
+def _walk_fields(fields: dict[str, FieldSpec], prefix: str = "", *, generated_only: bool = False) -> Iterator[tuple[str, FieldSpec]]:
     """Every field in a shape, including the ones nested inside an object."""
     for name, field in fields.items():
+        if generated_only and isinstance(field, (RefField, ObjectField)) and field.nullable and field.null_rate == 1:
+            continue
         path = f"{prefix}{name}"
         yield path, field
         if isinstance(field, ObjectField):
-            yield from _walk_fields(field.fields, f"{path}.")
+            yield from _walk_fields(field.fields, f"{path}.", generated_only=generated_only)
 
 
 ObjectField.model_rebuild()
