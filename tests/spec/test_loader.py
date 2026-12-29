@@ -330,3 +330,9 @@ def test_decimal_range_must_contain_a_value_at_the_requested_scale(low: float, h
 def test_every_entity_name_must_fit_in_one_fixture_file_name(name: str) -> None:
     with pytest.raises(SpecError, match=r"entities\.0\.name"):
         loads(_spec(entities=[{"name": name, "fields": {"id": "string"}}], endpoints=[]))
+
+
+@pytest.mark.parametrize("path", ["oauth/token", "//example.org/token", "https://example.org/token", "/\\example.org/token"])
+def test_a_handshake_uses_a_local_path(path: str) -> None:
+    with pytest.raises(SpecError, match="token_path"):
+        loads(_spec(auth={"kind": "client_credentials", "token_path": path}))

@@ -73,6 +73,7 @@ def test_a_number_compares_as_a_number_not_as_text():
 @pytest.mark.parametrize(
     ("op", "value", "expected"),
     [
+        ("amount:gte", "9.5", ["a-1", "a-2", "a-3"]),
         ("amount:gt", "250", ["a-3"]),
         ("amount:gte", "250", ["a-2", "a-3"]),
         ("amount:lt", "250", ["a-1", "a-4"]),

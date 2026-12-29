@@ -179,7 +179,7 @@ def _ordered(held: object, wanted: str, compare: Callable[[Any, Any], bool]) -> 
         return compare(held, wanted)
     if isinstance(held, (int, float)) and not isinstance(held, bool):
         try:
-            number = type(held)(wanted)
+            number = int(wanted) if isinstance(held, int) and wanted.lstrip("+-").isdecimal() else float(wanted)
         except ValueError:
             return compare(str(held), wanted)
         return compare(held, number)

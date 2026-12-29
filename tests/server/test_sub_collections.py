@@ -147,3 +147,17 @@ def test_an_unknown_parent_entity_is_refused():
 
 def test_the_route_carries_no_warning():
     assert _spec().warnings == ()
+
+
+def test_one_embedded_record_belongs_to_its_parent() -> None:
+    route = {"path": "/invoices/{id}/lines/{lineId}", "single": True, "entity": "invoice_line", "from_embed": "invoice.lines"}
+    spec = _spec(endpoints=[*SPEC["endpoints"], route])
+    with TestClient(build_app(spec, generate(spec, seed=9))) as client:
+        line = client.get("/api/v1/invoices/inv-0001").json()["lines"][0]
+        assert client.get(f"/api/v1/invoices/inv-0001/lines/{line['lineId']}").json() == line
+        assert client.get(f"/api/v1/invoices/inv-0002/lines/{line['lineId']}").status_code == 404
+
+
+def test_an_embedded_single_needs_a_child_parameter() -> None:
+    with pytest.raises(SpecError, match="child"):
+        _spec(endpoints=[{**SPEC["endpoints"][2], "single": True}])

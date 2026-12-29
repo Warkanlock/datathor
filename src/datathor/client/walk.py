@@ -11,8 +11,6 @@ if TYPE_CHECKING:
 
     from datathor.spec.models import Endpoint, Pagination, Spec
 
-# A walk that reaches this many pages has looped. A real client has its own ceiling; this one
-# exists so a bug ends as an error instead of a hang.
 PAGE_CEILING = 200
 
 
@@ -47,12 +45,7 @@ def walk_pages(
     caller passes a test client, a caller over a socket passes an HTTP library, and neither has
     to know how a style signals its next page.
 
-    One implementation covers all seven styles, because every style has the same job: hand the
-    caller a way to reach the next page, or say there is none. Three hand-written copies of this
-    used to live outside the package, and they drifted: one double-prefixed a `next_route`
-    cursor, which read as a broken route rather than as a walker bug.
-
-    Raises `RuntimeError` when the walk passes `ceiling` pages, which means it looped.
+    The ceiling counts requests, including an empty final page. Raise it for large collections.
     """
     paging = endpoint.pagination
     base = spec.base_path + endpoint.path
@@ -75,12 +68,12 @@ def walk_pages(
             return
         request = following
 
-    raise RuntimeError(f"the walk of '{endpoint.path}' passed {ceiling} pages, so it is looping")
+    raise RuntimeError(f"the walk of '{endpoint.path}' reached the limit of {ceiling} pages. Check the next page or increase ceiling")
 
 
-def walk_rows(spec: Spec, endpoint: Endpoint, get: Callable[[PageRequest], Any], size: int | None = None) -> list[dict[str, Any]]:
+def walk_rows(spec: Spec, endpoint: Endpoint, get: Callable[[PageRequest], Any], size: int | None = None, ceiling: int = PAGE_CEILING) -> list[dict[str, Any]]:
     """Every row of one endpoint, in page order. The common case, on top of `walk_pages`."""
-    return [row for page in walk_pages(spec, endpoint, get, size=size) for row in page.rows]
+    return [row for page in walk_pages(spec, endpoint, get, size=size, ceiling=ceiling) for row in page.rows]
 
 
 def _items(endpoint: Endpoint, body: Any) -> list[dict[str, Any]]:

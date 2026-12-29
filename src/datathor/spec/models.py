@@ -89,12 +89,7 @@ class FieldType(StrEnum):
 
 
 class PaginationStyle(StrEnum):
-    """
-    How a caller asks for the next page.
-
-    Each value maps to one real vendor mechanic. `iter_pages`-style helpers cover only
-    CURSOR, PAGE and OFFSET; the rest exist because real connectors need them.
-    """
+    """How a client requests the next page."""
 
     CURSOR = "cursor"
     PAGE = "page"
@@ -280,12 +275,7 @@ class EmbedField(_Model):
 
 
 class ListField(_Model):
-    """
-    An array of scalars, such as `["id1", "id2"]`.
-
-    `embed` gives an array of objects, so it cannot say this. Real connectors need it:
-    `payer_entity_ids: list[str]`, `receiptIds`, and every `[ID!]` in a GraphQL artifact.
-    """
+    """An array of scalar values."""
 
     kind: Literal["list"] = "list"
     list: FieldType
@@ -423,6 +413,10 @@ class Pagination(_Model):
         return self
 
 
+def _local_path(value: str) -> bool:
+    return value.startswith("/") and not value.startswith("//") and "\\" not in value
+
+
 class Auth(_Model):
     kind: AuthKind = AuthKind.NONE
     token_path: str | None = None
@@ -438,6 +432,8 @@ class Auth(_Model):
     def _handshake_is_reachable(self) -> Auth:
         if self.kind is AuthKind.CLIENT_CREDENTIALS and not self.token_path:
             raise ValueError("kind 'client_credentials' needs 'token_path'")
+        if self.token_path is not None and not _local_path(self.token_path):
+            raise ValueError("token_path must be a local path such as /oauth/token")
         if self.kind is AuthKind.API_KEY and not (self.header or self.query_param):
             raise ValueError("kind 'api_key' needs 'header' or 'query_param'")
         return self
@@ -528,8 +524,8 @@ class Endpoint(_Model):
     @field_validator("path")
     @classmethod
     def _leading_slash(cls, value: str) -> str:
-        if not value.startswith("/"):
-            raise ValueError(f"path '{value}' must start with '/'")
+        if not _local_path(value):
+            raise ValueError(f"path '{value}' must start with '/' and stay on the mock host")
         return value
 
     @field_validator("method")
@@ -589,8 +585,8 @@ class Spec(_Model):
     @field_validator("base_path")
     @classmethod
     def _no_trailing_slash(cls, value: str) -> str:
-        if value and not value.startswith("/"):
-            raise ValueError(f"base_path '{value}' must start with '/'")
+        if value and not _local_path(value):
+            raise ValueError(f"base_path '{value}' must start with '/' and stay on the mock host")
         return value.rstrip("/")
 
     @model_validator(mode="after")
@@ -632,10 +628,14 @@ class Spec(_Model):
                     raise ValueError(f"endpoints.{index}.from_embed embeds '{embed.embed}', and the endpoint serves entity '{endpoint.entity}'")
                 if not endpoint.path_params:
                     raise ValueError(f"endpoints.{index} reads from an embed, so path '{endpoint.path}' must carry the parent's id as a path parameter")
+                if endpoint.single and len(endpoint.path_params) != 2:
+                    raise ValueError(f"endpoints.{index} needs separate parent and child path parameters")
                 owner = parent
 
             cursor_in_path = {endpoint.pagination.param} if endpoint.pagination.style is PaginationStyle.NEXT_ROUTE else set()
-            for param in endpoint.path_params:
+            for position, param in enumerate(endpoint.path_params):
+                if endpoint.single and endpoint.from_embed and position == 1:
+                    owner = by_name[endpoint.entity]
                 if param not in owner.fields and param not in cursor_in_path:
                     raise ValueError(f"endpoints.{index} path parameter '{param}' is not a field on entity '{owner.name}'")
             for query_param, target_field in endpoint.filters.items():

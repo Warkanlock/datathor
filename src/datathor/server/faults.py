@@ -62,14 +62,7 @@ class Fault:
 
 
 class FaultRequest(BaseModel):
-    """
-    A fault as the control plane accepts it, validated once.
-
-    The eight fields used to be written three times: this shape, a hand-written parser, and a
-    hand-written serializer. Only `mode` had a gate, and only as a side effect of `StrEnum`, so
-    `{"status": "not-an-int"}` was accepted and then raised `TypeError` inside the response
-    writer on the next guarded call.
-    """
+    """Check a fault before it enters the queue."""
 
     model_config = ConfigDict(extra="forbid")
 

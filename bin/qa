@@ -71,12 +71,12 @@ else
   bad "the wheel carries no ui/static/index.html" blocker
 fi
 
-HELP=$("$WORK/venv/bin/datathor" --help 2>&1)
 for command in serve validate generate import init version; do
-  # `generate` prints as its own subcommand name, so match the word, not a substring of a
-  # wrapped help line.
-  printf '%s\n' "$HELP" | tr -s ' ' '\n' | grep -qx "$command" \
-    && ok "command present: $command" || bad "command missing from the installed CLI: $command" blocker
+  if "$WORK/venv/bin/datathor" "$command" --help >"$WORK/$command-help.txt" 2>&1; then
+    ok "installed command: $command"
+  else
+    bad "cannot run $command --help: $(tail -3 "$WORK/$command-help.txt")" blocker
+  fi
 done
 
 # --- 2. every shipped example validates and serves -----------------------------

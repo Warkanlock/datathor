@@ -292,3 +292,10 @@ Use `datathor validate spec.json --strict` to treat warnings as failures in cont
 | Enum without a source | Mark the set as illustrative with `unconfirmed: true` or supply `source`. |
 
 [Compare examples](Compare-Examples.md) to see how the settings work together in the four fictional workflows.
+
+## Validate a nested route
+
+Use a separate path parameter for each record in a single embedded lookup.
+For example, `/invoices/{id}/lines/{lineId}` takes `id` from the invoice and `lineId` from the child.
+Set `from_embed` to `invoice.lines` and `single` to `true`.
+Use a local path for each route and token endpoint, such as `/oauth/token`.

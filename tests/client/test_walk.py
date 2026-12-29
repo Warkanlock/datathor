@@ -84,9 +84,9 @@ def test_a_null_next_pointer_stops_the_walk_instead_of_becoming_a_url(styles: Sp
             assert "'" not in url, f"{endpoint.pagination.style.value} built a URL from a body: {url[:120]}"
 
 
-def test_a_walk_that_loops_raises_instead_of_hanging(styles: Spec, client: TestClient):
+def test_a_walk_reports_its_limit_before_it_can_finish(styles: Spec, client: TestClient):
     endpoint = next(candidate for candidate in collections(styles) if candidate.pagination.style is PaginationStyle.CURSOR)
-    with pytest.raises(RuntimeError, match="is looping"):
+    with pytest.raises(RuntimeError, match="limit of 3 pages"):
         list(walk_pages(styles, endpoint, getter(client), size=1, ceiling=3))
 
 
@@ -129,3 +129,17 @@ def test_walk_uses_the_size_the_endpoint_serves(style: str, size_param: str | No
     pages = list(walk_pages(spec, spec.endpoints[0], getter(client), size=size, ceiling=5))
     assert [row for page in pages for row in page.rows] == rows
     assert [len(page.rows) for page in pages] == ([6, 6, 0] if size_param and size > 0 else [4, 4, 4, 0])
+
+
+def test_row_walk_can_include_the_final_empty_page_beyond_the_default_limit() -> None:
+    from tests.server.conftest import payment_rows, payment_spec
+
+    paging = {"style": "offset", "param": "offset", "size_param": "limit", "page_base": 0}
+    spec = payment_spec({"path": "/payments", "entity": "payment", "pagination": paging}, count=200)
+    rows = payment_rows(200)
+
+    def get(request: PageRequest) -> dict:
+        offset = int(request.params.get("offset", "0"))
+        return {"items": rows[offset : offset + 1]}
+
+    assert walk_rows(spec, spec.endpoints[0], get, size=1, ceiling=201) == rows

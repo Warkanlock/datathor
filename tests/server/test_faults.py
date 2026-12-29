@@ -245,10 +245,6 @@ class TestCloseMode:
             assert httpx.get(f"{base_url}/payments", timeout=5, trust_env=False).status_code == 200
 
     def test_the_aborted_body_is_unreadable_to_a_stdlib_client(self, store: FaultStore):
-        # http.client is stricter than httpx here: it exposes the 200 status line the ASGI
-        # server already wrote, then fails on the truncated chunked body. The docs used to
-        # claim "no readable status", which this disproves; what holds is that the read
-        # fails, so the client never treats the call as a successful answer.
         spec = payment_spec(LIST_ENDPOINT)
         app = build_app(spec, dataset_of(payment_rows()), store)
         with served(app) as base_url:

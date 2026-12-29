@@ -81,3 +81,8 @@ Request `startIndex=6` to read the second offset page. The third response gives 
 Compare the records in order with the generated dataset. A row count alone misses a duplicate that replaces a missing record.
 The Python helpers `walk_pages` and `walk_rows` follow the rules above.
 [The invoice sync test](Test-an-Invoice-Sync.md) shows how to keep a filter when a request fails.
+
+## Set a request limit
+
+The Python client stops after 200 requests by default. Set `ceiling` on `walk_pages` or `walk_rows` for a longer walk.
+For example, 200 rows at one row per offset page need `ceiling=201` to include the final empty page.
