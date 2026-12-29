@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from rich.text import Text
 from typer.testing import CliRunner
 
 from datathor.cli import app
@@ -35,5 +36,5 @@ def test_invalid_collection_leaves_the_output_file_intact(collection: str, tmp_p
     path.write_text("{}")
     result = CliRunner().invoke(app, ["init", "--collection", collection, "--out", str(path)])
     assert result.exit_code == 2
-    assert "--collection" in result.stderr
+    assert "--collection" in Text.from_ansi(result.stderr).plain
     assert path.read_text() == "{}"

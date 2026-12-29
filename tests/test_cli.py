@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+from rich.text import Text
 from typer.testing import CliRunner
 
 from datathor import __version__
@@ -29,13 +30,13 @@ def bad_spec(tmp_path: Path) -> Path:
 def test_validate_accepts_the_example():
     result = runner.invoke(app, ["validate", str(EXAMPLES / "minimal.json")])
     assert result.exit_code == 0
-    assert "3 entities, 4 endpoints, 1 reference, 0 warnings" in result.stdout
+    assert "3 entities, 4 endpoints, 1 reference, 0 warnings" in Text.from_ansi(result.stdout).plain
 
 
 def test_validate_exits_non_zero_and_names_the_problem(bad_spec: Path):
     result = runner.invoke(app, ["validate", str(bad_spec)])
     assert result.exit_code == 1
-    assert "entities.0.fields.name.type" in result.output
+    assert "entities.0.fields.name.type" in Text.from_ansi(result.output).plain
 
 
 def test_validate_reports_a_warning_without_failing(tmp_path: Path):
@@ -49,7 +50,7 @@ def test_validate_reports_a_warning_without_failing(tmp_path: Path):
     target.write_text(json.dumps(body), encoding="utf-8")
     result = runner.invoke(app, ["validate", str(target)])
     assert result.exit_code == 0
-    assert result.stdout.splitlines()[0] == "ok: 1 entity, 0 endpoints, 0 references, 1 warning"
+    assert Text.from_ansi(result.stdout).plain.splitlines()[0] == "ok: 1 entity, 0 endpoints, 0 references, 1 warning"
     assert "warning:" in result.stdout
     strict = runner.invoke(app, ["validate", "--strict", str(target)])
     assert strict.exit_code == 1
@@ -81,7 +82,7 @@ def test_init_writes_plain_json_to_standard_output():
 def test_version_prints_the_package_version():
     result = runner.invoke(app, ["version"])
     assert result.exit_code == 0
-    assert __version__ in result.stdout
+    assert __version__ in Text.from_ansi(result.stdout).plain
 
 
 def test_no_arguments_shows_help():
