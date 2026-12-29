@@ -21,31 +21,70 @@ def client() -> TestClient:
     return TestClient(build_app(spec, generate(spec, seed=42), FaultStore()))
 
 
-def test_index_serves_the_page(client: TestClient):
-    response = client.get("/_datathor")
+@pytest.mark.parametrize("url", ["/_datathor", "/_datathor/"])
+def test_index_loads_the_local_dashboard(client: TestClient, url: str) -> None:
+    response = client.get(url)
     assert response.status_code == 200
-    assert "data<span>thor</span>" in response.text
+    assert response.headers["content-type"].startswith("text/html")
+    assert "datathor" in response.text
+    for asset in ("datathor.svg", "app.css", "app.js"):
+        assert f'"/_datathor/static/{asset}' in response.text
+    assert "node_modules" not in response.text
+    assert 'src="http' not in response.text
 
 
-def test_index_needs_no_build_step(client: TestClient):
-    body = client.get("/_datathor").text
-    assert "node_modules" not in body
-    assert 'src="http' not in body
+@pytest.mark.parametrize(
+    ("name", "media_type"),
+    [
+        ("app.css", "text/css"),
+        ("app.js", "text/javascript"),
+        ("api.js", "text/javascript"),
+        ("views.js", "text/javascript"),
+        ("explorer.js", "text/javascript"),
+        ("datathor.svg", "image/svg+xml"),
+        ("geist.woff2", "font/woff2"),
+        ("geist-mono.woff2", "font/woff2"),
+        ("assets-license.txt", "text/plain"),
+    ],
+)
+def test_the_installed_panel_serves_each_asset(client: TestClient, name: str, media_type: str) -> None:
+    response = client.get(f"/_datathor/static/{name}")
+    assert response.status_code == 200
+    assert response.headers["content-type"].split(";")[0] == media_type
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.content
+    if name in {"datathor.svg", "geist.woff2", "geist-mono.woff2", "assets-license.txt"}:
+        assert response.content == (EXAMPLES.parent / "site" / name).read_bytes()
 
 
-def test_the_page_runs_the_handshake_before_calling_a_guarded_route(client: TestClient):
-    # Guarded requests return 401 until the page fetches a token at auth.token_path.
-    body = client.get("/_datathor").text
+@pytest.mark.parametrize("name", ["index.html", "routes.py", "missing.js", "%2E%2E%2Froutes.py"])
+def test_the_asset_route_only_serves_public_files(client: TestClient, name: str) -> None:
+    assert client.get(f"/_datathor/static/{name}").status_code == 404
+
+
+@pytest.mark.parametrize("url", ["/_datathor", "/_datathor/static/datathor.svg"])
+def test_dashboard_revalidates_cached_files_after_an_upgrade(client: TestClient, url: str) -> None:
+    response = client.get(url)
+    assert response.headers["cache-control"] == "no-cache"
+    cached = client.get(url, headers={"If-None-Match": response.headers["etag"]})
+    assert cached.status_code == 304
+    assert not cached.content
+    refreshed = client.get(url, headers={"If-None-Match": '"previous-release"'})
+    assert refreshed.status_code == 200
+    assert refreshed.content == response.content
+
+
+def test_the_origin_guard_also_applies_to_assets(client: TestClient) -> None:
+    path = "/_datathor/static/app.js"
+    assert client.get(path, headers={"Origin": "https://example.org"}).status_code == 403
+    assert client.get(path, headers={"Origin": "http://testserver"}).status_code == 200
+
+
+def test_the_page_runs_the_handshake_before_calling_a_guarded_route(client: TestClient) -> None:
+    body = client.get("/_datathor/static/api.js").text
     assert "authHeaders" in body
     assert "auth.token_path" in body
     assert "grant_type" in body
-
-
-def test_a_wide_table_scrolls_instead_of_the_page(client: TestClient):
-    # A page that scrolls sideways on a phone hides the right edge of every other panel.
-    body = client.get("/_datathor").text
-    assert "scroll-x" in body
-    assert body.count('class="scroll-x"') >= 3
 
 
 def test_summary_lists_every_entity_with_its_row_count(client: TestClient):
@@ -68,7 +107,33 @@ def test_summary_lists_every_endpoint_with_its_paging_style(client: TestClient):
     assert "/api/v1/tasks" in urls
     assert urls["/api/v1/tasks"]["style"] == "cursor"
     assert urls["/api/v1/tasks"]["cursor_path"] == "pageInfo.nextPageCursor"
+    assert urls["/api/v1/tasks"]["id_field"] == "taskId"
     assert urls["/api/v1/tasks/{taskId}"]["single"] is True
+
+
+def test_summary_supplies_the_request_composer_with_effective_paging_fields() -> None:
+    data = json.loads((EXAMPLES / "pagination-styles.json").read_text(encoding="utf-8"))
+    data["endpoints"][0]["filters"] = {"since": "occurredAt:gte", "state": "state"}
+    data["endpoints"][0]["pagination"]["max_size"] = 20
+    spec = loads(json.dumps(data))
+    with TestClient(build_app(spec, generate(spec, seed=42))) as client:
+        body = client.get("/_datathor/api/summary").json()
+    endpoints = {endpoint["url"]: endpoint for endpoint in body["endpoints"]}
+    cursor = endpoints["/v2/events/cursor"]
+    assert cursor["filters"] == ["since", "state"]
+    assert (cursor["size_param"], cursor["default_size"], cursor["max_size"]) == ("limit", 10, 20)
+    assert endpoints["/v2/events/next-route"]["next_route"] == "/events/query/{cursor}"
+    assert endpoints["/v2/events/page"]["page_base"] == 0
+    assert endpoints["/v2/events/offset"]["page_base"] == 1
+    assert {item["style"]: item["continuation_path"] for item in body["endpoints"]} == {
+        "cursor": "pageInfo.nextPageCursor",
+        "page": None,
+        "offset": None,
+        "last_item_id": "has_more",
+        "next_url": "page.next",
+        "next_route": "nextRecordsUrl",
+        "none": None,
+    }
 
 
 def test_summary_reports_the_auth_handshake(client: TestClient):
@@ -90,6 +155,14 @@ def test_records_honours_the_offset(client: TestClient):
     second = client.get("/_datathor/api/records/task", params={"limit": 2, "offset": 2}).json()
     assert first["rows"][0] != second["rows"][0]
     assert second["offset"] == 2
+
+
+def test_records_reject_negative_offsets_and_allow_the_end(client: TestClient) -> None:
+    path = "/_datathor/api/records/task"
+    assert client.get(path, params={"offset": -2, "limit": 1}).status_code == 422
+    last = client.get(path, params={"offset": 199, "limit": 2}).json()
+    assert len(last["rows"]) == 1
+    assert client.get(path, params={"offset": 200}).json()["rows"] == []
 
 
 def test_records_caps_a_large_limit(client: TestClient):
@@ -285,8 +358,11 @@ def test_only_same_origin_browser_requests_can_change_faults(client: TestClient)
 
 def test_local_control_panel_only_connects_to_its_own_origin(client: TestClient) -> None:
     policy = client.get("/_datathor").headers["content-security-policy"]
-    assert "connect-src 'self'" in policy
-    assert "frame-ancestors 'none'" in policy
+    rules = {rule.split()[0]: rule.split()[1:] for rule in policy.split(";")}
+    for resource in ("default-src", "frame-ancestors", "base-uri"):
+        assert rules[resource] == ["'none'"]
+    for resource in ("script-src", "style-src", "font-src", "img-src", "connect-src", "form-action"):
+        assert rules[resource] == ["'self'"]
 
 
 def test_schedule_a_rate_limit_before_the_client_starts(client: TestClient) -> None:

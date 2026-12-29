@@ -81,14 +81,18 @@ else
   bad "task replay failed: $(tail -3 "$WORK/replay.log")" blocker
 fi
 
-# The UI ships as package data. A path move silently drops it, and the failure only
-# appears at runtime, in an install nobody tests. Read the listing into a file first:
-# `unzip -l | grep` inside a conditional loses its status under pipefail.
-unzip -l "$WHEEL" >"$WORK/wheel-listing.txt" 2>/dev/null
-if grep -q 'ui/static/index.html' "$WORK/wheel-listing.txt"; then
-  ok "the UI page is inside the wheel"
+# The wheel must include the complete dashboard without a separate asset build.
+if "$WORK/venv/bin/python" -I - <<'PYTHON'
+from datathor.server.ui.routes import ASSETS, STATIC
+
+for name in ("index.html", *ASSETS):
+    if not (STATIC / name).is_file() or not (STATIC / name).stat().st_size:
+        raise SystemExit(f"Missing dashboard file: {name}")
+PYTHON
+then
+  ok "the wheel contains the dashboard and all local assets"
 else
-  bad "the wheel carries no ui/static/index.html" blocker
+  bad "the installed dashboard is incomplete" blocker
 fi
 
 for command in serve validate generate import init version; do

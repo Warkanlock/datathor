@@ -29,6 +29,9 @@ jobs:
       - name: Install the wheel and test every route over HTTP
         if: matrix.python == '3.13'
         run: bin/qa
+      - name: Test the local dashboard in Chrome
+        if: matrix.python == '3.13'
+        run: uv run --locked --with playwright==1.66.1 python tools/qa/check_dashboard.py
       - name: Exercise the benchmark workloads
         if: matrix.python == '3.13'
         run: uv run --locked python tools/qa/benchmark.py --repeat 1

@@ -3,10 +3,11 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
 from datathor.server.faults import ANY_PATH, FaultRequest, fault_view
@@ -17,22 +18,44 @@ if TYPE_CHECKING:
 
 STATIC = Path(__file__).parent / "static"
 UI_PREFIX = "/_datathor"
+ASSETS = {
+    "app.css": "text/css",
+    "app.js": "text/javascript",
+    "api.js": "text/javascript",
+    "views.js": "text/javascript",
+    "explorer.js": "text/javascript",
+    "datathor.svg": "image/svg+xml",
+    "geist.woff2": "font/woff2",
+    "geist-mono.woff2": "font/woff2",
+    "assets-license.txt": "text/plain",
+}
+PANEL_POLICY = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+)
 
 PREVIEW_ROWS = 50
 
 
 def _endpoint_view(spec: Spec) -> list[dict[str, Any]]:
+    id_fields = {entity.name: entity.id_field for entity in spec.entities}
     return [
         {
             "method": endpoint.method,
             "url": f"{spec.base_path}{endpoint.path}",
             "entity": endpoint.entity,
+            "id_field": id_fields[endpoint.entity],
+            "filters": list(endpoint.filters),
             "single": endpoint.single,
             "style": endpoint.pagination.style.value,
             "items_path": "<bare record>" if endpoint.single and not endpoint.wraps_single else endpoint.envelope.items or "<bare array>",
             "cursor_path": endpoint.envelope.cursor,
+            "continuation_path": getattr(endpoint.envelope, field) if (field := endpoint.continuation_field) else None,
             "size_param": endpoint.pagination.size_param,
+            "default_size": endpoint.pagination.default_size,
+            "max_size": endpoint.pagination.max_size,
             "page_param": endpoint.pagination.param,
+            "next_route": endpoint.pagination.next_route,
+            "page_base": endpoint.pagination.page_base,
         }
         for endpoint in spec.endpoints
     ]
@@ -71,19 +94,37 @@ async def _check_origin(request: Request) -> None:
 
 def build_router() -> APIRouter:
     router = APIRouter(prefix=UI_PREFIX, tags=["datathor"], dependencies=[Depends(_check_origin)])
+    files = StaticFiles(directory=STATIC)
+
+    async def dashboard_file(request: Request, name: str, media_type: str) -> Response:
+        response = await files.get_response(name, request.scope)
+        response.headers["Cache-Control"] = "no-cache"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        if response.status_code == 200:
+            # ES modules require the correct MIME type even on hosts with a custom MIME registry.
+            response.headers["Content-Type"] = f"{media_type}; charset=utf-8" if media_type.startswith("text/") else media_type
+        return response
 
     @router.get("", response_class=HTMLResponse)
     @router.get("/", response_class=HTMLResponse)
-    def index() -> HTMLResponse:
-        policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
-        return HTMLResponse((STATIC / "index.html").read_text(encoding="utf-8"), headers={"Content-Security-Policy": policy})
+    async def index(request: Request) -> Response:
+        response = await dashboard_file(request, "index.html", "text/html")
+        response.headers["Content-Security-Policy"] = PANEL_POLICY
+        return response
+
+    @router.get("/static/{name}")
+    async def asset(request: Request, name: str) -> Response:
+        media_type = ASSETS.get(name)
+        if media_type is None:
+            raise HTTPException(status_code=404, detail="Unknown dashboard asset.")
+        return await dashboard_file(request, name, media_type)
 
     @router.get("/api/summary")
     def summary(request: Request) -> JSONResponse:
         return JSONResponse(_summary(request))
 
     @router.get("/api/records/{entity}")
-    def records(request: Request, entity: str, limit: int = PREVIEW_ROWS, offset: int = 0) -> JSONResponse:
+    def records(request: Request, entity: str, limit: int = PREVIEW_ROWS, offset: Annotated[int, Query(ge=0)] = 0) -> JSONResponse:
         dataset = request.app.state.dataset
         spec: Spec = request.app.state.spec
         if entity not in {candidate.name for candidate in spec.entities}:

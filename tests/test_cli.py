@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from rich.text import Text
@@ -169,3 +170,51 @@ def test_init_reports_a_write_error_for_a_missing_parent(tmp_path: Path) -> None
     assert result.exit_code == 1
     assert target.name in result.stderr
     assert result.stdout == ""
+
+
+def test_serve_without_a_file_runs_the_starter_in_memory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from datathor.generate import generate
+    from datathor.spec import loads
+
+    monkeypatch.chdir(tmp_path)
+    run = Mock()
+    monkeypatch.setattr("uvicorn.run", run)
+    result = runner.invoke(app, ["serve", "--seed", "42"])
+
+    assert result.exit_code == 0, result.output
+    assert not list(tmp_path.iterdir())
+    run.assert_called_once()
+    assert run.call_args.kwargs["host"] == "127.0.0.1"
+    assert run.call_args.kwargs["port"] == 9999
+    assert "http://127.0.0.1:9999/_datathor" in result.stdout
+    assert "http://127.0.0.1:9999/api/v1" in result.stdout
+    demo = loads(runner.invoke(app, ["init"]).stdout)
+    server = run.call_args.args[0]
+    assert server.state.spec == demo
+    assert server.state.dataset == generate(demo, seed=42)
+
+
+def test_serve_keeps_explicit_specs_and_reports_the_bound_address(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    run = Mock()
+    monkeypatch.setattr("uvicorn.run", run)
+    path = tmp_path / "custom.json"
+    runner.invoke(app, ["init", "--collection", "devices", "--out", str(path)])
+    result = runner.invoke(app, ["serve", str(path), "--host", "::1", "--port", "8081"])
+
+    assert result.exit_code == 0, result.output
+    assert "http://[::1]:8081/_datathor" in result.stdout
+    server = run.call_args.args[0]
+    assert server.state.dataset.seed == 0
+    assert server.state.dataset.count("devices") == 100
+    assert run.call_args.kwargs["host"] == "::1"
+    assert run.call_args.kwargs["port"] == 8081
+
+
+def test_serve_rejects_an_explicit_invalid_spec_instead_of_running_the_demo(bad_spec: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    run = Mock()
+    monkeypatch.setattr("uvicorn.run", run)
+    result = runner.invoke(app, ["serve", str(bad_spec)])
+
+    assert result.exit_code == 1
+    assert "entities.0.fields.name.type" in result.stderr
+    run.assert_not_called()

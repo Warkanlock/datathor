@@ -15,7 +15,7 @@ flowchart LR
     A --> E[Mock endpoints]
     A --> U[Control panel]
     C[Client] -->|HTTP| E
-    U -->|Set faults| E
+    U -->|Set faults and send requests| E
 ```
 
 ## Modules and tests
@@ -29,6 +29,13 @@ flowchart LR
 | [Client](src/datathor/client/) | Walk pages through a function that sends one request and returns a decoded body. | [Client tests](tests/client/) |
 | [Importer](src/datathor/importers/) | Read an entity list. Return a validated skeleton and a list of gaps. | [Import tests](tests/importers/) |
 | [CLI](src/datathor/cli/) | Parse command options, call the library, and print diagnostics. | [Command tests](tests/test_cli.py) |
+
+## Startup
+
+The CLI loads the server and generator when `serve` needs them.
+`datathor serve --seed 42` validates the built-in [starter spec](src/datathor/spec/starter.py) in memory.
+`datathor init` writes the same spec as JSON.
+Pass a file to `serve` to load your own spec. Both paths generate the dataset once, build the app and print the API and dashboard URLs.
 
 ## Spec and generation
 
@@ -91,7 +98,18 @@ Each app owns its token registry and fault store. Locks protect concurrent claim
 The mock records issued tokens until the registry resets. Use a 401 fault to test token refresh.
 The server reports `expires_in` to the client but does not expire tokens. Keep each test process local and short-lived.
 
-The control panel uses the same port as the mock and ships in the wheel.
+## Dashboard
+
+The [control panel](src/datathor/server/ui/routes.py) serves the dashboard at `/_datathor` on the mock's port.
+The wheel includes the [ES modules, stylesheet, fonts and logo](src/datathor/server/ui/static/). No frontend build is required.
+
+- `app.js` loads the spec summary and handles navigation.
+- `explorer.js` builds the request form from the active routes and displays the cURL command and response.
+- `api.js` sends requests to the same origin, handles mock authentication and reads page continuations.
+- `views.js` renders Records, Faults, Spec and Overview and provides shared display helpers.
+
+The **Endpoints** tab uses the same routes as an external client, so a matching request can consume a pending fault.
+The **Records** tab reads the dataset through the control API, bypassing mock authentication and faults.
 Exporting a spec preserves whether a single route returns a bare or wrapped record.
 Validating a draft never replaces the running dataset.
 

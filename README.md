@@ -10,55 +10,32 @@
 
 </div>
 
-Datathor runs a local mock API for testing pagination and retries. Define routes and response shapes in JSON.
-Generate seeded data with the Python CLI and schedule failures in the web UI. You can also run the mock in memory from Python.
-
-Set the [quickstart](#quickstart) mock to return `429` on page two. Check that your client retries the same cursor and fetches all 200 tasks exactly once.
-
-To model your own API, [install datathor](#quickstart) and choose a collection name.
-
-```bash
-datathor init --collection devices --out devices.json
-datathor serve devices.json --seed 42
-```
-
-Read `/api/v1/devices` or `/api/v1/devices/{id}` without a token. Edit `devices.json` to match your client.
-
-## Use cases
-
-| What you need to test | Start here | What to check |
-|---|---|---|
-| Test an existing client without changing its code | [Connect over HTTP](wiki/Point-a-Connector-at-the-Mock.md) | Fail the second request and compare the full result with a generated fixture. |
-| Resume a task sync after a rate limit | [Retry page two](wiki/Test-a-Task-Sync.md) | The retry keeps the cutoff and cursor. All 28 matching tasks arrive once. |
-| Join tasks to projects and comments | [Minimal spec](examples/minimal.json) | Every task refers to a project. Its embedded comments match the comments endpoint. |
-| Support different page formats in one client | [Seven pagination styles](examples/pagination-styles.json) | Compare ordered IDs across all 47 events. |
-| Distinguish a dropped connection from a refusal | [Fault guide](wiki/Make-the-API-Fail.md) | A broken response body and a `401` take separate error paths. |
-| Test in CI without a sandbox | [CI recipe](docs/recipes/ci.md) | Wait for readiness. Start each job with a separate mock. |
-
-Each process holds its dataset in memory. The web UI and its control API require no credentials.
-Keep the default loopback address. Use synthetic data.
+Datathor runs a local mock API from JSON. Reproduce pagination, rate limits and retries with seeded data, a Python CLI and a web dashboard.
 
 ## Quickstart
 
-Use Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). The HTTP examples use curl and jq.
-Run these commands in a new directory.
+Run the built-in demo with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or newer. You can start in any directory without a checkout or a spec file.
 
 ```bash
-uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.3.0/datathor-0.3.0-py3-none-any.whl
+uvx https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl serve --seed 42
 ```
 
-```bash
-datathor init --name demo --out demo.json
-datathor validate demo.json --strict
-datathor serve demo.json --port 9999 --seed 42
+```text
+Serving demo with seed 42, 225 rows across 2 entities
+API        http://127.0.0.1:9999/api/v1
+Dashboard  http://127.0.0.1:9999/_datathor
 ```
 
-```
-serving demo on http://127.0.0.1:9999   ui: http://127.0.0.1:9999/_datathor
-```
+Open the [local dashboard](http://127.0.0.1:9999/_datathor). In **Endpoints**, select `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**.
+The first page starts with `task-0001`. Choose **Next page** to see `task-0004`.
+[Follow the same request from a Python client](https://blog.ignaciobrasca.com/datathor/#examples).
 
-Open [the local UI](http://127.0.0.1:9999/_datathor) or run these commands in a second terminal.
-The starter spec requires a token.
+The demo holds 200 tasks and 25 projects in memory. Keep the default loopback address.
+Anyone who can reach the dashboard can read the records and schedule faults.
+
+### Read a task from the terminal
+
+Leave the server running. In a second terminal, use curl and jq to get a token and look up the first task’s project.
 
 ```bash
 TOKEN=$(curl -s -X POST localhost:9999/oauth/token \
@@ -107,10 +84,46 @@ curl -X POST localhost:9999/_datathor/api/faults \
 Use `status` to return an HTTP error, `slow` to delay a response or `truncate` to shorten a page and keep its pagination keys.
 To test a broken connection, choose `close`. The mock sends `200` and interrupts the response body.
 
+## Install the CLI and edit the API
+
+Stop the demo with `Ctrl+C`. To keep the `datathor` command on your PATH, install the release with uv.
+
+```bash
+uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl
+```
+
+Run `datathor serve --seed 42` to restart the demo. To change the fields or routes, save the starter spec in a new directory and edit `demo.json` before validation.
+
+```bash
+datathor init --name demo --out demo.json
+datathor validate demo.json --strict
+datathor serve demo.json --port 9999 --seed 42
+```
+
+For a single collection, stop the running server and choose a name.
+
+```bash
+datathor init --collection devices --out devices.json
+datathor serve devices.json --seed 42
+```
+
+Read `/api/v1/devices` or `/api/v1/devices/{id}` without a token. Edit `devices.json` and restart the server to change the response.
+
+## Use cases
+
+| What you need to test | Start here | What to check |
+|---|---|---|
+| Test an existing client without changing its code | [Connect over HTTP](wiki/Point-a-Connector-at-the-Mock.md) | Fail the second request and compare the full result with a generated fixture. |
+| Resume a task sync after a rate limit | [Retry page two](wiki/Test-a-Task-Sync.md) | The retry keeps the cutoff and cursor. All 28 matching tasks arrive once. |
+| Join tasks to projects and comments | [Minimal spec](examples/minimal.json) | Every task refers to a project. Its embedded comments match the comments endpoint. |
+| Support different page formats in one client | [Seven pagination styles](examples/pagination-styles.json) | Compare ordered IDs across all 47 events. |
+| Distinguish a dropped connection from a refusal | [Fault guide](wiki/Make-the-API-Fail.md) | A broken response body and a `401` take separate error paths. |
+| Test in CI without a sandbox | [CI recipe](docs/recipes/ci.md) | Wait for readiness. Start each job with a separate mock. |
+
 ## Check a retry against the original data
 
-[Run the 47-event test](https://blog.ignaciobrasca.com/datathor/#examples) with your own HTTP client or [follow the curl example](https://blog.ignaciobrasca.com/datathor/guides/Pagination.html#retry-page-two).
-Set datathor to return a 429 on the second request. Use `datathor generate` with the same seed to check for missing, repeated or out-of-order events.
+[Follow the curl example](https://blog.ignaciobrasca.com/datathor/guides/Pagination.html#retry-page-two) to trigger a `429` on page two of a 47-event feed.
+Use `datathor generate` with the same seed to check for missing, repeated or out-of-order events.
 
 ### Replay a task sync in memory
 
@@ -156,7 +169,7 @@ Generation runs once per app. Requests share the resulting rows. The UI controls
 
 ## The spec
 
-This complete spec matches `datathor init --name demo`. Save it as `demo.json` to run the quickstart.
+The built-in demo uses this spec. Run `datathor init --name demo --out demo.json` to save an editable copy.
 
 ```json
 {
@@ -213,7 +226,8 @@ See [Write a spec](wiki/Write-a-Spec.md) for field options and defaults.
 | `datathor init --out spec.json` | Write a starter spec with projects and tasks. |
 | `datathor init --collection devices` | Write a spec with one collection and a lookup by ID. |
 | `datathor validate spec.json --strict` | Exit with code 1 on errors or warnings. Omit `--strict` to allow warnings. |
-| `datathor serve spec.json --seed 42` | Start the API and control panel on `127.0.0.1:9999`. |
+| `datathor serve --seed 42` | Start the built-in demo and dashboard on `127.0.0.1:9999`. |
+| `datathor serve spec.json --seed 42` | Serve the API defined in your JSON spec. |
 | `datathor generate spec.json --seed 42 --out fixtures` | Write a JSON file for each entity. Use a dedicated directory. |
 | `datathor import entities.json --out draft.json` | Convert an entity list to a spec. Review the gaps before you add routes. |
 | `datathor version` | Print the installed version. |

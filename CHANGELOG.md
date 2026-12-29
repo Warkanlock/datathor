@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.0
+
+Run the demo without a checkout or a spec file.
+
+```bash
+uvx https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl serve --seed 42
+```
+
+Open the [local dashboard](http://127.0.0.1:9999/_datathor). To keep the CLI, stop the server with `Ctrl+C` and install the release.
+
+```bash
+uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl
+```
+
+- Start the demo with `datathor serve --seed 42`. Existing commands such as `datathor serve spec.json --seed 42` still work.
+- Send requests from **Endpoints**, follow pages and copy the equivalent curl command. Use **Add fault** to schedule a failure on the selected route.
+- Browse records as a table or JSON. Validate a draft in **Spec** without changing the running API.
+- Check the seed and row count in the CLI output. Use **Overview** for counts by entity.
+- Load the server and data generator only when a command needs them.
+
 ## 0.3.0
 
 - Start a mock for any collection with `datathor init --collection devices`. Set the fields and routes in the JSON file.

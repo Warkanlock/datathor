@@ -5,7 +5,7 @@ from typing import Annotated
 
 import typer
 
-from datathor.cli.output import EXIT_BAD_INPUT, count_label, load_or_exit, out
+from datathor.cli.output import EXIT_BAD_INPUT, count_label, load_or_exit
 
 
 def validate(
@@ -23,8 +23,8 @@ def validate(
         count_label(spec.reference_count, "reference"),
         count_label(len(warnings), "warning"),
     )
-    out.print(f"{status}: {', '.join(counts)}")
+    typer.echo(f"{status}: {', '.join(counts)}")
     for warning in warnings:
-        out.print(f"[yellow]warning:[/yellow] {warning}")
+        typer.secho(f"warning: {warning}", fg=typer.colors.YELLOW)
     if failed:
         raise typer.Exit(EXIT_BAD_INPUT)

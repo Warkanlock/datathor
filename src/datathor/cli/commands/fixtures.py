@@ -5,9 +5,8 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from rich.table import Table
 
-from datathor.cli.output import checked_outputs, load_or_exit, out
+from datathor.cli.output import checked_outputs, load_or_exit
 
 
 def generate_fixtures(
@@ -16,9 +15,13 @@ def generate_fixtures(
     seed: Annotated[int, typer.Option(help="Reuse the seed with the same spec and package versions to generate the same rows.")] = 0,
 ) -> None:
     """Save the generated rows as JSON fixtures, one file per entity."""
+    spec = load_or_exit(spec_path)
+
+    from rich.console import Console
+    from rich.table import Table
+
     from datathor.generate import generate
 
-    spec = load_or_exit(spec_path)
     targets = {entity.name: out_dir / f"{entity.name}.json" for entity in spec.entities}
     with checked_outputs(targets.values(), source=spec_path):
         dataset = generate(spec, seed=seed)
@@ -29,4 +32,4 @@ def generate_fixtures(
             rows = dataset.of(name)
             target.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
             table.add_row(name, str(len(rows)), str(target))
-    out.print(table)
+    Console().print(table)

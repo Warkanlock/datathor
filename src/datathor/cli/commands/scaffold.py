@@ -7,7 +7,6 @@ from typing import Annotated
 import typer
 
 from datathor.cli.output import write_json
-from datathor.spec.starter import starter_spec
 
 
 def init(
@@ -16,6 +15,8 @@ def init(
     out_path: Annotated[Path | None, typer.Option("--out", help="Write the spec to this file instead of standard output.")] = None,
 ) -> None:
     """Write a JSON spec for a custom collection or the project and task demo."""
+    from datathor.spec.starter import starter_spec
+
     try:
         body = starter_spec(name, collection)
     except ValueError as exc:

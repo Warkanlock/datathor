@@ -211,10 +211,18 @@ def test_public_install_commands_use_the_release_wheel(tmp_path: Path) -> None:
 
     stage_site(tmp_path)
     wheel = f"https://github.com/Warkanlock/datathor/releases/download/v{version}/datathor-{version}-py3-none-any.whl"
+    launch = f"uvx {wheel} serve --seed 42"
+    assert launch in (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
     for page in ("index.html", "guides/index.html", "guides/Install-and-Run.html"):
         html = (tmp_path / page).read_text(encoding="utf-8")
-        commands = unescape(re.sub(r"</?span[^>]*>|<wbr>", "", html))
-        assert re.findall(r"uv tool install ([^\s<]+)", commands) == [wheel]
+        snippets = re.findall(r'<code class="language-bash">(.*?)</code>', html, re.DOTALL)
+        assert '<span class="nb">uvx</span>' in snippets[0]
+        commands = [unescape(re.sub(r"<[^>]+>", "", snippet)) for snippet in snippets]
+        assert commands[0] == launch
+        if page == "index.html":
+            assert f'href="https://github.com/Warkanlock/datathor/releases/tag/v{version}"' in html
+        else:
+            assert [line for command in commands for line in command.splitlines() if line.startswith("uv tool install ")] == [f"uv tool install {wheel}"]
 
 
 def test_published_cursor_example_retries_page_two_and_matches_the_fixture(tmp_path: Path) -> None:

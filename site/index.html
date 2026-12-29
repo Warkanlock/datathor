@@ -55,7 +55,7 @@
     </svg>
     <section class="hero wrap" aria-labelledby="headline">
       <div class="pitch">
-        <a class="version caption-1" href="https://github.com/Warkanlock/datathor/releases/tag/v0.3.0"><i></i> v0.3.0 <span>Release notes</span> <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
+        <a class="version caption-1" href="https://github.com/Warkanlock/datathor/releases/tag/v0.4.0"><i></i> v0.4.0 <span>Release notes</span> <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
         <h1 class="heading-1" id="headline">Mock the API.<br>Choose when it fails.</h1>
         <p class="lead body-7">Define a local API in JSON. Trigger a 429 on page two and see if your client retries without skipping a record.</p>
         <a class="primary button-md" href="#start"><svg class="icon" aria-hidden="true"><use href="./icons.svg#terminal"></use></svg> Start a mock API <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg></a>
@@ -218,9 +218,9 @@
       <div>
         <p class="kicker caption-3 mono">02 / Quickstart</p>
         <h2 id="start-title" class="heading-2">Start a local API.</h2>
-        <p>Start the server in one terminal. Use another to request three tasks.</p>
-        <p>Use Python 3.11 or newer and <a href="https://docs.astral.sh/uv/">uv</a>. Read the tasks with curl and jq or <a href="#examples">use the Python script</a>.</p>
-        <a class="text-link button-sm" href="http://127.0.0.1:9999/_datathor">Open the local web UI <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
+        <p>Run the demo with <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> and Python 3.11 or newer. One command starts the dashboard and serves 200 tasks across 25 projects.</p>
+        <p>Leave the server running. In another terminal, fetch three tasks with curl and jq or <a href="#examples">use the Python script</a>.</p>
+        <a class="text-link button-sm" href="http://127.0.0.1:9999/_datathor">Open the local dashboard <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
       </div>
       <div class="console">
         <span class="port out" aria-hidden="true"></span>
@@ -233,14 +233,12 @@
           </div>
           <div class="display mono" aria-live="polite">
             <div class="command" id="serve-step">
-              <p class="prompt"><b>Terminal 1</b> Start in an empty directory.</p>
-              <pre id="start-code"><code>uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.3.0/datathor-0.3.0-py3-none-any.whl
-datathor init --name demo --out demo.json
-datathor validate demo.json --strict
-datathor serve demo.json --seed 42</code></pre>
+              <p class="prompt"><b>Terminal 1</b> Start the demo.</p>
+              <pre id="start-code"><code>uvx https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl serve --seed 42</code></pre>
+              <samp class="mono caption-2"><br>Serving demo with seed 42, 225 rows across 2 entities<br>API &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; http://127.0.0.1:9999/<wbr>api/v1<br>Dashboard &nbsp;http://127.0.0.1:9999/<wbr>_datathor</samp>
             </div>
             <div class="command" id="read-step">
-              <p class="prompt"><b>Terminal 2</b> Leave the server running.</p>
+              <p class="prompt"><b>Terminal 2</b> Get a token and read three tasks.</p>
               <pre id="read-code"><code>TOKEN=$(curl -fsS -X POST http://127.0.0.1:9999/oauth/token \
   | jq -r .access_token)
 curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=3' \
@@ -325,7 +323,7 @@ curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=3' \
           </div>
         </div>
       </div>
-      <p class="lookup">In the <a href="http://127.0.0.1:9999/_datathor">local dashboard</a>, open <b>Endpoints</b>. Select <b>Call</b> beside <code>/api/v1/tasks/{taskId}</code> and enter a task ID.</p>
+      <p class="lookup">In the <a href="http://127.0.0.1:9999/_datathor">local dashboard</a>, open <b>Endpoints</b> and select <code>/api/v1/tasks/{taskId}</code>. Enter a task ID from the script and choose <b>Send</b>.</p>
       <dialog id="dashboard-detail" aria-labelledby="detail-title">
         <div class="screen-title">
           <span id="detail-title" class="mono"></span>
@@ -363,7 +361,7 @@ curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=3' \
         </div>
         <div>
           <dt>Can I choose my own collection name?</dt>
-          <dd>Yes. Run <code>datathor init --collection devices --out devices.json</code>. Replace <code>devices</code> with your route name. <a href="./guides/Install-and-Run.html">Start the server</a> to list records or look one up by ID.</dd>
+          <dd>Yes. <a href="./guides/Install-and-Run.html">Install the CLI</a> and run <code>datathor init --collection devices --out devices.json</code>. Replace <code>devices</code> with your route name.</dd>
         </div>
         <div>
           <dt>Can I use a different page format on each route?</dt>
@@ -375,7 +373,7 @@ curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=3' \
         </div>
         <div>
           <dt>Can I save the generated records?</dt>
-          <dd>Run <code>datathor generate demo.json --seed 42 --out fixtures</code> to save a JSON file for each entity. Use a dedicated directory.</dd>
+          <dd>After <a href="./guides/Install-and-Run.html">installing the CLI</a>, run <code>datathor init --out demo.json</code> to save the demo spec. Then run <code>datathor generate demo.json --seed 42 --out fixtures</code> to write a JSON file for each entity in a dedicated directory.</dd>
         </div>
         <div>
           <dt>Can I use datathor in CI?</dt>

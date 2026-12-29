@@ -79,7 +79,7 @@ def highlight_code(source: str, language: str) -> str:
         for kind, value in lex(source, get_lexer_by_name(language, stripnl=False)):
             # Bash treats external commands, flags and URLs as plain words.
             if language == "bash" and kind is Text:
-                if value in {"uv", "datathor", "curl", "jq", "python"}:
+                if value in {"uv", "uvx", "datathor", "curl", "jq", "python"}:
                     kind = Name.Builtin
                 elif re.fullmatch(r"--?[a-zA-Z][\w-]*", value):
                     kind = Name.Attribute

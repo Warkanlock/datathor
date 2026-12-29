@@ -1,0 +1,228 @@
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import socket
+import subprocess
+import sys
+import time
+from contextlib import contextmanager
+from http.client import HTTPConnection
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+from playwright.sync_api import expect, sync_playwright
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from playwright.sync_api import Page
+
+
+def dashboard_url(value: str) -> str:
+    if not re.fullmatch(r"http://(?:127\.0\.0\.1|localhost):\d+(?:/_datathor)?/?", value):
+        raise argparse.ArgumentTypeError("Provide a local starter URL such as http://127.0.0.1:18972/_datathor")
+    return value.rstrip("/").removesuffix("/_datathor") + "/_datathor"
+
+
+def wait_for_demo(process: subprocess.Popen, port: int) -> None:
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError(f"Demo exited with status {process.returncode} before it was ready")
+        connection = HTTPConnection("127.0.0.1", port, timeout=1)
+        try:
+            connection.request("GET", "/_datathor/api/summary")
+            if json.load(connection.getresponse())["pid"] != process.pid:
+                raise RuntimeError(f"Another server owns port {port}")
+        except OSError:
+            time.sleep(0.1)
+        else:
+            return
+        finally:
+            connection.close()
+    raise TimeoutError(f"Demo on port {port} did not start within 20 seconds")
+
+
+@contextmanager
+def server(url: str | None = None, *spec: str) -> Iterator[str]:
+    if url:
+        yield url
+        return
+
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    command = [sys.executable, "-m", "datathor.main", "serve", *spec, "--host", "127.0.0.1", "--port", str(port), "--seed", "42"]
+    with subprocess.Popen(command) as process:
+        try:
+            wait_for_demo(process, port)
+            yield f"http://127.0.0.1:{port}/_datathor"
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+
+
+def require_starter(page: Page, url: str) -> None:
+    summary = page.request.get(f"{url}/api/summary", fail_on_status_code=True, max_redirects=0).json()
+    routes = [endpoint["url"] for endpoint in summary["endpoints"]]
+    if summary["name"] != "demo" or summary["seed"] != 42 or routes != ["/api/v1/projects", "/api/v1/tasks", "/api/v1/tasks/{taskId}"]:
+        raise ValueError("Start a dedicated demo with datathor serve --seed 42")
+    if page.request.get(f"{url}/api/faults", fail_on_status_code=True, max_redirects=0).json()["faults"]:
+        raise ValueError("The server already has faults. Use a fresh demo on a separate port.")
+
+
+def check_width(page: Page) -> None:
+    if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+        panel = page.locator("section[id^='tab-']:visible").first.get_attribute("id")
+        raise ValueError(f"Horizontal overflow in {panel} at {page.viewport_size}")
+
+
+def open_tab(page: Page, name: str) -> None:
+    page.locator(f'button[data-tab="{name}"]').click()
+    expect(page.locator(f"#tab-{name}")).to_be_visible()
+
+
+def check_pagination(page: Page) -> None:
+    expect(page.locator("#tab-endpoints")).to_be_visible()
+    page.locator("#endpoints [data-hit='1']").click()
+    page.locator("#page-size").fill("3")
+    page.locator("#send").click()
+    output = page.locator("#endpoint-out")
+    expect(output).to_contain_text("task-0001")
+    expect(output).not_to_contain_text("task-0004")
+    page.locator("#next-page").click()
+    expect(output).to_contain_text("task-0004")
+    expect(output).not_to_contain_text("task-0001")
+    check_width(page)
+
+
+def check_records(page: Page) -> None:
+    open_tab(page, "overview")
+    expect(page.locator("#tab-overview")).to_contain_text("200")
+    check_width(page)
+    open_tab(page, "records")
+    page.locator("#entity-pick").select_option("task")
+    expect(page.locator("#records-out")).to_contain_text("task-0001")
+    check_width(page)
+
+
+def check_fault(page: Page) -> None:
+    open_tab(page, "endpoints")
+    current_path = page.locator("#path").inner_text()
+    page.locator("#add-rule").click()
+    expect(page.locator("#f-path")).to_have_value("/tasks")
+    page.locator("#f-mode").select_option("status")
+    page.locator("#f-status").fill("429")
+    page.locator("#f-after").fill("0")
+    page.locator("#f-times").fill("1")
+    page.locator("#f-add").click()
+    expect(page.locator("#faults-out")).to_contain_text("429")
+    check_width(page)
+    open_tab(page, "endpoints")
+    expect(page.locator("#path")).to_have_text(current_path)
+    send = page.locator("#send")
+    status = page.locator("#result-status")
+    send.click()
+    expect(status).to_contain_text("429")
+    check_width(page)
+    send.click()
+    expect(status).to_contain_text("200")
+    expect(page.locator("#endpoint-out")).to_contain_text("task-0004")
+    expect(page.locator("#path")).to_have_text(current_path)
+    page.locator("#prev-page").click()
+    expect(page.locator("#endpoint-out")).to_contain_text("task-0001")
+    page.locator("#endpoints [data-hit='2']").click()
+    page.locator("#variables input").fill("task-0003")
+    send.click()
+    expect(page.locator("#endpoint-out")).to_contain_text("task-0003")
+    page.locator("#curl-tab").click()
+    expect(page.locator("#endpoint-out")).to_contain_text("/api/v1/tasks/task-0003")
+
+
+def check_spec(page: Page) -> None:
+    open_tab(page, "spec")
+    page.locator("#spec-load-current").click()
+    draft = page.locator("#spec-in")
+    expect(draft).to_have_value(re.compile("/tasks"))
+    validate = page.locator("#spec-check")
+    output = page.locator("#spec-out")
+    validate.click()
+    expect(output).to_contain_text("3 endpoints")
+    check_width(page)
+    draft.fill("{bad")
+    validate.click()
+    expect(output).to_contain_text(re.compile("line 1|expecting property name", re.IGNORECASE))
+    check_width(page)
+
+
+def check_paging_styles(page: Page, url: str) -> None:
+    page.goto(url)
+    routes = page.request.get(f"{url}/api/summary").json()["endpoints"]
+    reference = page.request.get(f"{url}/api/records/event").json()["rows"]
+    if len(reference) != 47:
+        raise ValueError("Expected 47 events in pagination-styles.json")
+    for index, route in enumerate(routes):
+        if "{" in route["url"]:
+            continue  # The next_route response links to this continuation endpoint.
+        page.locator(f"#endpoints [data-hit='{index}']").click()
+        if route["style"] != "none":
+            page.locator("#page-size").fill("10")
+        rows = []
+        for number in range(6):
+            page.locator("#next-page" if number else "#send").click()
+            expect(page.locator("#result-status")).to_contain_text("200")
+            if number == 1 and route["style"] == "next_route":
+                page.locator("#add-rule").click()
+                expect(page.locator("#f-path")).to_have_value("/events/query/{cursor}")
+                open_tab(page, "endpoints")
+            batch = json.loads(page.locator("#endpoint-out").inner_text())
+            if not isinstance(batch, list):
+                for key in route["items_path"].split("."):
+                    batch = batch[key]
+            rows.extend(batch)
+            if not page.locator("#next-page").is_visible():
+                break
+        else:
+            raise ValueError(f"{route['url']} still has a next page")
+        if rows != reference:
+            raise ValueError(f"{route['url']} returned different records or a different order")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Check the dashboard in Chrome. This adds and consumes a one-shot /tasks rate limit at each viewport.")
+    parser.add_argument("url", nargs="?", type=dashboard_url, help="Reuse a dedicated local datathor serve --seed 42 instance. By default the check starts and stops its own demo.")
+    args = parser.parse_args()
+    with server(args.url) as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="chrome")
+        for width in (390, 1440):
+            page = browser.new_page(reduced_motion="reduce", viewport={"width": width, "height": 844})
+            errors: list[Exception] = []
+            page.on("pageerror", errors.append)
+            require_starter(page, url)
+            calls: list[str] = []
+            page.on("request", lambda request, log=calls: log.append(request.url))
+            page.goto(url)
+            expect(page.locator("#endpoint-out")).to_contain_text("curl")
+            if any("/api/v1/" in call or "/api/records/" in call or "/oauth/token" in call for call in calls):
+                raise ValueError("Opening the dashboard must not read records or consume a mock response")
+            check_pagination(page)
+            check_records(page)
+            check_fault(page)
+            check_spec(page)
+            if errors:
+                raise ValueError(f"Browser errors at {width}px: {errors}")
+            page.close()
+        if not args.url:
+            example = Path(__file__).resolve().parents[2] / "examples" / "pagination-styles.json"
+            with server(None, str(example)) as paging_url:
+                check_paging_styles(browser.new_page(), paging_url)
+        browser.close()
+
+
+if __name__ == "__main__":
+    main()

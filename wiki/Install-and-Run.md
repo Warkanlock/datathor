@@ -1,13 +1,28 @@
 # Install and run datathor
 
-Run a local API with 200 tasks and 25 projects. Read a task, check its project and trigger two rate limits.
+Run the demo with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or newer. It serves 200 tasks and 25 projects in memory. You don’t need a checkout or a JSON file.
+
+```bash
+uvx https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl serve --seed 42
+```
+
+```text
+Serving demo with seed 42, 225 rows across 2 entities
+API        http://127.0.0.1:9999/api/v1
+Dashboard  http://127.0.0.1:9999/_datathor
+```
+
+Open the [local dashboard](http://127.0.0.1:9999/_datathor). The **Endpoints** tab handles authentication for you.
+Select `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**. Choose **Next page** to request the next three tasks.
+
+To try the HTTP calls, leave the demo running and skip to step 4. To edit the API, stop the demo with `Ctrl+C` and follow steps 1 through 3.
 
 ## 1. Install the command
 
-Use Python 3.11 or newer and [uv](https://docs.astral.sh/uv/getting-started/installation/). The examples use Bash, curl and jq.
+Install the CLI once to make `datathor` available in your shell.
 
 ```bash
-uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.3.0/datathor-0.3.0-py3-none-any.whl
+uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl
 datathor version
 ```
 
@@ -15,7 +30,7 @@ If your shell cannot find `datathor`, run `uv tool update-shell` and open a new 
 
 ## 2. Create and check the spec
 
-Use a new directory. The starter spec defines the fields, routes and token endpoint in `spec.json`.
+In a new directory, save a copy of the demo as `spec.json`. You can edit the fields, routes and token endpoint in this file.
 
 ```bash
 datathor init --name demo --out spec.json
@@ -37,12 +52,12 @@ Use `datathor validate spec.json --strict` to fail a build on warnings.
 datathor serve spec.json --port 9999 --seed 42
 ```
 
-Leave this terminal open. Visit [the control panel](http://127.0.0.1:9999/_datathor)
-to inspect the generated rows. The same spec, seed and package versions produce the same rows after a restart.
+Leave this terminal open. In the [dashboard](Control-the-Mock.md), use **Records** to inspect the data as a table or JSON.
+The same spec, seed and package versions produce the same rows after a restart.
 
 ## 4. Get a token and read a task
 
-Open a second terminal. Keep it open for the rest of the requests so the shell retains `$TOKEN`.
+Open a second terminal with Bash, curl and jq. Use it for the rest of the requests so the shell retains `$TOKEN`.
 
 ```bash
 TOKEN=$(curl -fsS localhost:9999/oauth/token \
@@ -104,7 +119,7 @@ Press `Ctrl+C` in the first terminal to stop the server. When you restart this s
 
 ## Start with your own collection
 
-Use `--collection` for list and lookup routes without authentication. This example serves 100 devices, ten per page.
+With the CLI installed, use `--collection` for list and lookup routes without authentication. This example serves 100 devices, ten per page.
 Use a new output file. Start the collection name with an ASCII letter or digit. You can also use underscores and hyphens after the first character.
 
 ```bash
@@ -139,7 +154,8 @@ Edit the fields in `devices.json` and restart the server to try a different resp
 | `datathor init --out spec.json` | Write the starter spec. Omit `--out` for standard output. |
 | `datathor init --collection devices --out devices.json` | Write a spec for one collection and its lookup route. |
 | `datathor validate spec.json --strict` | Check the spec and return a nonzero status on warnings or errors. |
-| `datathor serve spec.json --port 9999 --seed 42` | Run the API and control panel. The default host is `127.0.0.1`. |
+| `datathor serve --seed 42` | Run the demo and dashboard without a spec file. |
+| `datathor serve spec.json --port 9999 --seed 42` | Run your API and dashboard. The default host is `127.0.0.1`. |
 | `datathor generate spec.json --out fixtures --seed 42` | Write one JSON file per entity. |
 | `datathor import entities.json --out draft.json` | Write a draft spec and report gaps on standard error. |
 | `datathor version` | Print the installed version. |

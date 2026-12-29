@@ -86,7 +86,8 @@ def main() -> None:
             raise ValueError(errors)
         fallback = browser.new_page(java_script_enabled=False)
         fallback.goto(args.url)
-        expect(fallback.locator("pre").first).to_contain_text("/devices")
+        expect(fallback.locator('[data-kind="bash"] pre').first).to_contain_text("serve --seed 42")
+        expect(fallback.locator('[data-kind="spec"] pre')).to_contain_text("/devices")
         expect(fallback.get_by_role("navigation", name="Guides", exact=True)).to_be_visible()
         browser.close()
 

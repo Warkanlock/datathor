@@ -1,361 +1,143 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>datathor control panel</title>
-<style>
-  :root {
-    --bg: #0f1115; --panel: #171a21; --line: #262b36; --text: #e6e9ef;
-    --dim: #8b93a7; --accent: #7aa2f7; --ok: #9ece6a; --warn: #e0af68; --bad: #f7768e;
-    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  }
-  header {
-    display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
-    padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel);
-    position: sticky; top: 0; z-index: 5;
-  }
-  header h1 { margin: 0; font-size: 16px; letter-spacing: .02em; }
-  header h1 span { color: var(--accent); }
-  .meta { color: var(--dim); font-family: var(--mono); font-size: 12px; }
-  nav { display: flex; gap: 2px; padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--panel); overflow-x: auto; }
-  nav button {
-    background: none; border: none; border-bottom: 2px solid transparent; color: var(--dim);
-    padding: 10px 14px; font: inherit; cursor: pointer; white-space: nowrap; flex: 0 0 auto;
-  }
-  nav button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
-  main { padding: 20px; max-width: 1200px; }
-  section[hidden] { display: none; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 24px 0 8px; }
-  h2:first-child { margin-top: 0; }
-  /* A monospace table is wider than a phone. Scroll the table, never the page: a page that
-     scrolls sideways hides the right edge of every other panel too. */
-  .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
-  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--dim); font-weight: 500; white-space: nowrap; }
-  td.wrap { max-width: 340px; overflow-wrap: anywhere; }
-  .pill {
-    display: inline-block; padding: 1px 7px; border-radius: 999px; font-family: var(--mono);
-    font-size: 11px; border: 1px solid var(--line); color: var(--dim);
-  }
-  .pill.get { color: var(--ok); border-color: #2f4a24; }
-  label { display: grid; gap: 4px; flex: 1 1 135px; }
-  label[hidden] { display: none; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  button.act {
-    background: var(--panel); color: var(--text); border: 1px solid var(--line);
-    border-radius: 6px; padding: 5px 11px; font: inherit; cursor: pointer;
-  }
-  button.act:hover { border-color: var(--accent); }
-  textarea, input, select {
-    background: #101319; color: var(--text); border: 1px solid var(--line); border-radius: 6px;
-    padding: 8px 10px; font-family: var(--mono); font-size: 12px; width: 100%;
-  }
-  textarea { min-height: 260px; resize: vertical; }
-  pre {
-    background: #101319; border: 1px solid var(--line); border-radius: 6px; padding: 12px;
-    overflow: auto; font-family: var(--mono); font-size: 12px; max-height: 460px; margin: 0;
-  }
-  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
-  .grid2 { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
-  @media (max-width: 900px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
-  .note { color: var(--dim); font-size: 12px; margin: 6px 0 0; }
-  .warn { color: var(--warn); }
-  .bad { color: var(--bad); }
-  .ok { color: var(--ok); }
-  ul.plain { margin: 0; padding-left: 18px; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Datathor dashboard</title>
+  <link rel="icon" href="/_datathor/static/datathor.svg">
+  <link rel="stylesheet" href="/_datathor/static/app.css">
+  <script type="module" src="/_datathor/static/app.js"></script>
 </head>
 <body>
-<header>
-  <h1>data<span>thor</span></h1>
-  <span class="meta" id="hdr">Loading API summary…</span>
-</header>
-
-<nav>
-  <button data-tab="overview" aria-selected="true">Overview</button>
-  <button data-tab="records" aria-selected="false">Records</button>
-  <button data-tab="endpoints" aria-selected="false">Endpoints</button>
-  <button data-tab="faults" aria-selected="false">Faults</button>
-  <button data-tab="spec" aria-selected="false">Spec</button>
-</nav>
-
-<main>
-  <section id="tab-overview">
-    <div id="warnings"></div>
-    <h2>Entities</h2>
-    <div class="scroll-x"><table><thead><tr><th>Entity</th><th>Rows</th><th>ID field</th><th>Depends on</th><th>Fields</th></tr></thead>
-      <tbody id="entities"></tbody></table></div>
-    <h2>Authentication</h2>
-    <div class="scroll-x"><table><tbody id="auth"></tbody></table></div>
-    <p class="note">
-      To reproduce the same rows and IDs, use the same spec, seed and package versions.
-    </p>
-  </section>
-
-  <section id="tab-records" hidden>
-    <div class="row">
-      <select aria-label="Entity" id="entity-pick" style="max-width: 260px"></select>
-      <button class="act" id="records-reload">Reload records</button>
-      <span class="meta" id="records-meta"></span>
-    </div>
-    <pre id="records-out">Select an entity to view its records.</pre>
-  </section>
-
-  <section id="tab-endpoints" hidden>
-    <div class="scroll-x"><table><thead><tr><th>Method</th><th>Path</th><th>Entity</th><th>Pagination</th><th>Items path</th><th>Cursor path</th><th></th></tr></thead>
-      <tbody id="endpoints"></tbody></table></div>
-    <h2>Response</h2>
-    <pre id="endpoint-out" aria-live="polite">Select Call to send a local request.</pre>
-  </section>
-
-  <section id="tab-faults" hidden>
-    <div class="grid2">
-      <div>
-        <h2>Add a fault</h2>
-        <div class="row">
-          <label>Endpoint<select id="f-path"><option value="*">All endpoints</option></select></label>
-          <label>Fault<select id="f-mode">
-            <option value="status">HTTP status</option><option value="truncate">Short page</option>
-            <option value="slow">Delay</option><option value="close">Drop connection</option>
-          </select></label>
-        </div>
-        <div class="row">
-          <label data-mode="status">Status code<input id="f-status" type="number" value="429" min="200" max="599"></label>
-          <label data-mode="status">Retry-After (s)<input id="f-retry" type="number" value="1" min="0"></label>
-          <label data-mode="slow" hidden>Delay (ms)<input id="f-delay" type="number" value="1000" min="0"></label>
-          <label data-mode="truncate" hidden>Rows to keep<input id="f-rows" type="number" value="1" min="0"></label>
-        </div>
-        <div class="row">
-          <label>Skip first<input id="f-after" type="number" value="0" min="0"></label>
-          <label>Apply to next<input id="f-times" type="number" value="1" min="1"></label>
-        </div>
-        <div class="row">
-          <button class="act" id="f-add">Add fault</button>
-          <button class="act" id="f-clear">Clear all faults</button>
-        </div>
-        <p class="note">
-          Only matching requests that pass authentication count. Set both counts to 1 to apply the fault only to the second request.
-        </p>
-      </div>
-      <div>
-        <h2>Pending faults</h2>
-        <pre id="faults-out">Loading faults…</pre>
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/></symbol>
+    <symbol id="routes" viewBox="0 0 24 24"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></symbol>
+    <symbol id="db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8.5" ry="3.5"/><path d="M3.5 5.5v13c0 5 17 5 17 0v-13M3.5 12c0 5 17 5 17 0"/></symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path d="m14 2-11 12h8l-1 8 11-12h-8z"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h5"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to workspace</a>
+  <header>
+    <div class="wrap top">
+      <div class="brand"><img src="/_datathor/static/datathor.svg" width="32" height="32" alt="">datathor</div>
+      <span class="mock" id="mock"></span>
+      <div class="connection">
+        <button id="copy-url" title="Copy base URL" type="button"><i id="signal"></i><code id="base-url">Connecting…</code><svg aria-hidden="true"><use href="#copy"/></svg></button>
+        <span class="seed">Seed <b id="seed"></b></span>
       </div>
     </div>
-  </section>
+    <nav class="wrap" aria-label="Dashboard">
+      <button data-tab="endpoints"><svg aria-hidden="true"><use href="#routes"/></svg>Endpoints</button>
+      <button data-tab="records"><svg aria-hidden="true"><use href="#db"/></svg>Records</button>
+      <button data-tab="faults"><svg aria-hidden="true"><use href="#bolt"/></svg>Faults<span id="pending" hidden></span></button>
+      <button data-tab="spec"><svg aria-hidden="true"><use href="#file"/></svg>Spec</button>
+      <button data-tab="overview"><svg aria-hidden="true"><use href="#grid"/></svg>Overview</button>
+    </nav>
+  </header>
+  <div class="wrap" id="problem" role="alert" hidden></div>
+  <noscript>Enable JavaScript to use the dashboard. The local API also accepts HTTP requests directly.</noscript>
+  <main class="wrap" id="main" tabindex="-1">
+    <section id="tab-endpoints" class="workspace" hidden>
+      <aside>
+        <h1>Endpoints <span class="count" id="route-count"></span></h1>
+        <label class="search"><svg aria-hidden="true"><use href="#search"/></svg><input aria-label="Search endpoints" type="search" id="search-routes" placeholder="Find an endpoint"></label>
+        <div id="endpoints"></div>
+        <p id="not-found" hidden>No matching routes. Try a different path or entity.</p>
+        <div class="access">
+          <h2><svg aria-hidden="true"><use href="#lock"/></svg>Authentication</h2>
+          <p id="auth-kind"></p>
+          <code id="auth-path"></code>
+        </div>
+      </aside>
+      <div id="request">
+        <form id="composer">
+          <div class="request-line">
+            <span class="method" id="verb"></span><code id="path"></code>
+            <button class="primary" id="send" type="submit" title="Send request (Ctrl or Command + Enter)">Send <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          </div>
+          <div class="params" id="params">
+            <div id="variables"></div>
+            <label id="size-field">Page size<input id="page-size" type="number" min="1" inputmode="numeric"></label>
+            <label id="query-field">Query string<input id="query" spellcheck="false" placeholder="key=value"></label>
+            <button type="button" class="outline" id="add-rule"><svg aria-hidden="true"><use href="#bolt"/></svg>Add fault</button>
+          </div>
+        </form>
+        <div id="contract"></div>
+        <div class="device">
+          <div class="plate"><strong><svg aria-hidden="true"><use href="#bolt"/></svg>datathor</strong><i class="vents"></i><span id="elapsed"></span></div>
+          <div class="glass">
+            <div class="tools">
+              <button id="response-tab" disabled>Response</button>
+              <button id="curl-tab" aria-pressed="true">cURL</button>
+              <button class="copy-code" id="copy-call"><svg aria-hidden="true"><use href="#copy"/></svg>Copy</button>
+            </div>
+            <pre id="endpoint-out" tabindex="0" aria-label="Request and response"></pre>
+          </div>
+          <div class="readout">
+            <span id="result-status" role="status"></span>
+            <button class="key" id="prev-page" hidden>Previous</button>
+            <button class="key orange" id="next-page" hidden>Next page <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
 
-  <section id="tab-spec" hidden>
-    <h2>Validate a spec</h2>
-    <p class="note">Paste a JSON spec or load the current one. Validation leaves the running API unchanged.</p>
-    <textarea aria-label="Spec JSON" id="spec-in" spellcheck="false"></textarea>
-    <div class="row" style="margin-top: 10px">
-      <button class="act" id="spec-check">Validate spec</button>
-      <button class="act" id="spec-load-current">Load current spec</button>
-    </div>
-    <pre id="spec-out">No validation results yet.</pre>
-  </section>
-</main>
+    <section id="tab-records" hidden>
+      <div class="section-head">
+        <h1>Records</h1>
+        <label class="pick">Entity <select id="entity-pick"></select></label>
+        <button class="outline" id="records-reload">Reload records</button>
+      </div>
+      <div class="bar">
+        <span id="records-meta" role="status"></span>
+        <button id="show-table" aria-pressed="true">Table</button><button id="show-json" aria-pressed="false">JSON</button>
+        <button id="copy-records"><svg aria-hidden="true"><use href="#copy"/></svg>Copy JSON</button>
+      </div>
+      <div id="records-out"></div>
+      <div class="pager"><button class="outline" id="records-prev">Previous</button><button class="outline" id="records-next">Next page</button></div>
+    </section>
 
-<script>
-const UI = "/_datathor/api";
-const $ = (id) => document.getElementById(id);
-let summary = null;
-let bearer = null;
+    <section id="tab-faults" class="pair" hidden>
+      <form id="fault-form">
+        <h1>Add a fault</h1>
+        <label>Endpoint<select id="f-path"><option value="*">All endpoints</option></select></label>
+        <label>Fault<select id="f-mode">
+          <option value="status">HTTP status</option><option value="truncate">Short page</option><option value="slow">Delay</option><option value="close">Drop connection</option>
+        </select></label>
+        <label data-mode="status">Status code<input id="f-status" type="number" value="429" min="100" max="599" required></label>
+        <label data-mode="status">Retry-After (s)<input id="f-retry" type="number" value="1" min="0"></label>
+        <label data-mode="slow" hidden>Delay (ms)<input id="f-delay" type="number" value="1000" min="0" required></label>
+        <label data-mode="truncate" hidden>Rows to keep<input id="f-rows" type="number" value="1" min="0" required></label>
+        <label>Skip first<input id="f-after" type="number" value="0" min="0" required></label>
+        <label>Apply to next<input id="f-times" type="number" value="1" min="1" required></label>
+        <p id="rule-text"></p>
+        <button class="primary" id="f-add" type="submit"><svg aria-hidden="true"><use href="#bolt"/></svg>Add fault</button>
+      </form>
+      <div>
+        <div class="section-head"><h2>Pending faults</h2><button class="outline" id="refresh-faults">Refresh</button></div>
+        <div id="faults-out" aria-live="polite"></div>
+        <button class="outline" id="f-clear" hidden>Clear all faults</button>
+      </div>
+    </section>
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const show = (el, value) => { el.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2); };
+    <section id="tab-spec" hidden>
+      <div class="section-head"><h1>Spec</h1><button class="outline" id="spec-load-current">Load current spec</button><button class="primary" id="spec-check">Validate spec</button></div>
+      <p>Paste a JSON draft or load this server’s spec. Validation leaves the running API unchanged.</p>
+      <textarea aria-label="Spec JSON" id="spec-in" spellcheck="false" placeholder='{"name": "demo", …}'></textarea>
+      <div id="spec-out" role="status"></div>
+    </section>
 
-async function api(path, options) {
-  const res = await fetch(UI + path, options);
-  const text = await res.text();
-  let body = text;
-  try { body = JSON.parse(text); } catch (e) { /* a non-JSON body is shown as text */ }
-  return { ok: res.ok, status: res.status, body };
-}
-
-async function authHeaders(url) {
-  const auth = summary.auth;
-  if (auth.kind === "none") return {};
-  if (auth.kind === "api_key") {
-    if (auth.header) return { [auth.header]: "local-test" };
-    url.searchParams.set(auth.query_param, "local-test");
-    return {};
-  }
-  if (auth.kind === "basic") return { [auth.header]: "Basic " + btoa("local:test") };
-  if (auth.kind === "client_credentials" && !bearer) {
-    const res = await fetch(auth.token_path, {
-      method: "POST", mode: "same-origin", redirect: "error",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ grant_type: "client_credentials" }),
-    });
-    if (!res.ok) throw new Error("Token request failed with status " + res.status);
-    bearer = (await res.json())[auth.token_field];
-  }
-  return { [auth.header]: auth.scheme + " " + (bearer || "local-test") };
-}
-
-document.querySelectorAll("nav button").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
-    document.querySelectorAll("main section").forEach((s) => { s.hidden = s.id !== "tab-" + btn.dataset.tab; });
-    if (btn.dataset.tab === "faults") loadFaults();
-  });
-});
-
-function renderOverview() {
-  $("hdr").textContent = `${summary.name}   base ${summary.base_path || "/"}   seed ${summary.seed}`;
-
-  const warn = $("warnings");
-  warn.innerHTML = summary.warnings.length
-    ? `<h2>Warnings</h2><ul class="plain warn">${summary.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`
-    : "";
-
-  $("entities").innerHTML = summary.entities.map((e) => `
-    <tr>
-      <td>${esc(e.name)}${e.embedded_only ? ' <span class="pill">embedded only</span>' : ""}</td>
-      <td>${e.rows}</td><td>${esc(e.id_field)}</td>
-      <td>${e.depends_on.length ? esc(e.depends_on.join(", ")) : "None"}</td>
-      <td class="wrap">${esc(e.fields.join(", "))}</td>
-    </tr>`).join("");
-
-  const a = summary.auth;
-  const ttl = a.expires_in < 300
-    ? `<span class="warn">${a.expires_in}s. Below 300s, clients that cache tokens may refresh them on almost every request.</span>`
-    : `<span class="ok">${a.expires_in}s</span>`;
-  $("auth").innerHTML = `
-    <tr><th>kind</th><td>${esc(a.kind)}</td></tr>
-    <tr><th>token path</th><td>${a.token_path ? esc(a.token_path) : "None"}</td></tr>
-    <tr><th>expires_in</th><td>${ttl}</td></tr>`;
-
-  $("entity-pick").innerHTML = summary.entities.map((e) => `<option value="${esc(e.name)}">${esc(e.name)} (${e.rows})</option>`).join("");
-
-  const paths = new Set(summary.endpoints.map(e => e.url.slice(summary.base_path.length)));
-  for (const path of paths) $("f-path").add(new Option(path, path));
-  if (paths.size) $("f-path").selectedIndex = 1;
-
-  $("endpoints").innerHTML = summary.endpoints.map((e, i) => `
-    <tr>
-      <td><span class="pill get">${esc(e.method)}</span></td>
-      <td class="wrap"><code>${esc(e.url)}</code></td>
-      <td>${esc(e.entity)}</td>
-      <td>${esc(e.style)}${e.page_param && e.style !== "none" ? ` <span class="meta">${esc(e.page_param)}</span>` : ""}</td>
-      <td>${esc(e.items_path)}</td>
-      <td>${e.cursor_path ? esc(e.cursor_path) : "None"}</td>
-      <td><button class="act" data-hit="${i}">Call</button></td>
-    </tr>`).join("");
-
-  document.querySelectorAll("[data-hit]").forEach((el) => {
-    el.addEventListener("click", async (ev) => {
-      ev.preventDefault();
-      const target = summary.endpoints[Number(el.dataset.hit)];
-      let path = target.url;
-      for (const [placeholder, name] of path.matchAll(/\{([^}]+)\}/g)) {
-        const value = prompt("Value for " + name);
-        if (!value) return;
-        path = path.replace(placeholder, encodeURIComponent(value));
-      }
-      el.disabled = true;
-      try {
-        const url = new URL(path, location.origin);
-        const headers = await authHeaders(url);
-        const res = await fetch(url, { method: target.method, headers, mode: "same-origin", redirect: "error" });
-        const text = await res.text();
-        let body = text;
-        try { body = JSON.stringify(JSON.parse(text), null, 2); } catch {}
-        show($("endpoint-out"), `${res.status} ${target.method} ${path}\n\n${body}`);
-      } catch (error) {
-        show($("endpoint-out"), "Request failed. " + error.message);
-      } finally {
-        el.disabled = false;
-      }
-    });
-  });
-}
-
-function countLabel(count, singular, plural = singular + "s") {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
-async function loadRecords() {
-  const entity = $("entity-pick").value;
-  if (!entity) return;
-  const res = await api(`/records/${encodeURIComponent(entity)}`);
-  if (!res.ok) { show($("records-out"), res.body); return; }
-  $("records-meta").textContent = `${res.body.rows.length} of ${countLabel(res.body.total, "row")}`;
-  show($("records-out"), res.body.rows);
-}
-
-async function loadFaults() {
-  const res = await api("/faults");
-  show($("faults-out"), res.body.faults && res.body.faults.length ? res.body.faults : "No pending faults.");
-}
-
-const num = (id) => { const v = $(id).value.trim(); return v === "" ? null : Number(v); };
-
-$("f-mode").addEventListener("change", () => {
-  for (const label of document.querySelectorAll("[data-mode]")) label.hidden = label.dataset.mode !== $("f-mode").value;
-});
-
-$("f-add").addEventListener("click", async () => {
-  const path = $("f-path").value.trim();
-  if (!path) { show($("faults-out"), "Select an endpoint for this fault."); return; }
-  const rule = { path, mode: $("f-mode").value, after: num("f-after"), times: num("f-times") };
-  if (rule.mode === "status") Object.assign(rule, {status: num("f-status"), retry_after: num("f-retry")});
-  if (rule.mode === "truncate") rule.truncate_to = num("f-rows");
-  if (rule.mode === "slow") rule.delay_ms = num("f-delay");
-  const res = await api("/faults", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(rule),
-  });
-  if (!res.ok) { show($("faults-out"), res.body); return; }
-  loadFaults();
-});
-
-$("f-clear").addEventListener("click", async () => { await api("/faults", { method: "DELETE" }); loadFaults(); });
-$("records-reload").addEventListener("click", loadRecords);
-$("entity-pick").addEventListener("change", loadRecords);
-
-$("spec-check").addEventListener("click", async () => {
-  const res = await api("/validate", { method: "POST", body: $("spec-in").value });
-  if (res.ok) {
-    const b = res.body;
-    const counts = [
-      countLabel(b.entities, "entity", "entities"),
-      countLabel(b.endpoints, "endpoint"),
-      countLabel(b.references, "reference"),
-      countLabel(b.warnings.length, "warning")
-    ];
-    const lines = ["ok: " + counts.join(", ")];
-    b.warnings.forEach((w) => lines.push(`warning: ${w}`));
-    $("spec-out").textContent = lines.join("\n");
-    return;
-  }
-  const problems = (res.body.problems || []).map((p) => `${p.path}: ${p.message}`);
-  $("spec-out").textContent = problems.length ? problems.join("\n") : JSON.stringify(res.body, null, 2);
-});
-
-$("spec-load-current").addEventListener("click", async () => {
-  const res = await api("/spec");
-  $("spec-in").value = JSON.stringify(res.body, null, 2);
-});
-
-(async () => {
-  const res = await api("/summary");
-  if (!res.ok) { $("hdr").textContent = "Could not load the API summary. Reload the page to try again."; return; }
-  summary = res.body;
-  renderOverview();
-  loadRecords();
-})();
-</script>
+    <section id="tab-overview" hidden>
+      <h1>Overview</h1>
+      <div id="warnings"></div>
+      <h2>Entities</h2><div id="entities"></div>
+      <h2>Authentication</h2><dl id="auth"></dl>
+    </section>
+  </main>
+  <div id="notice" role="status"></div>
 </body>
 </html>

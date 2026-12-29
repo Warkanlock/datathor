@@ -1,24 +1,33 @@
 # Control the mock
 
-Inspect generated records, send a request or validate an edited spec while the mock runs.
-
-Run the [starter spec](Install-and-Run.md) on port `9999`. Open [the local control panel](http://127.0.0.1:9999/_datathor).
-
-| Tab | Use it to |
-|---|---|
-| Overview | Check the active spec, seed and row counts. |
-| Records | Preview the generated rows for one entity. |
-| Endpoints | Send a request and inspect its response. |
-| Faults | [Fail a request](Make-the-API-Fail.md) or clear pending faults. |
-| Spec | Load the current spec or validate a draft before restarting. |
+After [installing datathor](Install-and-Run.md), run `datathor serve --seed 42` for the built-in demo
+or `datathor serve spec.json --seed 42` for your own spec. Open the [local dashboard](http://127.0.0.1:9999/_datathor).
 
 The server reserves `/_datathor` for the control panel and its API.
 Anyone who can reach this port can inspect data and add faults.
 Keep the default host `127.0.0.1` and use a separate server per test job.
 
+## Send a request
+
+The dashboard opens on **Endpoints**. The route list and input fields come from the running spec.
+
+1. Select a route on the left. In the demo, choose `GET /api/v1/tasks`. For a route with a path parameter, enter an ID from **Records**.
+2. Set **Page size** if the route supports it. The dashboard starts with up to three rows. Use **Query string** for filters defined by your spec.
+3. Choose **Send**. The dashboard handles authentication and shows the JSON under **Response**.
+4. Choose **Next page** or **Previous** to request another page. In the demo, a page size of three takes you from `task-0001` on the first page to `task-0004` on the second.
+
+Open **cURL** and choose **Copy** before or after sending to run the same request in a terminal.
+The demo command uses `jq` to read the token.
+
+To retry a page, choose **Add fault**. The dashboard fills in the current endpoint.
+Add a single `429` with **Retry-After (s)** set to `1`. Return to **Endpoints** and choose **Send**.
+After the `429`, wait one second and choose **Send** again to repeat the same URL.
+Open **Faults** to inspect or clear [pending faults](Make-the-API-Fail.md).
+
 ## Check the running server
 
-In a second terminal, check the seed and the active routes.
+Check the seed in the header. **Overview** shows entity counts, authentication settings and warnings.
+In a second terminal, check the seed and the active routes with the control API.
 
 ```bash
 BASE=http://127.0.0.1:9999/_datathor/api
@@ -33,7 +42,8 @@ shows how to poll this route with a timeout.
 
 ## Preview records
 
-Use the entity name `task` to request two rows. The data route uses the plural `/tasks`.
+In **Records**, select an entity and switch between **Table** and **JSON** to see up to 25 rows per page.
+To request just two rows from the control API, use the entity name `task`. The data route uses the plural `/tasks`.
 
 ```bash
 curl -fsS "$BASE/records/task?offset=0&limit=2" \
@@ -56,7 +66,8 @@ Send requests to `/api/v1/tasks` to test authentication, filters and pagination.
 
 ## Save and check a spec
 
-Export the active spec to a new file. The export preserves bare and wrapped responses for single records.
+In **Spec**, choose **Load current spec** or paste a draft. Edit the JSON and choose **Validate spec**.
+To save the active spec to a new file, use the control API. The export preserves bare and wrapped responses for single records.
 
 ```bash
 curl -fsS "$BASE/spec" -o draft.json

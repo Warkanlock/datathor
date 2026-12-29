@@ -80,11 +80,21 @@ datathor validate examples/connectors/tracker.json
 # ok: 11 entities, 14 endpoints, 9 references, 0 warnings
 
 datathor serve examples/connectors/tracker.json --port 9999 --seed 42
-# serving tracker on http://127.0.0.1:9999   ui: http://127.0.0.1:9999/_datathor
-# seed 42, 332 rows across 11 entities
+# Serving tracker with seed 42, 332 rows across 11 entities
+# API        http://127.0.0.1:9999/api/v1
+# Dashboard  http://127.0.0.1:9999/_datathor
 ```
 
-Keep the server running. Use a second terminal for the remaining commands.
+## Read a task's comments in the dashboard
+
+Open the [dashboard](http://127.0.0.1:9999/_datathor). In **Endpoints**, select `GET /api/v1/tasks` and choose **Send**.
+The dashboard gets a token automatically. Copy the first task's `id` from **Response**, including the leading zeros.
+
+Select `GET /api/v1/tasks/{id}/comments`, paste the ID and set **Page size** to `2`.
+Choose **Send** for the first two comments and **Next page** for the other two.
+Open **cURL** to copy the request with its cursor.
+
+Keep the server running. The commands below walk through the same requests in a second terminal.
 
 ## Get a token
 

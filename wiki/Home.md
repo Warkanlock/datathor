@@ -1,10 +1,19 @@
 # Build your first mock API
 
-Define a route in JSON, run it locally and read the same records on every test run.
+Start a local API with 200 tasks and 25 projects. The demo uses [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or newer. You can run it without a checkout or a JSON file.
+
+```bash
+uvx https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl serve --seed 42
+```
+
+Open the [local dashboard](http://127.0.0.1:9999/_datathor). In **Endpoints**, choose `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**.
+Choose **Next page** to move from `task-0001` to `task-0004`, then **Previous** to return to the first page.
+
+[Explore the dashboard](Control-the-Mock.md) or press `Ctrl+C` to stop the demo before you start your own API.
 
 ## Define a route
 
-Save this spec as `devices.json`. Each `GET /devices` request returns three devices with an ID and a region.
+To serve your own data, save this spec as `devices.json`. Each `GET /devices` request returns three devices with an ID and a region.
 
 ```json
 {
@@ -26,17 +35,16 @@ Change `count` to generate more devices. See [Write a spec](Write-a-Spec.md) to 
 
 ## Run the server
 
-Use Python 3.11 or newer and [uv](https://docs.astral.sh/uv/getting-started/installation/).
-Run these commands in the directory that contains `devices.json`.
+Install the CLI once, then run the last two commands in the directory that contains `devices.json`.
 
 ```bash
-uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.3.0/datathor-0.3.0-py3-none-any.whl
+uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl
 datathor validate devices.json --strict
 datathor serve devices.json --port 9999 --seed 42
 ```
 
-The CLI checks the full spec. With `--strict`, it also stops on warnings.
-Keep the server on `127.0.0.1`. Anyone who can reach the [control panel](http://127.0.0.1:9999/_datathor) can change the mock.
+With `--strict`, validation fails on warnings as well as errors.
+Keep the server on `127.0.0.1`. Anyone who can reach the dashboard can read records and add faults.
 
 ## Read the records
 
@@ -64,7 +72,7 @@ Press `Ctrl+C` in the server terminal to stop the mock. Restart it with the same
 
 | Task | Guide |
 |---|---|
-| Start with a sample API that requires a token | [Install and run](Install-and-Run.md) |
+| Get a token and request a task from the demo | [Install and run](Install-and-Run.md) |
 | Choose when to request another page | [Pagination](Pagination.md) |
 | Compare all pages with a fixture | [Connect a client](Point-a-Connector-at-the-Mock.md) |
 | Retry page two after a rate limit | [Test a task sync](Test-a-Task-Sync.md) |

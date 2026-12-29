@@ -32,11 +32,12 @@ The tests compare each table to the first page and check all pages against the A
 ## Refresh the dashboard screenshots
 
 Pages displays and serves the same file, [tasks.py](../site/tasks.py). The script uses the Python standard library.
-Start a fresh quickstart server with the default `demo.json` and seed 42. Run `python3 site/tasks.py` in another terminal.
+Start the built-in demo from the checkout with `uv run --locked datathor serve --seed 42`.
+Run `python3 site/tasks.py` in another terminal.
 
 Open the [local dashboard](http://127.0.0.1:9999/_datathor) in Chrome. Use a 960 by 555 viewport at a device scale factor of 1.
-In **Endpoints**, select **Call** beside `/api/v1/tasks/{taskId}`. Enter the first task ID from the script.
-Check that the project ID and priority match. Capture the viewport as `site/task-0001.png`.
+In **Endpoints**, select `/api/v1/tasks/{taskId}`. Enter the first task ID from the script and choose **Send**.
+Check that the project ID and priority in **Response** match the script. Capture the viewport as `site/task-0001.png`.
 Repeat for `task-0002` and `task-0003`. Use the starter data only.
 
 ## Check the interactive examples
