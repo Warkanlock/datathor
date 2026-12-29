@@ -17,7 +17,7 @@ Datathor runs a local mock API from JSON. Reproduce pagination, rate limits and 
 Run the built-in demo with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or newer. You can start in any directory without a checkout or a spec file.
 
 ```bash
-uvx https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl serve --seed 42
+uvx https://github.com/Warkanlock/datathor/releases/download/v0.4.1/datathor-0.4.1-py3-none-any.whl serve --seed 42
 ```
 
 ```text
@@ -86,10 +86,10 @@ To test a broken connection, choose `close`. The mock sends `200` and interrupts
 
 ## Install the CLI and edit the API
 
-Stop the demo with `Ctrl+C`. To keep the `datathor` command on your PATH, install the release with uv.
+Stop the demo with `Ctrl+C`. Use uv to install the CLI or update an existing uv installation.
 
 ```bash
-uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl
+uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.4.1/datathor-0.4.1-py3-none-any.whl
 ```
 
 Run `datathor serve --seed 42` to restart the demo. To change the fields or routes, save the starter spec in a new directory and edit `demo.json` before validation.

@@ -3,7 +3,7 @@
 Run the demo with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or newer. It serves 200 tasks and 25 projects in memory. You don’t need a checkout or a JSON file.
 
 ```bash
-uvx https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl serve --seed 42
+uvx https://github.com/Warkanlock/datathor/releases/download/v0.4.1/datathor-0.4.1-py3-none-any.whl serve --seed 42
 ```
 
 ```text
@@ -19,14 +19,14 @@ To try the HTTP calls, leave the demo running and skip to step 4. To edit the AP
 
 ## 1. Install the command
 
-Install the CLI once to make `datathor` available in your shell.
+Run this command to install the CLI or update an existing uv installation.
 
 ```bash
-uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl
+uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.4.1/datathor-0.4.1-py3-none-any.whl
 datathor version
 ```
 
-If your shell cannot find `datathor`, run `uv tool update-shell` and open a new terminal.
+Check that `datathor version` prints `0.4.1`. If your shell cannot find `datathor`, run `uv tool update-shell` and open a new terminal.
 
 ## 2. Create and check the spec
 

@@ -1,18 +1,12 @@
 # Changelog
 
+## 0.4.1
+
+- Read the HTTP status and elapsed time beside **Response** and **cURL**. The dashboard shows page controls only for paginated responses.
+- Preview three dashboard responses on the website before you start the server.
+- Select a project ID in the playground to see the matching project. Return to the same task and page.
+
 ## 0.4.0
-
-Run the demo without a checkout or a spec file.
-
-```bash
-uvx https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl serve --seed 42
-```
-
-Once the server starts, open the **Dashboard** URL printed in your terminal. To keep the CLI, stop the server with `Ctrl+C` and install the release.
-
-```bash
-uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.4.0/datathor-0.4.0-py3-none-any.whl
-```
 
 - Start the demo with `datathor serve --seed 42`. Existing commands such as `datathor serve spec.json --seed 42` still work.
 - Send requests from **Endpoints**, follow pages and copy the equivalent curl command. Use **Add fault** to schedule a failure on the selected route.

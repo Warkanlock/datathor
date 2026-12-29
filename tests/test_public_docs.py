@@ -225,7 +225,9 @@ def test_public_install_commands_use_the_release_wheel(tmp_path: Path) -> None:
     stage_site(tmp_path)
     wheel = f"https://github.com/Warkanlock/datathor/releases/download/v{version}/datathor-{version}-py3-none-any.whl"
     launch = f"uvx {wheel} serve --seed 42"
-    assert launch in (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+    readme = (ROOT / "README.md").read_text(encoding="utf-8").splitlines()
+    assert launch in readme
+    assert [line for line in readme if line.startswith("uv tool install ")] == [f"uv tool install {wheel}"]
     for page in ("index.html", "guides/index.html", "guides/Install-and-Run.html"):
         html = (tmp_path / page).read_text(encoding="utf-8")
         snippets = re.findall(r'<code class="language-bash">(.*?)</code>', html, re.DOTALL)
