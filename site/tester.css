@@ -128,8 +128,9 @@ noscript .action { margin-top: 24px; text-decoration: none; }
 }
 .prompt b { color: #ff915c; font-weight: 600; }
 .terminal pre { color: #f3f1eb; font: 450 .875rem/1.8 var(--mono); font-variant-ligatures: none; }
-.terminal code.language-bash { display: block; white-space: normal; counter-reset: line; }
+.terminal code.language-bash, .client code.language-python { display: block; white-space: normal; counter-reset: line; }
 .cmd-line { display: block; position: relative; white-space: pre-wrap; padding-left: 3.25ch; overflow-wrap: anywhere; }
+.cmd-line:empty { min-height: 1lh; }
 .cmd-line::before {
   counter-increment: line; content: counter(line); position: absolute; left: 0;
   color: #94958f; font-weight: 400; user-select: none;
@@ -143,20 +144,7 @@ noscript .action { margin-top: 24px; text-decoration: none; }
 .command { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
 .terminal:has([aria-controls="serve-step"]:checked) #serve-step,
 .terminal:has([aria-controls="read-step"]:checked) #read-step,
-.terminal:has([aria-controls="fault-step"]:checked) #fault-step,
-.terminal:has([aria-controls="events-step"]:checked) #events-step,
-.terminal:has([aria-controls="limit-step"]:checked) #limit-step,
-.terminal:has([aria-controls="verify-step"]:checked) #verify-step { visibility: visible; }
-#examples .text-link { display: flex; width: fit-content; }
-#examples .command { display: flex; flex-direction: column; }
-#examples pre { flex: 1; margin-bottom: 14px; }
-.terminal .result-note {
-  max-width: none; padding-top: 12px; border-top: 1px solid #3a3a36; font: 400 .875rem/1.5 Geist, sans-serif;
-  color: #c4c5be; overflow-wrap: anywhere;
-}
-.result-note code { font-size: .8125rem; color: #a3e1c9; }
-.client-settings { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; }
-.client-settings dd { min-width: 0; }
+.terminal:has([aria-controls="fault-step"]:checked) #fault-step { visibility: visible; }
 .command-keys { display: flex; align-items: center; gap: 20px; padding-top: 20px; }
 .command-keys .keys { flex: 1; gap: 10px; }
 .command-keys .key { height: 48px; }
@@ -171,6 +159,92 @@ noscript .action { margin-top: 24px; text-decoration: none; }
 .command-keys .action { width: 24%; }
 .command-keys .action:focus-visible { outline-offset: 5px; }
 
+.walkthrough .screens { display: grid; grid-template-columns: 1.08fr 1fr; gap: 18px; }
+.walkthrough .display { min-width: 0; padding: 0; }
+.screen-title, .screen-title :is(span,button) { display: flex; align-items: center; gap: 6px; }
+.screen-title {
+  justify-content: space-between; background: #282827; border-bottom: 1px solid #3a3a36; border-radius: 8px 8px 0 0;
+  padding: 4px 14px; min-height: 42px; color: #f3f1eb; font-size: .8125rem; font-weight: 600;
+}
+.screen-title button, .screen-title .caption-3 { color: #e3e1dc; padding: 6px 4px; border-radius: 4px; }
+#toggle-client { display: none; margin-left: auto; }
+@media (max-width: 640px) {
+  #toggle-client { display: flex; }
+  .client:has(#client-code[hidden]) .screen-title { border: 0; border-radius: 8px; }
+}
+.screen-title button:hover, .dashboard:hover .caption-3 { color: #ffa47b; }
+.screen-title button:focus-visible { outline-offset: 0; outline-color: var(--orange); }
+.client pre { padding: 14px 11px; color: #f3f1eb; font: 450 clamp(.75rem, 1.1cqw, .8125rem)/1.7 var(--mono); }
+.client pre:focus-visible { outline-offset: -3px; outline-color: var(--orange); }
+.client pre a { color: #ffac7a; }
+.client :is(.kn,.k,.kn + .w + .nn) { color: #d5bcff; }
+.client :is(.nn,.nf,.fm,.nb) { color: #a5d4ff; }
+.client :is(.s,.s1,.s2,.sa) { color: #a3e1c9; }
+.client :is(.mi,.o,.si,.kc) { color: #ffac7a; }
+.client .ch { color: #aeada6; }
+.walkthrough .dashboard { display: flex; flex-direction: column; background-color: #0f1115; }
+.dashboard a { display: none; cursor: zoom-in; margin-block: auto; color: inherit; text-decoration: none; }
+.record-info {
+  display: flex; align-items: center; padding: 10px 16px; gap: 8px; color: #ebedf2;
+  border-top: 1px solid #30343e; font-size: .8125rem;
+}
+.record-info b { color: #aedb83; }
+.record-info span { margin-left: auto; padding: 2px 8px; border-radius: 5px; color: #c0d6ff; background: #212b40; font: 500 .75rem/1.4 Geist, sans-serif; }
+.dashboard a::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+.dashboard a:focus-visible::after { outline: 3px solid var(--orange); }
+.dashboard img, .full-record img { display: block; width: 100%; height: auto; border-radius: 0 0 8px 8px; }
+.walkthrough:has([aria-controls="view-1"]:checked) #view-1,
+.walkthrough:has([aria-controls="view-2"]:checked) #view-2,
+.walkthrough:has([aria-controls="view-3"]:checked) #view-3 { display: block; }
+.walkthrough .output p { margin-top: 0; }
+.output { display: flex; gap: 16px; align-items: baseline; padding: 18px 0 10px; }
+.output .engraved { margin-bottom: 0; }
+.task-keys { gap: 18px; }
+.task-keys .key { height: 60px; gap: clamp(8px, 1.5cqw, 20px); font: 450 .8125rem/1.4 var(--mono); }
+.task-keys b { font-weight: 650; }
+.task-keys small { font: 550 .8125rem/1.4 Geist, sans-serif; }
+.task-keys input { position: absolute; width: 100%; height: 100%; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.task-keys label { display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.task-keys label:has(:focus-visible) { outline: 3px solid var(--link); outline-offset: 6px; }
+#dashboard-detail {
+  padding: 0; width: min(960px, 96vw); max-width: none; border: 0; border-radius: 12px; background: #0f1115;
+  box-shadow: 0 24px 80px #12100e50;
+}
+#dashboard-detail::backdrop { background: #181818b3; backdrop-filter: blur(5px); }
+body:has(#dashboard-detail[open]) { overflow: hidden; }
+.full-record { overflow: auto; max-height: 80dvh; }
+.full-record img { min-width: 880px; }
+@container (max-width: 975px) {
+  .walkthrough .screens { grid-template-columns: minmax(0, 1fr); }
+  .walkthrough .client pre { font-size: .875rem; }
+  .task-keys .key { flex-direction: column; gap: 2px; height: 91px; }
+}
+@container (max-width: 680px) {
+  .walkthrough.case { padding: 14px 14px 26px; border-radius: 18px; }
+  .screen-title { padding-inline: 10px; }
+  .walkthrough .client pre { font-size: .75rem; padding-inline: 10px; }
+  .task-keys { gap: 10px; }
+  .task-keys .key { font-size: .75rem; }
+  .task-keys small { font-size: .75rem; }
+  .output { flex-wrap: wrap; gap: 4px 10px; }
+}
+@container (max-width: 460px) {
+  .walkthrough.case { padding-inline: 10px; }
+  .record-info { padding-inline: 9px; font-size: .6875rem; }
+  .record-info span { font-size: .6875rem; }
+  .task-keys span { display: none; }
+  .task-keys .key { font-size: .6875rem; height: 71px; }
+  .output { display: grid; padding-top: 12px; }
+  .output .engraved { margin-left: 0; }
+}
+
+@container (max-width: 550px) {
+  .client .cmd-line { padding-left: 2ch; text-indent: -2ch; }
+  .client .cmd-line::before { display: none; }
+}
+@container (max-width: 320px) {
+  .record-info span { display: none; }
+}
 @container (max-width: 570px) {
   .terminal { padding: 14px 14px 24px; border-radius: 18px; }
   .terminal .display { padding: 14px 12px; }
@@ -182,8 +256,7 @@ noscript .action { margin-top: 24px; text-decoration: none; }
   .command-keys label { gap: 4px; }
 }
 @container (max-width: 420px) {
-  .terminal pre, .terminal .result-note, .result-note code { font-size: .75rem; }
-  .client-settings { column-gap: 10px; }
+  .terminal pre { font-size: .75rem; }
   .terminal .display { padding-inline: 10px; }
   .command-keys .action { width: 22%; font-size: .75rem; }
   .command-keys .icon { display: none; }
@@ -201,7 +274,7 @@ noscript .action { margin-top: 24px; text-decoration: none; }
   .wired .plug { transform: translateX(-12px); }
 }
 @media (max-width: 960px) {
-  #start, #examples .split { gap: 80px; }
+  #start { gap: 80px; }
   .port { left: 71%; }
   .port.out { left: calc(100% - 8px); }
 }
@@ -216,5 +289,5 @@ noscript .action { margin-top: 24px; text-decoration: none; }
 }
 @media (forced-colors: active) {
   .harness, .port { display: none; }
-  .command-keys label:has(:checked) { border: 2px solid Highlight; }
+  .command-keys label:has(:checked), .task-keys label:has(:checked) { border: 2px solid Highlight; }
 }

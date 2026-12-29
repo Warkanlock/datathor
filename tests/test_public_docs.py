@@ -16,6 +16,7 @@ from datathor.cli import app
 from datathor.generate import generate
 from datathor.server import build_app
 from datathor.spec import loads
+from datathor.spec.starter import starter_spec
 from tools.qa.publish_docs import ROOT, playground_data, stage_site, stage_wiki
 
 
@@ -33,6 +34,10 @@ def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path
         "geist-mono.woff2",
         "datathor.svg",
         "datathor.png",
+        "tasks.py",
+        "task-0001.png",
+        "task-0002.png",
+        "task-0003.png",
         "site.js",
         "playground-data.js",
         "playground.js",
@@ -51,7 +56,7 @@ def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     for target in re.findall(r'(?:src|href)="\./([^"]+)"', html):
         assert (tmp_path / urlsplit(target).path).is_file()
-    for asset in ("style.css", "tester.css", "site.js", "playground-data.js", "playground.js", "datathor.png"):
+    for asset in ("style.css", "tester.css", "site.js", "playground-data.js", "playground.js", "datathor.png", "tasks.py", "task-0001.png", "task-0002.png", "task-0003.png"):
         version = hashlib.sha256((tmp_path / asset).read_bytes()).hexdigest()[:12]
         assert f'{asset}?v={version}"' in html
     assert 'property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png?v=' in html
@@ -172,12 +177,33 @@ def test_landing_highlights_without_changing_the_commands(tmp_path: Path) -> Non
     body = (tmp_path / "index.html").read_text(encoding="utf-8")
     commands = re.findall(r"<pre[^>]*><code>(.*?)</code></pre>", template, re.DOTALL)
     rendered = re.findall(r'<pre[^>]*><code class="language-bash">(.*?)</code></pre>', body, re.DOTALL)
-    assert len(commands) == len(rendered) == 6
+    assert len(commands) == len(rendered) == 3
     for original, block in zip(commands, rendered, strict=True):
         assert 'class="nb"' in block
         assert 'class="na"' in block
         assert unescape(re.sub("<[^>]*>", "", block)) == unescape(original)
     assert 'class="nt"' in rendered[2]
+
+
+def test_the_dashboard_matches_the_downloaded_client(tmp_path: Path) -> None:
+    stage_site(tmp_path)
+    body = (tmp_path / "index.html").read_text(encoding="utf-8")
+    client = (tmp_path / "tasks.py").read_bytes()
+    assert client == (ROOT / "site/tasks.py").read_bytes()
+    highlighted = re.search(r'<code class="language-python">(.*?)</code>', body, re.DOTALL)[1]
+    assert unescape(re.sub(r"<[^>]+>", "", highlighted)) == client.decode().removesuffix("\n")
+    assert 'class="kn"' in highlighted
+
+    labels = re.findall(r'<input type="radio" name="task".*?<b>(.*?)</b><span>(.*?)</span><small>Priority (\d+)</small>', body)
+    spec = loads(json.dumps(starter_spec()))
+    rows = generate(spec, seed=42).of("task")[:3]
+    assert labels == [(row["taskId"], row["projectId"], str(row["priority"])) for row in rows]
+    for row in rows:
+        task = row["taskId"]
+        assert f'alt="Datathor returned {task} from {row["projectId"]} with priority {row["priority"]} and status {row["status"]}."' in body
+        image = (tmp_path / f"{task}.png").read_bytes()
+        assert image.startswith(b"\x89PNG\r\n\x1a\n")
+        assert (int.from_bytes(image[16:20]), int.from_bytes(image[20:24])) == (960, 555)
 
 
 def test_public_install_commands_use_the_release_wheel(tmp_path: Path) -> None:
@@ -193,13 +219,12 @@ def test_public_install_commands_use_the_release_wheel(tmp_path: Path) -> None:
 
 def test_published_cursor_example_retries_page_two_and_matches_the_fixture(tmp_path: Path) -> None:
     stage_site(tmp_path)
-    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    html = (tmp_path / "guides/Pagination.html").read_text(encoding="utf-8")
     commands = unescape(re.sub(r"</?span[^>]*>|<wbr>", "", html))
     commands = re.sub(r"\\\n\s*", "", commands)
     assert "datathor serve pagination-styles.json --seed 42 --port 9998" in commands
     assert re.search(r"datathor generate pagination-styles\.json --seed 42 --out \S+", commands)
-    limit = re.search(r'<pre[^>]* id="limit-code"[^>]*>(.*?)</pre>', commands, re.DOTALL)[1]
-    fault = json.loads(re.search(r"-d '([^']+)'", limit)[1])
+    fault = json.loads(re.search(r"-d '([^']+)'", commands.split('id="retry-page-two"')[1])[1])
 
     path = tmp_path / "pagination-styles.json"
     spec = loads(path.read_text(encoding="utf-8"))

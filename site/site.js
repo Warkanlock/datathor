@@ -91,13 +91,6 @@ function bindTester() {
   const example = JSON.parse(tester.dataset.events);
   const total = example.reduce((sum, event) => sum + event.rows, 0);
   for (let i = 0; i < total; i++) packets.append(document.createElement("i"));
-  for (const event of example) {
-    const label = document.createElement("b");
-    label.textContent = event.status;
-    if (event.status !== 200) label.className = "fault";
-    document.querySelector(".trace-strip").append(label);
-  }
-
   tester.querySelector(".controls").hidden = false;
   let mode = "429";
   let step = 1;
@@ -140,21 +133,16 @@ function bindTester() {
   render();
 }
 
-function bindClipboard(terminal) {
-  const copy = terminal.querySelector("button");
+function bindClipboard(copy, current) {
   const feedback = copy.querySelector("span");
   const icon = copy.querySelector("use");
-  const current = () => {
-    const control = terminal.querySelector("input:checked");
-    return byId(control.getAttribute("aria-controls")).querySelector("pre code");
-  };
   let timer;
   function reset() {
     clearTimeout(timer);
     feedback.textContent = "Copy";
     icon.setAttribute("href", "./icons.svg#copy");
   }
-  terminal.addEventListener("change", reset);
+  copy.closest(".case").addEventListener("change", reset);
   copy.hidden = false;
   copy.addEventListener("click", async () => {
     const code = current();
@@ -170,6 +158,44 @@ function bindClipboard(terminal) {
       feedback.textContent = "Selected";
     }
     timer = setTimeout(reset, 2200);
+  });
+}
+
+function bindWalkthrough() {
+  const source = byId("client-code");
+  const client = source?.querySelector("code");
+  if (client) {
+    bindClipboard(byId("copy-client"), () => client);
+    const toggle = byId("toggle-client");
+    const mobile = window.matchMedia("(max-width: 640px)");
+    function setExpanded(open) {
+      source.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.textContent = open ? "Hide code" : "Show code";
+    }
+    toggle.hidden = false;
+    toggle.addEventListener("click", () => setExpanded(source.hidden));
+    mobile.addEventListener("change", () => setExpanded(!mobile.matches));
+    setExpanded(!mobile.matches);
+  }
+
+  const detail = byId("dashboard-detail");
+  if (!detail?.showModal) return;
+  for (const link of document.querySelectorAll(".dashboard a")) {
+    link.addEventListener("click", event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const image = link.querySelector("img");
+      const full = detail.querySelector("img");
+      full.alt = image.alt;
+      full.src = image.src;
+      byId("detail-title").textContent = "GET " + link.querySelector("code").textContent;
+      detail.showModal();
+      detail.querySelector(".full-record").scrollLeft = 0;
+    });
+  }
+  detail.addEventListener("click", event => {
+    if (event.target === detail) detail.close();
   });
 }
 
@@ -214,40 +240,15 @@ function revealSections() {
     }
   });
   document.querySelectorAll(".block:not(:has(.console)), .closing").forEach(section => intro.observe(section));
-  const claim = byId("claim");
-  for (const node of Array.from(claim.childNodes)) {
-    if (node.nodeType !== Node.TEXT_NODE) continue;
-    const words = node.textContent.split(" ").map(word => {
-      const span = document.createElement("span");
-      span.textContent = word;
-      return span;
-    });
-    node.replaceWith(...words.flatMap((word, i) => i ? [" ", word] : [word]));
-  }
-  const words = Array.from(claim.querySelectorAll("span"));
-  let frame;
-  function lightWords() {
-    frame = null;
-    const distance = window.innerHeight - claim.getBoundingClientRect().top;
-    const progress = distance / Math.min(320, window.innerHeight * .4);
-    words.forEach((word, i) => {
-      if (progress >= (i + 1) / words.length) word.classList.add("lit");
-    });
-    if (progress >= 1) {
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-    }
-  }
-  function schedule() {
-    frame ??= requestAnimationFrame(lightWords);
-  }
-  window.addEventListener("scroll", schedule, {passive: true});
-  window.addEventListener("resize", schedule);
-  schedule();
 }
 
 bindNavigation();
-document.querySelectorAll(".terminal").forEach(bindClipboard);
+const terminal = document.querySelector(".terminal");
+bindClipboard(byId("copy"), () => {
+  const control = terminal.querySelector("input:checked");
+  return byId(control.getAttribute("aria-controls")).querySelector("pre code");
+});
+bindWalkthrough();
 if (!document.querySelector(".tester").dataset.scenarios.startsWith("{{")) bindTester();
 connectConsoles();
 revealSections();

@@ -49,7 +49,7 @@ def test_quickstart_adds_a_single_rate_limit() -> None:
 @pytest.mark.parametrize("page", PAGES)
 def test_snippets(page: str) -> None:
     if page == "site/index.html":
-        assert len(PAGES[page]) == 6, "Check all three steps in each command display."
+        assert len(PAGES[page]) == 3, "Check all three quickstart commands."
     for number, (language, source) in enumerate(PAGES[page], 1):
         origin = f"{page} block {number}"
         if language == "bash":

@@ -125,7 +125,7 @@
             </div>
             <noscript>
               <a class="key action button-md" href="#examples">
-                <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg> Test a retry
+                <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg> See an example
               </a>
             </noscript>
             <p class="sr-only" role="status" id="status"></p>
@@ -218,8 +218,8 @@
       <div>
         <p class="kicker caption-3 mono">02 / Quickstart</p>
         <h2 id="start-title" class="heading-2">Start a local API.</h2>
-        <p>Run the server in one terminal. In another, read two tasks and trigger a rate limit.</p>
-        <p>Use Python 3.11 or newer, <a href="https://docs.astral.sh/uv/">uv</a>, curl and jq.</p>
+        <p>Start the server in one terminal. Use another to request three tasks.</p>
+        <p>Use Python 3.11 or newer and <a href="https://docs.astral.sh/uv/">uv</a>. Read the tasks with curl and jq or <a href="#examples">use the Python script</a>.</p>
         <a class="text-link button-sm" href="http://127.0.0.1:9999/_datathor">Open the local web UI <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a>
       </div>
       <div class="console">
@@ -243,14 +243,16 @@ datathor serve demo.json --seed 42</code></pre>
               <p class="prompt"><b>Terminal 2</b> Leave the server running.</p>
               <pre id="read-code"><code>TOKEN=$(curl -fsS -X POST http://127.0.0.1:9999/oauth/token \
   | jq -r .access_token)
-curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=2' \
+curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=3' \
   -H "Authorization: Bearer $TOKEN"</code></pre>
             </div>
             <div class="command" id="fault-step">
-              <p class="prompt"><b>Terminal 2</b> Run this, then read again for a 429.</p>
-              <pre id="fault-code"><code>curl -fsS http://127.0.0.1:9999/_datathor/api/faults \
+              <p class="prompt"><b>Terminal 2</b> Request the same page with a one-time rate limit.</p>
+              <pre id="fault-code"><code>curl -fsS -o /dev/null http://127.0.0.1:9999/_datathor/api/faults \
   -H 'Content-Type: application/json' \
-  -d '{"path":"/tasks","status":429,"retry_after":1,"times":1}'</code></pre>
+  -d '{"path":"/tasks","status":429,"retry_after":1,"times":1}'
+curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=3' \
+  -H "Authorization: Bearer $TOKEN"</code></pre>
             </div>
           </div>
           <div class="command-keys">
@@ -266,69 +268,72 @@ curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=2' \
         </div>
       </div>
     </section>
-    <section class="wrap statement" aria-labelledby="claim">
-      <div class="trace-strip mono caption-4" role="group" aria-label="Task replay HTTP status codes"></div>
-      <h2 class="heading-2" id="claim">A retry can skip a record.<br>Check every row in order.</h2>
-    </section>
 
     <section class="wrap block" id="examples" aria-labelledby="examples-title">
-      <div class="split">
+      <p class="kicker caption-3 mono">03 / Examples</p>
+      <div class="example-intro">
         <div>
-          <p class="kicker caption-3 mono">03 / Examples</p>
-          <h2 class="heading-2" id="examples-title">Did all 47 events arrive?</h2>
-          <p>Make datathor return a 429 on page two. Use the same seed to catch missing, duplicate or out-of-order events after the retry.</p>
-          <a class="text-link button-sm" download href="./pagination-styles.json"><svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg> Download the events spec <span class="caption-4 mono">JSON</span></a>
-          <a class="text-link button-sm" href="./guides/Pagination.html#retry-page-two">Follow the retry test <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a>
+          <h2 class="heading-2" id="examples-title">Pull tasks into your app.</h2>
+          <p>With the <a href="#start">quickstart server</a> running, open a second terminal. Run <code>python3 tasks.py</code> to fetch three tasks.</p>
         </div>
-        <div class="console">
-          <span class="port in" aria-hidden="true"></span>
-          <div class="terminal case">
-            <div class="plate">
-              <span class="title-3"><svg class="icon" aria-hidden="true"><use href="./icons.svg#lightning"></use></svg> datathor</span>
-              <span class="vents" aria-hidden="true"></span>
-              <span class="caption-3 mono">Bash</span>
+        <a class="primary button-sm" href="./tasks.py" download>Download tasks.py <svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg></a>
+      </div>
+      <div class="console">
+        <span class="port in" aria-hidden="true"></span>
+        <div class="case walkthrough">
+          <div class="plate">
+            <span class="title-3"><svg class="icon" aria-hidden="true"><use href="./icons.svg#lightning"></use></svg> datathor</span>
+            <span class="vents" aria-hidden="true"></span>
+            <span class="caption-3 mono">Seed 42</span>
+          </div>
+          <div class="screens">
+            <div class="display client">
+              <div class="screen-title">
+                <span class="mono"><svg class="icon" aria-hidden="true"><use href="./icons.svg#terminal"></use></svg> tasks.py</span>
+                <button class="caption-3" type="button" id="toggle-client" aria-expanded="true" aria-controls="client-code" hidden>Hide code</button>
+                <button class="caption-3" type="button" id="copy-client" aria-live="polite" hidden><svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg><span>Copy</span></button>
+              </div>
+              <pre id="client-code" aria-label="Python client"><!-- client:start --><a href="./tasks.py">View the Python script</a><!-- client:end --></pre>
             </div>
-            <div class="display mono" aria-live="polite">
-              <div class="command" id="events-step">
-                <p class="prompt"><b>Terminal 1</b> Run from the download directory.</p>
-                <pre id="events-code"><code>datathor validate pagination-styles.json --strict
-datathor serve pagination-styles.json --seed 42 --port 9998</code></pre>
-                <dl class="result-note client-settings" aria-label="Client settings">
-                  <dt>Base URL</dt><dd><code>http://127.0.0.1:9998</code></dd>
-                  <dt>First page</dt><dd><code>GET /v2/events/cursor?limit=10</code></dd>
-                  <dt>Header</dt><dd><code>Authorization: Bearer demo</code></dd>
-                </dl>
+            <div class="display dashboard" aria-label="Dashboard previews" role="group">
+              <div class="screen-title">
+                <span>Dashboard</span>
+                <span class="caption-3"><svg class="icon" aria-hidden="true"><use href="./icons.svg#search"></use></svg> Enlarge</span>
               </div>
-              <div class="command" id="limit-step">
-                <p class="prompt"><b>Terminal 2</b> Set the rate limit before your client starts.</p>
-                <pre id="limit-code"><code>curl -fsS http://127.0.0.1:9998/_datathor/api/faults \
-  -H 'Content-Type: application/json' \
-  -d '{"path":"/events/cursor","status":429,"after":1,"times":1,"retry_after":1}'</code></pre>
-                <p class="result-note">Send <code>pageInfo.nextPageCursor</code> as <code>cursor</code>. On a 429, wait one second and retry the same URL.</p>
-              </div>
-              <div class="command" id="verify-step">
-                <p class="prompt"><b>Terminal 2</b> Save the events as one array in actual.json.</p>
-                <pre id="verify-code"><code>expected=$(mktemp -d)
-datathor generate pagination-styles.json --seed 42 \
-  --out "$expected"
-jq -es 'length == 2 and .[0] == .[1]' \
-  "$expected/event.json" actual.json</code></pre>
-                <p class="result-note"><code>true</code> means all 47 events match in order. If you get <code>false</code>, check that page two starts with <code>evt-0011</code>.</p>
-              </div>
+              <a id="view-1" href="./task-0001.png" aria-label="Enlarge dashboard for task-0001">
+                <img src="./task-0001.png" width="960" height="555" loading="lazy" alt="Datathor returned task-0001 from project-0020 with priority 5 and status OPEN.">
+                <span class="record-info mono"><b>GET</b> <code>/api/v1/tasks/task-0001</code><span>Open</span></span>
+              </a>
+              <a id="view-2" href="./task-0002.png" aria-label="Enlarge dashboard for task-0002">
+                <img src="./task-0002.png" width="960" height="555" loading="lazy" alt="Datathor returned task-0002 from project-0015 with priority 1 and status OPEN.">
+                <span class="record-info mono"><b>GET</b> <code>/api/v1/tasks/task-0002</code><span>Open</span></span>
+              </a>
+              <a id="view-3" href="./task-0003.png" aria-label="Enlarge dashboard for task-0003">
+                <img src="./task-0003.png" width="960" height="555" loading="lazy" alt="Datathor returned task-0003 from project-0014 with priority 3 and status IN_PROGRESS.">
+                <span class="record-info mono"><b>GET</b> <code>/api/v1/tasks/task-0003</code><span>In progress</span></span>
+              </a>
             </div>
-            <div class="command-keys">
-              <div class="keys" role="group" aria-label="Retry test commands">
-                <label class="key button-sm"><input type="radio" name="events" aria-controls="events-step" checked><span>1</span> Serve</label>
-                <label class="key button-sm"><input type="radio" name="events" aria-controls="limit-step"><span>2</span> Limit</label>
-                <label class="key button-sm"><input type="radio" name="events" aria-controls="verify-step"><span>3</span> Check</label>
-              </div>
-              <button class="key action button-sm" type="button" aria-live="polite" hidden>
-                <svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg><span>Copy</span>
-              </button>
-            </div>
+          </div>
+          <div class="output">
+            <p class="engraved caption-3 mono">Script output</p>
+            <p class="caption-4">Choose a task to see its full record.</p>
+          </div>
+          <div class="keys task-keys" role="group" aria-label="Script output">
+            <label class="key"><input type="radio" name="task" aria-controls="view-1" checked><b>task-0001</b><span>project-0020</span><small>Priority 5</small></label>
+            <label class="key"><input type="radio" name="task" aria-controls="view-2"><b>task-0002</b><span>project-0015</span><small>Priority 1</small></label>
+            <label class="key"><input type="radio" name="task" aria-controls="view-3"><b>task-0003</b><span>project-0014</span><small>Priority 3</small></label>
           </div>
         </div>
       </div>
+      <p class="lookup">In the <a href="http://127.0.0.1:9999/_datathor">local dashboard</a>, open <b>Endpoints</b>. Select <b>Call</b> beside <code>/api/v1/tasks/{taskId}</code> and enter a task ID.</p>
+      <dialog id="dashboard-detail" aria-labelledby="detail-title">
+        <div class="screen-title">
+          <span id="detail-title" class="mono"></span>
+          <form method="dialog"><button class="button-sm">Close <svg class="icon" aria-hidden="true"><use href="./icons.svg#x"></use></svg></button></form>
+        </div>
+        <div class="full-record" tabindex="0" aria-label="Full dashboard screenshot" role="group"><img alt="" width="960" height="555"></div>
+      </dialog>
+
       <ul class="examples">
         <li><a href="./minimal.json" download>Task comments</a><span>Compare embedded comments with the rows from the comments endpoint.</span><small class="caption-4 mono">JSON <svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg></small></li>
         <li><a href="./guides/Pagination.html#choose-a-style">Pagination</a><span>Compare seven ways to page through the same events.</span><small class="caption-4 mono">Guide <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></small></li>

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -85,20 +86,49 @@ def check_rate_limit(page: Page) -> None:
     expect(lab.locator(".sample-status")).to_have_text("200 OK")
 
 
-COMMANDS = {"start": ("start", "read", "fault"), "examples": ("events", "limit", "verify")}
+COMMANDS = ("start", "read", "fault")
 
 
 def check_commands(page: Page) -> None:
-    for section, steps in COMMANDS.items():
-        terminal = page.locator(f"#{section} .terminal")
-        first = terminal.get_by_role("radio").first
-        first.check()
-        for index, name in enumerate(steps):
-            if index:
-                terminal.get_by_role("radio", checked=True).press("ArrowRight")
-            expect(terminal.locator("pre:visible")).to_have_count(1)
-            expect(page.locator(f"#{name}-code")).to_be_visible()
-        first.check()
+    terminal = page.locator("#start .terminal")
+    first = terminal.get_by_role("radio").first
+    first.check()
+    for index, name in enumerate(COMMANDS):
+        if index:
+            terminal.get_by_role("radio", checked=True).press("ArrowRight")
+        expect(terminal.locator("pre:visible")).to_have_count(1)
+        expect(page.locator(f"#{name}-code")).to_be_visible()
+    first.check()
+
+
+def check_walkthrough(page: Page, *, scripts: bool = True) -> None:
+    example = page.locator("#examples")
+    with page.expect_download() as event:
+        example.get_by_role("link", name="Download tasks.py").click()
+    file = event.value
+    if file.suggested_filename != "tasks.py" or file.path().read_text(encoding="utf-8").rstrip() != example.locator("#client-code").text_content():
+        raise ValueError("The Python download and displayed code differ")
+    if example.locator("#toggle-client").is_visible():
+        example.get_by_role("button", name="Show code").click()
+        expect(example.locator("#client-code")).to_be_visible()
+        example.get_by_role("button", name="Hide code").click()
+        expect(example.locator("#client-code")).to_be_hidden()
+    for task in ("task-0001", "task-0002", "task-0003"):
+        example.get_by_role("radio", name=re.compile(task)).check()
+        preview = example.locator(".dashboard a:visible")
+        expect(preview).to_have_count(1)
+        expect(preview.locator(".record-info")).to_have_count(1)
+        expect(preview).to_contain_text(f"GET /api/v1/tasks/{task}")
+        image = re.compile(rf"/{task}\.png\?v=[a-f0-9]{{12}}$")
+        expect(preview.locator("img")).to_have_attribute("src", image)
+        if scripts:
+            preview.click()
+            dialog = example.get_by_role("dialog")
+            expect(dialog).to_be_visible()
+            expect(dialog).to_contain_text(task)
+            expect(dialog.locator("img")).to_have_attribute("src", image)
+            dialog.get_by_role("button", name="Close").click()
+            expect(dialog).not_to_be_visible()
 
 
 def check_copy(page: Page) -> None:
@@ -110,15 +140,14 @@ def check_copy(page: Page) -> None:
     expect(lab.locator("#copy-page")).to_have_text("Copied")
     if page.evaluate("window.copied") != lab.locator("pre").text_content():
         raise ValueError("Copy changed the JSON response")
-    for section, steps in COMMANDS.items():
-        terminal = page.locator(f"#{section} .terminal")
-        for index, code in enumerate(steps):
-            terminal.get_by_role("radio").nth(index).check()
-            button = terminal.get_by_role("button")
-            button.click()
-            expect(button).to_have_text("Copied")
-            if page.evaluate("window.copied") != page.locator(f"#{code}-code").text_content():
-                raise ValueError(f"Copy changed the {code} command")
+    for index, code in enumerate((*COMMANDS, "client")):
+        if code != "client":
+            page.locator("#start .terminal").get_by_role("radio").nth(index).check()
+        button = page.locator("#copy-client" if code == "client" else "#copy")
+        button.click()
+        expect(button).to_have_text("Copied")
+        if page.evaluate("window.copied") != page.locator(f"#{code}-code").text_content():
+            raise ValueError(f"Copy changed the {code} command")
 
 
 def share_preview(page: Page, output: Path) -> None:
@@ -148,6 +177,7 @@ def main() -> None:
             check_seeds(page)
             check_rate_limit(page)
             check_commands(page)
+            check_walkthrough(page)
             check_copy(page)
             if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
                 raise ValueError(f"Horizontal overflow at {width}px")
@@ -160,15 +190,9 @@ def main() -> None:
         fallback = browser.new_page(java_script_enabled=False)
         fallback.goto(args.url)
         check_seed_switch(fallback)
-        link = fallback.get_by_role("figure", name="Interactive task sync replay").get_by_role("link", name="Test a retry")
+        link = fallback.get_by_role("figure", name="Interactive task sync replay").get_by_role("link", name="See an example")
         expect(link).to_have_attribute("href", "#examples")
-        with fallback.expect_download() as event:
-            fallback.get_by_role("link", name="Download the events spec").click()
-        if event.value.suggested_filename != "pagination-styles.json":
-            raise ValueError("Unexpected spec filename")
-        fallback.get_by_role("link", name="Follow the retry test").click()
-        expect(fallback.locator("#retry-page-two")).to_be_in_viewport()
-        fallback.go_back()
+        check_walkthrough(fallback, scripts=False)
         check_commands(fallback)
         fallback.close()
         if args.preview:

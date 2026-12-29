@@ -9,12 +9,12 @@ preview=$(mktemp -d)
 uv sync --locked --dev
 uv run --locked python tools/qa/publish_docs.py site "$preview/site"
 python3 tools/qa/publish_docs.py wiki "$preview/wiki"
-uv run --locked pytest -q tests/test_snippets.py tests/test_public_docs.py tests/test_wiki_pages.py tests/test_documented_calls.py
+uv run --locked pytest -q tests/test_snippets.py tests/test_public_docs.py tests/test_landing_client.py tests/test_wiki_pages.py tests/test_documented_calls.py
 python3 -m http.server 8080 --bind 127.0.0.1 --directory "$preview/site"
 ```
 
 Open [the preview](http://127.0.0.1:8080). Retry the failed request and fetch the last page.
-Check each command tab and run the downloaded replay in a new directory. Stop the preview with Ctrl+C.
+Check each command tab. Run the downloaded `tasks.py` script with the quickstart server running. Stop the preview with Ctrl+C.
 
 ## Refresh the seed playground
 
@@ -29,10 +29,20 @@ uv run --locked pytest -q tests/test_public_docs.py
 If the first three tasks change, update the three `data-for-seed` tables in `site/index.html`.
 The tests compare each table to the first page and check all pages against the API.
 
+## Refresh the dashboard screenshots
+
+Pages displays and serves the same file, [tasks.py](../site/tasks.py). The script uses the Python standard library.
+Start a fresh quickstart server with the default `demo.json` and seed 42. Run `python3 site/tasks.py` in another terminal.
+
+Open the [local dashboard](http://127.0.0.1:9999/_datathor) in Chrome. Use a 960 by 555 viewport at a device scale factor of 1.
+In **Endpoints**, select **Call** beside `/api/v1/tasks/{taskId}`. Enter the first task ID from the script.
+Check that the project ID and priority match. Capture the viewport as `site/task-0001.png`.
+Repeat for `task-0002` and `task-0003`. Use the starter data only.
+
 ## Check the interactive examples
 
 With the preview running, open another terminal at the project root. The browser check uses Chrome.
-The first check switches seeds, compares pages, retries a rate limit and copies JSON. It also checks seed selection without scripts.
+The first check switches seeds, compares pages, retries a rate limit and copies JSON. It compares the Python download with the highlighted script and opens each dashboard screenshot. It also checks seed and task selection without scripts.
 The second checks search, JSON editing, lint messages, tree views and downloads on mobile and desktop.
 
 ```bash

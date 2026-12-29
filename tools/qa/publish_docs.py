@@ -14,6 +14,7 @@ from pathlib import Path
 from runpy import run_path
 
 ROOT = Path(__file__).resolve().parents[2]
+WALKTHROUGH_FILES = ("tasks.py", "task-0001.png", "task-0002.png", "task-0003.png")
 PUBLIC_FILES = (
     "style.css",
     "common.js",
@@ -26,6 +27,7 @@ PUBLIC_FILES = (
     "playground.js",
     "datathor.svg",
     "datathor.png",
+    *WALKTHROUGH_FILES,
     "measurements.csv",
     "tester.css",
     "geist.woff2",
@@ -93,14 +95,21 @@ def highlight_code(source: str, language: str) -> str:
     return format_tokens(tokens(), HtmlFormatter(nowrap=True)).removesuffix("\n")
 
 
+def command_lines(code: str) -> str:
+    return "\n".join(f'<span class="cmd-line">{line}</span>' for line in code.split("\n"))
+
+
 def highlight_commands(template: str) -> str:
     def block(match: re.Match[str]) -> str:
         code = highlight_code(html.unescape(match[2]), "bash")
         # Let a long URL wrap at path boundaries without adding characters to the shell command.
         code = re.sub(r"(?<=[\w.])/(?=[\w.-])|,(?=</span>)", r"\g<0><wbr>", code)
-        lines = "\n".join(f'<span class="cmd-line">{line}</span>' for line in code.split("\n"))
-        return f'{match[1]}<code class="language-bash">{lines}</code></pre>'
+        return f'{match[1]}<code class="language-bash">{command_lines(code)}</code></pre>'
 
+    source = (ROOT / "site/tasks.py").read_text(encoding="utf-8")
+    highlighted = highlight_code(source, "python")
+    client = command_lines(re.sub(r'(?<=\w)/(?=\w)|(?<=</span>)(?=<span class="s2">)', r"\g<0><wbr>", highlighted))
+    template = re.sub(r"<!-- client:start -->.*?<!-- client:end -->", lambda _: f'<code class="language-python">{client}</code>', template, flags=re.DOTALL)
     return re.sub(r"(<pre\b[^>]*>)<code>(.*?)</code></pre>", block, template, flags=re.DOTALL)
 
 
@@ -306,6 +315,8 @@ def stage_site(output: Path) -> None:
     replay = run_path(str(examples / "retry.py"))["replay"]
     scenarios = {200: replay(None), 429: replay(), 503: replay(503)}
     template = highlight_commands((ROOT / "site/index.html").read_text(encoding="utf-8"))
+    for name in WALKTHROUGH_FILES:
+        template = template.replace(f'./{name}"', f'./{name}?v={asset_version(name)}"')
     with (output / "measurements.csv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
     scale = max(float(row["max_ms"]) for row in rows) or 1.0
