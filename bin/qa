@@ -1,0 +1,233 @@
+#!/usr/bin/env bash
+# End-to-end QA against a wheel built from this tree and installed into a throwaway
+# virtualenv. Not the working copy: a path move can drop package data, and only a real
+# install catches it.
+#
+# Usage: bin/qa            (build, install, check every example)
+#        bin/qa --keep     (keep the temporary directory and print its path)
+set -uo pipefail
+
+cd "$(dirname "$0")/.."
+REPO=$(pwd)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/datathor-qa.XXXXXXXX") || exit 1
+KEEP=${1:-}
+PORT_BASE=${QA_PORT_BASE:-9860}
+
+pass=0
+fail=0
+findings=()
+
+ok()   { pass=$((pass + 1)); printf '  \033[32mPASS\033[0m  %s\n' "$1"; }
+bad()  { fail=$((fail + 1)); findings+=("$2: $1"); printf '  \033[31mFAIL\033[0m  %s\n' "$1"; }
+step() { printf '\n\033[1m== %s ==\033[0m\n' "$1"; }
+
+check() { # check <description> <expected> <actual>
+  if [ "$2" = "$3" ]; then ok "$1"; else bad "$1 (expected $2, got $3)" blocker; fi
+}
+
+code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+
+# --- serve helpers -------------------------------------------------------------
+SERVER_PID=""
+stop_server() { [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null; SERVER_PID=""; }
+trap 'stop_server; [ "$KEEP" = "--keep" ] || rm -rf "$WORK"' EXIT
+
+start_server() { # start_server <spec> <port> [seed]
+  "$WORK/venv/bin/datathor" serve "$1" --port "$2" --seed "${3:-42}" >"$WORK/serve-$2.log" 2>&1 &
+  SERVER_PID=$!
+  for _ in $(seq 1 100); do
+    curl -fsS -o /dev/null "localhost:$2/_datathor/api/summary" 2>/dev/null && return 0
+    kill -0 "$SERVER_PID" 2>/dev/null || { bad "the server exited before it was ready: $(tail -2 "$WORK/serve-$2.log")" blocker; return 1; }
+    sleep 0.1
+  done
+  bad "the server was not ready in 10s on port $2" blocker
+  return 1
+}
+
+token_for() { # token_for <port> <token_path>
+  curl -s -X POST "localhost:$1$2" -H 'content-type: application/json' \
+    -d '{"grant_type":"client_credentials"}' | python3 -c 'import json,sys; print(json.load(sys.stdin).get("access_token",""))'
+}
+
+# --- 1. build and install -----------------------------------------------------
+step "build a wheel and install it into a clean virtualenv"
+if [ "$KEEP" = "--keep" ]; then printf '  QA directory: %s\n' "$WORK"; fi
+uv build --out-dir "$WORK/dist" >"$WORK/build.log" 2>&1 \
+  && ok "wheel built" || bad "uv build failed: $(tail -3 "$WORK/build.log")" blocker
+
+WHEEL=$(find "$WORK/dist" -name '*.whl' | head -1)
+[ -n "$WHEEL" ] && ok "found the wheel" || bad "no wheel in $WORK/dist" blocker
+uv venv "$WORK/venv" >/dev/null 2>&1
+VIRTUAL_ENV="$WORK/venv" uv pip install "$WHEEL" >"$WORK/install.log" 2>&1 \
+  && ok "installed from the wheel" || bad "install failed: $(tail -3 "$WORK/install.log")" blocker
+
+# The UI ships as package data. A path move silently drops it, and the failure only
+# appears at runtime, in an install nobody tests. Read the listing into a file first:
+# `unzip -l | grep` inside a conditional loses its status under pipefail.
+unzip -l "$WHEEL" >"$WORK/wheel-listing.txt" 2>/dev/null
+if grep -q 'ui/static/index.html' "$WORK/wheel-listing.txt"; then
+  ok "the UI page is inside the wheel"
+else
+  bad "the wheel carries no ui/static/index.html" blocker
+fi
+
+HELP=$("$WORK/venv/bin/datathor" --help 2>&1)
+for command in serve validate generate import init version; do
+  # `generate` prints as its own subcommand name, so match the word, not a substring of a
+  # wrapped help line.
+  printf '%s\n' "$HELP" | tr -s ' ' '\n' | grep -qx "$command" \
+    && ok "command present: $command" || bad "command missing from the installed CLI: $command" blocker
+done
+
+# --- 2. every shipped example validates and serves -----------------------------
+step "validate and serve every shipped example"
+# No mapfile: macOS ships bash 3.2, where it does not exist.
+SPECS=$(find examples -name '*.json' -not -name '*-entities.json' | sort)
+SPEC_COUNT=$(printf '%s\n' "$SPECS" | grep -c . )
+[ "$SPEC_COUNT" -ge 4 ] && ok "found $SPEC_COUNT example specs" || bad "found only $SPEC_COUNT example specs" warning
+
+port=$PORT_BASE
+for spec in $SPECS; do
+  out=$("$WORK/venv/bin/datathor" validate "$spec" 2>&1)
+  case "$out" in
+    ok:*", 0 warnings") ok "$spec: ${out#ok: }" ;;
+    ok:*)               bad "$spec validates with a warning: $out" warning ;;
+    *)                  bad "$spec does not validate: $out" blocker ;;
+  esac
+
+  port=$((port + 1))
+  if start_server "$spec" "$port"; then
+    check "$spec serves its control plane" 200 "$(code "localhost:$port/_datathor")"
+    check "$spec serves its summary" 200 "$(code "localhost:$port/_datathor/api/summary")"
+
+    # The spec route must round-trip through the loader, or a captured spec is useless.
+    curl -s "localhost:$port/_datathor/api/spec" >"$WORK/roundtrip.json"
+    check "$spec round-trips through validate" 200 \
+      "$(code -X POST "localhost:$port/_datathor/api/validate" --data-binary @"$WORK/roundtrip.json")"
+
+    # Every documented route answers. 404 means the spec and the prose have drifted.
+    "$WORK/venv/bin/python" "$REPO/tools/qa/check_routes.py" "$spec" "http://localhost:$port" \
+      && ok "$spec answers on every declared route" || bad "$spec has a declared route that does not answer" blocker
+    stop_server
+  fi
+done
+
+# --- 3. pagination, walked by an independent client ---------------------------
+step "walk every pagination style"
+port=$((port + 1))
+if start_server examples/pagination-styles.json "$port" 7; then
+  "$WORK/venv/bin/python" "$REPO/tools/qa/walk_pages.py" "http://localhost:$port" examples/pagination-styles.json \
+    && ok "every style delivers the whole collection exactly once" \
+    || bad "a pagination style dropped or duplicated rows" blocker
+  stop_server
+fi
+
+# --- 4. auth ------------------------------------------------------------------
+step "auth guard and handshake"
+port=$((port + 1))
+if start_server examples/minimal.json "$port"; then
+  check "a call with no token is refused" 401 "$(code "localhost:$port/api/v1/invoices")"
+  check "an invented token is refused" 401 "$(code "localhost:$port/api/v1/invoices" -H 'Authorization: Bearer made-up')"
+  TOKEN=$(token_for "$port" /oauth/token)
+  check "a token from the handshake is accepted" 200 "$(code "localhost:$port/api/v1/invoices" -H "Authorization: Bearer $TOKEN")"
+  curl -s -X POST "localhost:$port/oauth/token" -d '{}' -H 'content-type: application/json' | grep -q expires_in \
+    && ok "the handshake states expires_in" || bad "the handshake omits expires_in" blocker
+  check "a forged cursor is rejected" 400 "$(code "localhost:$port/api/v1/invoices?page-cursor=ZmFrZQ" -H "Authorization: Bearer $TOKEN")"
+  check "an unknown sub-collection parent gives 404" 404 "$(code "localhost:$port/api/v1/invoices/nope-9999/lines" -H "Authorization: Bearer $TOKEN")"
+  stop_server
+fi
+
+# --- 5. faults ----------------------------------------------------------------
+step "every fault mode"
+port=$((port + 1))
+if start_server examples/minimal.json "$port"; then
+  TOKEN=$(token_for "$port" /oauth/token)
+  A="Authorization: Bearer $TOKEN"
+  fault() { curl -s -o /dev/null -X POST "localhost:$port/_datathor/api/faults" -H 'content-type: application/json' -d "$1"; }
+
+  fault '{"path":"/invoices","status":429,"retry_after":1,"times":2}'
+  check "a fault with times=2 fires on call one" 429 "$(code "localhost:$port/api/v1/invoices" -H "$A")"
+  check "a fault with times=2 fires on call two" 429 "$(code "localhost:$port/api/v1/invoices" -H "$A")"
+  check "a spent fault stops firing" 200 "$(code "localhost:$port/api/v1/invoices" -H "$A")"
+
+  fault '{"path":"/invoices","status":400,"body":{"error_code":"INVALID_REQUEST"}}'
+  curl -s "localhost:$port/api/v1/invoices" -H "$A" | grep -q INVALID_REQUEST \
+    && ok "a fault can replace the response body" || bad "a fault body did not reach the client" blocker
+
+  fault '{"path":"/invoices","mode":"truncate","truncate_to":1}'
+  python3 -c "
+import json, urllib.request
+request = urllib.request.Request('http://localhost:$port/api/v1/invoices?page-size=10', headers={'Authorization': 'Bearer $TOKEN'})
+body = json.loads(urllib.request.urlopen(request, timeout=5).read())
+# A short page that keeps its cursor is the trap: correct stop signal for offset and page,
+# wrong for cursor. Both must be observable.
+assert len(body['items']) == 1, body
+assert body['pageInfo']['nextPageCursor'], 'the truncated page dropped its cursor'
+" 2>/dev/null && ok "truncate shortens the page and keeps the paging keys" || bad "truncate did not keep the paging keys" blocker
+
+  fault '{"path":"/invoices","mode":"slow","delay_ms":600}'
+  elapsed=$(curl -s -o /dev/null -w '%{time_total}' "localhost:$port/api/v1/invoices" -H "$A")
+  python3 -c "import sys; sys.exit(0 if float('$elapsed') >= 0.5 else 1)" \
+    && ok "slow delays the answer (${elapsed}s)" || bad "slow did not delay the answer (${elapsed}s)" blocker
+
+  fault '{"path":"/invoices","mode":"close"}'
+  python3 -c "
+from http.client import HTTPConnection, IncompleteRead
+connection = HTTPConnection('localhost:$port', timeout=5)
+connection.request('GET', '/api/v1/invoices', headers={'Authorization': 'Bearer $TOKEN'})
+response = connection.getresponse()
+# The status line is already written, so it reads 200. What matters is the read failing,
+# so a client cannot route this to its auth-failure branch.
+assert response.status == 200, response.status
+try:
+    response.read()
+except IncompleteRead:
+    raise SystemExit(0)
+raise SystemExit('the aborted body was readable')
+" 2>/dev/null && ok "close aborts the body and never reads as a refusal" || bad "close did not abort the body" blocker
+
+  curl -s -o /dev/null -X DELETE "localhost:$port/_datathor/api/faults"
+  check "clearing faults restores the route" 200 "$(code "localhost:$port/api/v1/invoices" -H "$A")"
+  stop_server
+fi
+
+# --- 6. determinism -----------------------------------------------------------
+step "the same seed gives the same rows"
+"$WORK/venv/bin/datathor" generate examples/minimal.json --out "$WORK/fx1" --seed 42 >/dev/null 2>&1
+"$WORK/venv/bin/datathor" generate examples/minimal.json --out "$WORK/fx2" --seed 42 >/dev/null 2>&1
+diff -r "$WORK/fx1" "$WORK/fx2" >/dev/null \
+  && ok "two runs at seed 42 are byte-identical" || bad "the same seed gave different rows" blocker
+"$WORK/venv/bin/datathor" generate examples/minimal.json --out "$WORK/fx3" --seed 43 >/dev/null 2>&1
+diff -r "$WORK/fx1" "$WORK/fx3" >/dev/null \
+  && bad "a different seed gave identical rows, so the seed is ignored" blocker \
+  || ok "a different seed gives different rows"
+
+# --- 7. CLI round trips -------------------------------------------------------
+step "CLI round trips"
+"$WORK/venv/bin/datathor" init --name widgets >"$WORK/w.json" 2>/dev/null
+"$WORK/venv/bin/datathor" validate "$WORK/w.json" >/dev/null 2>&1 \
+  && ok "init writes a spec that validates" || bad "the starter spec does not validate" blocker
+python3 -c "import json; json.load(open('$WORK/w.json'))" 2>/dev/null \
+  && ok "init writes plain JSON to standard output" || bad "init output is not parseable JSON" blocker
+
+ARTIFACT=examples/connectors/ledger-entities.json
+"$WORK/venv/bin/datathor" import "$ARTIFACT" --name ledger 2>"$WORK/gaps.txt" >"$WORK/skel.json"
+python3 -c "import json; json.load(open('$WORK/skel.json'))" 2>/dev/null \
+  && ok "import keeps standard output valid JSON while gaps go to standard error" \
+  || bad "import polluted standard output" blocker
+grep -qc '^gap ' "$WORK/gaps.txt" \
+  && ok "import reports gaps on standard error ($(grep -c '^gap ' "$WORK/gaps.txt") of them)" \
+  || bad "import reported no gaps" warning
+
+"$WORK/venv/bin/datathor" validate "$WORK/absent.json" >/dev/null 2>&1
+check "validate on a missing file exits non-zero" 1 "$?"
+
+# --- report -------------------------------------------------------------------
+step "report"
+printf '  %s passed, %s failed\n' "$pass" "$fail"
+if [ "$fail" -gt 0 ]; then
+  printf '\n\033[1mfindings\033[0m\n'
+  for finding in "${findings[@]}"; do printf '  - %s\n' "$finding"; done
+  exit 1
+fi
+printf '\n  \033[32mend-to-end QA passed against a clean install\033[0m\n'

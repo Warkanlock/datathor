@@ -1,0 +1,101 @@
+{
+  "datathor": "1",
+  "name": "cards",
+  "base_path": "/developer/v1",
+  "auth": {
+    "kind": "client_credentials",
+    "token_path": "/developer/v1/token",
+    "expires_in": 1800,
+    "refresh_token_field": "refresh_token",
+    "unauthorized_status": 401
+  },
+  "entities": [
+    {
+      "name": "entity",
+      "id_field": "id",
+      "id_format": "slug:ent",
+      "count": 2,
+      "fields": {
+        "id": "string",
+        "entity_name": "company_name",
+        "account_number": { "integer": true, "min": 1000, "max": 9999 },
+        "is_primary": "boolean"
+      }
+    },
+    {
+      "name": "vendor",
+      "id_field": "id",
+      "id_format": "slug:vnd",
+      "count": 40,
+      "fields": {
+        "id": "string",
+        "name": "company_name",
+        "entity_id": { "ref": "entity.id" },
+        "owner_id": "uuid",
+        "created_at": "iso_datetime"
+      }
+    },
+    {
+      "name": "gl_account",
+      "id_field": "id",
+      "id_format": "slug:gla",
+      "count": 30,
+      "fields": {
+        "id": "string",
+        "name": "word",
+        "code": "string",
+        "classification": { "enum": ["ASSET", "LIABILITY", "EXPENSE", "REVENUE", "EQUITY"], "unconfirmed": true },
+        "is_active": "boolean"
+      }
+    },
+    {
+      "name": "bill",
+      "id_field": "id",
+      "id_format": "slug:bill",
+      "count": 120,
+      "fields": {
+        "id": "string",
+        "vendor_id": { "ref": "vendor.id" },
+        "entity_id": { "ref": "entity.id" },
+        "amount": { "decimal": 2, "min": 20, "max": 8000 },
+        "currency_code": "currency_code",
+        "issued_at": "iso_datetime",
+        "due_at": "iso_datetime",
+        "payment_status": { "enum": ["OPEN", "PAID", "VOID"], "unconfirmed": true },
+        "sync_ready": "boolean"
+      }
+    }
+  ],
+  "endpoints": [
+    {
+      "path": "/entities",
+      "entity": "entity",
+      "envelope": { "items": "data", "next_url": "page.next" },
+      "pagination": { "style": "next_url", "param": "start", "size_param": "page_size", "default_size": 100 }
+    },
+    {
+      "path": "/vendors",
+      "entity": "vendor",
+      "envelope": { "items": "data", "next_url": "page.next" },
+      "pagination": { "style": "next_url", "param": "start", "size_param": "page_size", "default_size": 25 }
+    },
+    {
+      "path": "/accounting/accounts",
+      "entity": "gl_account",
+      "envelope": { "items": "data", "next_url": "page.next" },
+      "pagination": { "style": "next_url", "param": "start", "size_param": "page_size", "default_size": 25 }
+    },
+    {
+      "path": "/bills",
+      "entity": "bill",
+      "filters": { "sync_ready": "sync_ready", "entity_id": "entity_id", "updated_after": "issued_at:gte" },
+      "envelope": { "items": "data", "next_url": "page.next" },
+      "pagination": { "style": "next_url", "param": "start", "size_param": "page_size", "default_size": 25 }
+    },
+    {
+      "path": "/bills/{id}",
+      "entity": "bill",
+      "single": true
+    }
+  ]
+}

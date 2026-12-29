@@ -1,0 +1,199 @@
+[project]
+name = "datathor"
+version = "0.1.0"
+description = "Run a local mock of a third-party API from a small hand-written spec, with deterministic fake data and a web UI"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+keywords = ["mock-server", "api-mocking", "test-data", "faker", "openapi-alternative"]
+dependencies = [
+    # Floor is 0.26, not 0.12: typer 0.26.0 (2026-05-26) vendored click into
+    # typer._click and dropped click from its own dependencies. Import
+    # typer._click, never click, which is no longer installed transitively.
+    "typer>=0.26,<1.0",
+    "fastapi>=0.115,<1.0",
+    "uvicorn>=0.30,<1.0",
+    "pydantic>=2.7,<3.0",
+    # Provider updates can change seeded fixture values.
+    "faker==30.10.0",
+    "rich>=13.0,<14.0",
+    "httpx>=0.27,<1.0",
+]
+
+[project.urls]
+Homepage = "https://blog.ignaciobrasca.com/datathor/"
+Documentation = "https://github.com/Warkanlock/datathor/blob/main/wiki/Home.md"
+Issues = "https://github.com/Warkanlock/datathor/issues"
+Repository = "https://github.com/Warkanlock/datathor"
+
+[project.scripts]
+datathor = "datathor.main:main_entrypoint"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/datathor"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=6.0",
+    "pytest-mock>=3.14",
+    "respx>=0.21",
+    "ruff>=0.11.11",
+    "pre-commit>=4.2",
+]
+
+# ── Ruff ───────────────────────────────────────────────────────────────
+
+[tool.ruff.format]
+quote-style = "preserve"
+
+[tool.ruff]
+line-length = 180
+target-version = "py311"
+exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+
+ignore = [
+    "ERA001",
+    "D100",
+    "D101",
+    "D102",
+    "D103",
+    "D104",
+    "D106",
+    "D107",
+    "TD002",
+    "RUF012",
+    "FIX002",
+    "TD003",
+    "D203",
+    "D211",
+    "D212",
+    # D212 is ignored, so a summary starts on the first line. D213 asks for the
+    # opposite and the two cannot both hold.
+    "D213",
+    "PD011",
+    "TRY301",
+    "COM812",
+    "ISC001",
+    "E501",
+    "ANN002",
+    "ANN003",
+    "ANN201",
+    "ANN001",
+    "ANN205",
+    "ANN202",
+    "ANN204",
+    "BLE001",
+    "B008",
+    "TRY002",
+    "B039",
+    "RUF034",
+    "RUF032",
+    "PLW1508",
+    "SIM115",
+    "RUF046",
+
+    # CLI-specific: Typer uses bool args and deferred imports for circular dep avoidance
+    "FBT001",
+    "FBT002",
+    "FBT003",
+    "PLC0415",
+    "PLR0913",
+    "PLR2004",
+    "A002",
+    "TC003",
+    "C901",
+    "ARG001",
+    "PT006",
+    "D105",
+    "D205",
+    "D401",
+    "TRY400",
+    "EM101",
+    "EM102",
+    "TRY003",
+    "SLF001",
+    "UP007",
+    "S101",
+    "S110",
+    "T201",
+    "PLW0603",
+    "PLW2901",
+    "PLR0912",
+    "PLR0915",
+    "F841",
+    "SIM105",
+    "PLR0917",
+
+    # The MIT terms live in LICENSE. A per-file copyright header adds no legal
+    # weight and puts a banner on top of every module.
+    "CPY001",
+
+    # Fake data is the product. Every generator call is a non-cryptographic
+    # random draw on purpose, and the seed is what makes it reproducible.
+    "S311",
+
+    # A raw spec body is arbitrary JSON until the pydantic models validate it. The
+    # shorthand expander that runs before validation cannot be typed more tightly.
+    "ANN401",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["INP001", "S603", "PLR0911"]
+# The QA tools are standalone scripts run by bin/qa, not an importable package.
+"tools/qa/*" = ["INP001", "S105", "S603", "T201"]
+"tests/*" = [
+    "S101",
+    "S105",
+    "S106",
+    "PLR2004",
+    "INP001",
+    "PLR0913",
+    "ANN001",
+    "ANN003",
+    "ANN201",
+    "S311",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["datathor"]
+section-order = [
+    "future",
+    "standard-library",
+    "third-party",
+    "first-party",
+    "local-folder",
+]
+
+[tool.ruff.lint.pycodestyle]
+max-doc-length = 120
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+# ── Coverage ───────────────────────────────────────────────────────────
+
+[tool.coverage.run]
+branch = true
+relative_files = true
+source = ["src/datathor"]
+omit = ["*/tests/*"]
+
+[tool.coverage.report]
+show_missing = true
+exclude_also = [
+    "def __repr__",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+]

@@ -1,0 +1,38 @@
+{
+  "datathor": "1",
+  "name": "ledger",
+  "entities": [
+    {
+      "name": "payer_entity",
+      "id_field": "id",
+      "count": 10,
+      "fields": {
+        "id": "string",
+        "entityName": "string"
+      }
+    },
+    {
+      "name": "invoice",
+      "id_field": "id",
+      "count": 10,
+      "fields": {
+        "id": "string",
+        "invoiceNumber": "string",
+        "payerEntityId": "string",
+        "status": "string",
+        "updatedDate": "iso_date"
+      }
+    },
+    {
+      "name": "invoice_line",
+      "id_field": "id",
+      "count": 10,
+      "fields": {
+        "id": "string",
+        "quantity": "number",
+        "unitPrice": "number"
+      }
+    }
+  ],
+  "endpoints": []
+}

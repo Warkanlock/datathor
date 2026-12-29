@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# The same gate CI runs. Keep the two in step: when they drift, a green local run
+# stops meaning anything.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+echo "== ruff check =="
+uv run --locked ruff check src tests examples tools/qa
+
+echo "== ruff format --check =="
+uv run --locked ruff format --check src tests examples tools/qa
+
+echo "== pytest =="
+uv run --locked pytest --no-header -q
+
+echo "== all green =="

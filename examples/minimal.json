@@ -1,0 +1,103 @@
+{
+  "datathor": "1",
+  "name": "demo",
+  "base_path": "/api/v1",
+  "auth": {
+    "kind": "client_credentials",
+    "token_path": "/oauth/token",
+    "expires_in": 1800
+  },
+  "entities": [
+    {
+      "name": "vendor",
+      "id_field": "id",
+      "id_format": "slug:vendor",
+      "count": 25,
+      "fields": {
+        "id": "string",
+        "name": "company_name",
+        "email": "email",
+        "country": "country_code",
+        "status": { "enum": ["ACTIVE", "INACTIVE"], "unconfirmed": true }
+      }
+    },
+    {
+      "name": "invoice_line",
+      "id_field": "lineId",
+      "id_format": "slug:line",
+      "embedded_only": true,
+      "count": 0,
+      "fields": {
+        "lineId": "string",
+        "description": "sentence",
+        "quantity": { "integer": true, "min": 1, "max": 40 },
+        "unitPrice": { "decimal": 2, "min": 1, "max": 500 }
+      }
+    },
+    {
+      "name": "invoice",
+      "id_field": "invoiceId",
+      "id_format": "slug:inv",
+      "count": 200,
+      "fields": {
+        "invoiceId": "string",
+        "vendorId": { "ref": "vendor.id" },
+        "amount": { "decimal": 2, "min": 10, "max": 5000 },
+        "currency": "currency_code",
+        "issuedAt": "iso_datetime",
+        "lines": { "embed": "invoice_line", "count": [1, 5], "cap": 400 }
+      }
+    }
+  ],
+  "endpoints": [
+    {
+      "path": "/vendors",
+      "entity": "vendor",
+      "envelope": {
+        "items": "items",
+        "cursor": "pageInfo.nextPageCursor",
+        "total": "totalCount"
+      },
+      "pagination": {
+        "style": "cursor",
+        "param": "page-cursor",
+        "size_param": "page-size",
+        "default_size": 100
+      }
+    },
+    {
+      "path": "/invoices",
+      "entity": "invoice",
+      "envelope": {
+        "items": "items",
+        "cursor": "pageInfo.nextPageCursor"
+      },
+      "pagination": {
+        "style": "cursor",
+        "param": "page-cursor",
+        "size_param": "page-size"
+      }
+    },
+    {
+      "path": "/invoices/{invoiceId}",
+      "entity": "invoice",
+      "single": true
+    },
+    {
+      "path": "/invoices/{invoiceId}/lines",
+      "entity": "invoice_line",
+      "from_embed": "invoice.lines",
+      "envelope": {
+        "items": "items",
+        "cursor": "pageInfo.nextPageCursor",
+        "total": "totalCount"
+      },
+      "pagination": {
+        "style": "cursor",
+        "param": "page-cursor",
+        "size_param": "page-size",
+        "default_size": 50
+      }
+    }
+  ]
+}

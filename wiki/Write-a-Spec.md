@@ -1,0 +1,294 @@
+# Write a spec
+
+A spec is a JSON file. Each entity defines the fields in one kind of record.
+Each endpoint selects records and defines how the API returns them.
+
+## Complete example
+
+Save this example as `spec.json`. Each invoice refers to a vendor and contains one to five lines.
+The final endpoint reads the same lines as a separate collection.
+
+```json
+{
+  "datathor": "1",
+  "name": "billing",
+  "base_path": "/api/v1",
+  "auth": { "kind": "client_credentials", "token_path": "/oauth/token", "expires_in": 1800 },
+  "entities": [
+    {
+      "name": "vendor",
+      "id_field": "id",
+      "id_format": "slug:vendor",
+      "count": 25,
+      "fields": {
+        "id": "string",
+        "name": "company_name",
+        "status": { "enum": ["ACTIVE", "INACTIVE"], "unconfirmed": true }
+      }
+    },
+    {
+      "name": "invoice_line",
+      "id_field": "lineId",
+      "id_format": "slug:line",
+      "embedded_only": true,
+      "fields": { "lineId": "string", "amount": { "decimal": 2, "min": 5, "max": 900 } }
+    },
+    {
+      "name": "invoice",
+      "id_field": "invoiceId",
+      "id_format": "slug:inv",
+      "count": 200,
+      "fields": {
+        "invoiceId": "string",
+        "vendorId": { "ref": "vendor.id" },
+        "total": { "fields": { "amount": { "decimal": 2 }, "currency": "currency_code" } },
+        "issuedAt": "iso_datetime",
+        "lines": { "embed": "invoice_line", "count": [1, 5], "cap": 1000 }
+      }
+    }
+  ],
+  "endpoints": [
+    {
+      "path": "/invoices",
+      "entity": "invoice",
+      "envelope": { "items": "items", "cursor": "pageInfo.nextPageCursor", "total": "totalCount" },
+      "pagination": { "style": "cursor", "param": "page-cursor", "size_param": "page-size" },
+      "filters": { "issued_after": "issuedAt:gte" }
+    },
+    { "path": "/invoices/{invoiceId}", "entity": "invoice", "single": true },
+    {
+      "path": "/invoices/{invoiceId}/lines",
+      "entity": "invoice_line",
+      "from_embed": "invoice.lines",
+      "envelope": { "items": "items", "cursor": "pageInfo.nextPageCursor" },
+      "pagination": { "style": "cursor", "param": "page-cursor", "size_param": "page-size" }
+    }
+  ]
+}
+```
+
+Check the spec, then start the server.
+
+```bash
+datathor validate spec.json
+datathor serve spec.json --port 9999 --seed 42
+```
+
+In a second terminal, compare the lines on the first invoice with the lines at its own route.
+
+```bash
+TOKEN=$(curl -fsS localhost:9999/oauth/token -d '{}' | jq -er '.access_token')
+INVOICE=$(curl -fsS 'localhost:9999/api/v1/invoices/inv-0001' -H "Authorization: Bearer $TOKEN")
+curl -fsS 'localhost:9999/api/v1/invoices/inv-0001/lines' -H "Authorization: Bearer $TOKEN" \
+  | jq -e --argjson invoice "$INVOICE" '.items == $invoice.lines'
+```
+
+Expect `true`. [Control the mock](Control-the-Mock.md) explains how to inspect and export the active spec.
+
+## Spec
+
+| Key | Default | Meaning |
+|---|---|---|
+| `datathor` | `"1"` | Spec format version. |
+| `name` | Required | Mock name in the control panel and server output. |
+| `base_path` | `""` | Prefix for each data route. Use an empty string or a path that starts with `/`. |
+| `auth` | No guard | Authentication settings for data routes. |
+| `entities` | Required | List of one or more entities with distinct names. |
+| `endpoints` | `[]` | Data routes. A spec without endpoints still supports fixture generation. |
+
+## Entity
+
+| Key | Default | Meaning |
+|---|---|---|
+| `name` | Required | Entity name used by endpoints, references, and embedded fields. |
+| `fields` | Required | Map of field names to field definitions. Include at least one field. |
+| `id_field` | `"id"` | Field that identifies each row. Declare it in `fields` unless the entity is embedded only. |
+| `id_format` | None | Format that overrides the declared ID type. |
+| `count` | `10` | Number of top-level rows to generate. Zero is valid. |
+| `embedded_only` | `false` | Generate rows only inside a parent. The parent field sets the count. |
+
+### IDs
+
+| `id_format` | Result |
+|---|---|
+| `"slug:inv"` | Sequential strings such as `inv-0001`. |
+| `"numeric:8"` | Numeric strings such as `00000001`, padded to at least eight digits. |
+| `"uuid"` | A UUID string. |
+
+With no `id_format`, a string ID uses the entity name as its prefix. Integer IDs start at one.
+Other scalar ID types use their field generator. A small set of values can produce duplicate IDs.
+
+## Fields
+
+Use a scalar name such as `"email"` or an object that describes the field.
+The loader assigns a `kind` tag to each shorthand definition.
+
+| Definition under `fields` | Result |
+|---|---|
+| `"email": "email"` | A generated email address. |
+| `"note": {"type": "sentence", "nullable": true, "null_rate": 0.3}` | A sentence with a 30% chance of a null value. |
+| `"status": {"enum": ["OPEN", "PAID"], "unconfirmed": true}` | One of the two values. |
+| `"amount": {"decimal": 2, "min": 10, "max": 5000}` | A decimal string with two places. |
+| `"quantity": {"integer": true, "min": 1, "max": 10}` | An integer between 1 and 10 inclusive. |
+| `"vendorId": {"ref": "vendor.id"}` | An ID from a generated vendor. |
+| `"lines": {"embed": "invoice_line", "count": [1, 5], "cap": 1000}` | An array of generated invoice lines. |
+| `"tags": {"list": "word", "count": [1, 3]}` | An array of one to three words. |
+| `"address": {"fields": {"city": "city", "code": "postal_code"}}` | An object with two fields. |
+
+### Scalar types
+
+| Group | Values for `type` |
+|---|---|
+| Basic | `string`, `integer`, `number`, `boolean` |
+| Text and identifiers | `email`, `uuid`, `slug`, `word`, `sentence`, `url`, `phone` |
+| Dates and times | `iso_date`, `iso_datetime`, `unix_timestamp` |
+| Names | `company_name`, `person_name`, `first_name`, `last_name`, `job_title` |
+| Addresses | `city`, `street_address`, `postal_code` |
+| Codes and accounts | `currency_code`, `country_code`, `language_code`, `iban`, `bic` |
+
+For objects, specify `fields`. For arrays, specify `list` for scalars or `embed` for child records.
+The scalar types exclude `object` and `array`.
+
+### Numbers and amounts
+
+For a bounded integer, `{"type": "integer", "min": 1, "max": 10}` also works.
+The default bounds for integer ranges and decimals are `0` and `1000`.
+
+A `decimal` field takes a precision of zero to eight decimal places.
+It returns a string by default. Set `as_string` to `false` for a JSON number.
+Use a nested object to pair a decimal value with a currency.
+
+```json
+{
+  "total": {
+    "fields": {
+      "amount": {"decimal": 2},
+      "currency": "currency_code"
+    }
+  }
+}
+```
+
+The generator draws each field independently. It does not calculate an invoice total from the line amounts.
+
+### References and child records
+
+A `ref` names a top-level field as `<entity>.<field>`. The referenced entity needs at least one generated row.
+References can appear inside nested objects. Avoid circular dependencies.
+
+```json
+{"details": {"fields": {"vendorId": {"ref": "vendor.id"}}}}
+```
+
+For `embed` and `list`, `count` is an inclusive range per row. Its default is `[1, 3]`.
+An embedded field also has a `cap` of `1000` children across all parents by default.
+After the field reaches that cap, subsequent parents receive an empty array.
+To allow five lines on each of 200 invoices, set the cap to at least 1000.
+
+### Closed sets and null values
+
+An `enum` requires at least one value. Use `unconfirmed: true` for illustrative values.
+If a contract defines the set, give its reference in `source`.
+The two options are mutually exclusive. Omitting both produces a warning.
+
+Scalar, enum, reference, and object fields accept `nullable` and `null_rate`.
+Set `nullable` to `true` to allow nulls. The rate is a probability between zero and one.
+It defaults to `0.1` for scalars and enums and `0` for references and objects.
+
+## Endpoint
+
+| Key | Default | Meaning |
+|---|---|---|
+| `path` | Required | Route path after `base_path`. Start with `/`. |
+| `entity` | Required | Name of the entity that supplies the records. |
+| `method` | `"GET"` | HTTP method for the route. The mock reads data for all methods. |
+| `single` | `false` | Return one record by a field in the path. |
+| `from_embed` | None | Read the child records at `<parent>.<field>`. |
+| `envelope` | See below | Location of the data and pagination fields in the response. |
+| `pagination` | No pagination | How the client requests the next page. |
+| `filters` | `{}` | Map of query parameter names to fields and comparison operators. |
+
+Supported methods are `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, and `OPTIONS`.
+The server uses query parameters for filters and pagination, including on `POST` routes.
+
+### Single records and sub-collections
+
+A single-record path such as `/invoices/{invoiceId}` names a field on the entity.
+With `single: true`, omit the envelope to return the record directly.
+Set `"envelope": {"items": "data"}` to wrap the record under `data`.
+
+For `/invoices/{invoiceId}/lines`, the path parameter identifies the parent invoice.
+Set `from_embed` to `invoice.lines` and `entity` to `invoice_line`.
+A missing parent gives `404`. The child collection supports filters and pagination.
+
+### Filters
+
+Each key in `filters` is a query parameter. The value is a field name or `field:operator`.
+The complete example maps `issued_after` to `issuedAt:gte`. The following request includes the cutoff itself.
+
+```http
+GET /api/v1/invoices?issued_after=2024-01-01T00:00:00Z
+```
+
+The default operator is `eq`. Other operators are `ne`, `gt`, `gte`, `lt`, `lte`, and `contains`.
+For ordered comparisons, JSON numbers compare numerically and strings compare as text.
+Use the same UTC format for both timestamps. For an incremental sync, keep the cutoff on every page.
+
+## Envelope
+
+| Key | Default | Meaning |
+|---|---|---|
+| `items` | `"items"` | Dotted path to records. An empty string returns a bare collection array. |
+| `cursor` | None | Dotted path to the next token or route. |
+| `total` | None | Number of records that match the filters before pagination. |
+| `next_url` | None | Dotted path to a URL for the next page. |
+| `has_more` | None | Dotted path to a boolean that indicates another page. |
+| `static` | `{}` | Fixed values to include in a wrapped response. |
+
+For example, `{"items": "data.invoices"}` nests the array under `data`.
+A bare array has no space for pagination fields. Use an envelope for cursor responses.
+
+## Pagination
+
+| Key | Default | Meaning |
+|---|---|---|
+| `style` | `"none"` | One of the [seven styles](Pagination.md). |
+| `param` | `"cursor"` | Parameter for the page position. |
+| `size_param` | None | Query parameter for the page size. Omit it to use a fixed size. |
+| `default_size` | `100` | Rows per page when the request omits a valid size. |
+| `max_size` | `1000` | Upper limit on the requested size. |
+| `page_base` | `1` | First page number or row index. Choose `0` or `1`. |
+| `next_route` | None | Required route template for the `next_route` style. |
+
+## Authentication
+
+| Key | Default | Meaning |
+|---|---|---|
+| `kind` | `"none"` | `none`, `client_credentials`, `api_key`, `bearer_static`, or `basic`. |
+| `token_path` | None | Token endpoint path without any automatic prefix. Required for `client_credentials`. |
+| `expires_in` | `1800` | Token lifetime in seconds that the response advertises. |
+| `token_field` | `"access_token"` | Response key for the token. |
+| `refresh_token_field` | None | Response key for an additional refresh token. |
+| `header` | `"Authorization"` | Header to check on the request. |
+| `scheme` | `"Bearer"` | Scheme before the token. |
+| `query_param` | None | Query parameter that can supply an API key. |
+| `unauthorized_status` | `401` | HTTP status for a rejected request. |
+
+[Authenticate a client](Authenticate-a-Client.md) explains how to request a token and test a refresh.
+
+## Validation
+
+`datathor validate spec.json` reports errors with their JSON paths. It prints warnings without failing.
+Use `datathor validate spec.json --strict` to treat warnings as failures in continuous integration.
+
+| Warning | Check |
+|---|---|
+| No way to request the next page | Add the required `cursor`, `next_url`, or `has_more` path to the envelope. |
+| No matching route for `next_route` | Add the continuation endpoint. |
+| Missing `size_param` | Name the query parameter that controls page size. |
+| Pagination on a single record | Remove the pagination settings. |
+| Token lifetime under 300 seconds | Check how early the client refreshes its token. |
+| ID type with few possible values | Choose a unique ID format for lookups and references. |
+| Enum without a source | Mark the set as illustrative with `unconfirmed: true` or supply `source`. |
+
+[Compare examples](Compare-Examples.md) to see how the settings work together in the four fictional workflows.

@@ -1,0 +1,91 @@
+# How datathor runs a mock
+
+A test owns its spec, seed, and app. Rebuild the app to reset tokens and faults.
+Use [the glossary](GLOSSARY.md) for the terms in this guide.
+
+```mermaid
+flowchart LR
+    I[Entity list] -->|Optional import| D[Draft spec]
+    D -->|Add routes| S[Spec]
+    J[JSON] -->|Load and validate| S
+    S --> G[Generate rows]
+    R[Seed] --> G
+    S --> A[Local app]
+    G --> A
+    A --> E[Mock endpoints]
+    A --> U[Control panel]
+    C[Client] -->|HTTP| E
+    U -->|Set faults| E
+```
+
+## Where each decision lives
+
+| Module | Responsibility | Check |
+|---|---|---|
+| [Spec](src/datathor/spec/) | Expand shorthand, check field types and relationships, and report paths that cannot carry a full page. | [Spec tests](tests/spec/) |
+| [Generator](src/datathor/generate/) | Generate rows in dependency order. Keep embedded children in their parent row. | [Generator tests](tests/generate/) |
+| [Server](src/datathor/server/) | Check authentication, claim one fault, select rows, and build a response. | [Server tests](tests/server/) |
+| [Control panel](src/datathor/server/ui/) | Read app state, validate drafts, and manage faults under `/_datathor`. | [Route tests](tests/server/ui/test_routes.py) |
+| [Client](src/datathor/client/) | Walk pages through a function that sends one request and returns a decoded body. | [Client tests](tests/client/) |
+| [Importer](src/datathor/importers/) | Read an entity list. Return a validated skeleton and a list of gaps. | [Import tests](tests/importers/) |
+| [CLI](src/datathor/cli/) | Parse command options, call the library, and print diagnostics. | [Command tests](tests/test_cli.py) |
+
+## Spec and generation
+
+The loader expands shorthand before it validates the models. A hard error identifies a JSON path.
+A warning explains a possible behavior problem, such as two fields that overwrite each other.
+Use `datathor validate --strict` to fail CI on any warning.
+
+The generator derives a separate random stream for each field path. It initializes a data provider only when the field uses one.
+Generated dates use a fixed epoch. The same spec, seed, and package versions give the same generated rows.
+
+A reference can point to another entity inside a nested object. The generator builds that target first.
+Each parent embed path gets a separate value stream. Sequential child IDs share a counter across parents to keep IDs unique.
+Changing the number of children can shift those IDs. Pin a test to an ID only when the spec fixes its position.
+
+## Request order
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant Mock
+    participant Faults
+    Client->>Mock: Request page one
+    Mock-->>Client: 200 with cursor
+    Client->>Faults: Set one 429 on /invoices
+    Client->>Mock: Request page two
+    Mock->>Faults: Claim after authentication
+    Mock-->>Client: 429 with Retry-After
+    Client->>Mock: Retry with the same cursor and filter
+    Mock-->>Client: 200 with the next cursor
+```
+
+An authentication refusal leaves the fault pending. A status fault returns immediately.
+A delay pauses the request. A short page keeps the continuation for the original page.
+A dropped connection starts the response and interrupts its body.
+[Run the example](examples/retry.py) to verify the complete result of a retry.
+
+## Pagination
+
+Each endpoint selects its own style. The server and client share the effective page size and the list of continuation fields.
+The client reads only the response body. It has no access to the server's dataset.
+
+A cursor, next URL, next route, or last-item marker needs space in the response envelope.
+A bare array can carry rows only. Sibling paths such as `data.rows` and `data.next` keep both fields.
+Writing `data.next` after `data` would replace the array. The spec reports that overlap before the first request.
+
+Page and offset styles stop on a short page. When the row count divides evenly, the client requests one final empty page.
+The [pagination example](examples/pagination-styles.json) covers all seven styles.
+Use [the socket check](tools/qa/walk_pages.py) to exercise the same walker over HTTP.
+
+## Process state
+
+Each app owns its token registry and fault store. Locks protect concurrent claims and token updates.
+The mock records issued tokens until the registry resets. Use a 401 fault to test token refresh.
+The advertised token lifetime is response data. Keep each process local and short lived.
+
+The control panel uses the same port as the mock and ships in the wheel.
+Exporting a spec preserves whether a single route returns a bare or wrapped record.
+Validating a draft never replaces the running dataset.
+
+See the [design decisions](docs/review.md), [security scope](SECURITY.md), and [contribution guide](CONTRIBUTING.md).

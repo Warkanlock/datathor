@@ -1,0 +1,6 @@
+workload,min_ms,median_ms,max_ms,peak_kib,repeats,python,seed
+Generate minimal,10.31,12.93,15.07,503.7,9,3.13.18,42
+Generate ledger,70.29,75.06,95.69,2921.6,9,3.13.18,42
+Generate treasury,45.70,53.18,57.35,2428.4,9,3.13.18,42
+Sync 2499 of 10000 invoices,27.28,27.95,29.31,922.9,9,3.13.18,42
+Report 1000 invalid fields,2.34,2.67,3.39,2297.1,9,3.13.18,42

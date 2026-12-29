@@ -1,0 +1,171 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse
+from pydantic import ValidationError
+
+from datathor.server.faults import ANY_PATH, FaultRequest, fault_view
+from datathor.spec import SpecError, loads
+
+if TYPE_CHECKING:
+    from datathor.spec.models import Spec
+
+STATIC = Path(__file__).parent / "static"
+UI_PREFIX = "/_datathor"
+
+PREVIEW_ROWS = 50
+
+
+def _endpoint_view(spec: Spec) -> list[dict[str, Any]]:
+    return [
+        {
+            "method": endpoint.method,
+            "url": f"{spec.base_path}{endpoint.path}",
+            "entity": endpoint.entity,
+            "single": endpoint.single,
+            "style": endpoint.pagination.style.value,
+            "items_path": "<bare record>" if endpoint.single and not endpoint.wraps_single else endpoint.envelope.items or "<bare array>",
+            "cursor_path": endpoint.envelope.cursor,
+            "size_param": endpoint.pagination.size_param,
+            "page_param": endpoint.pagination.param,
+        }
+        for endpoint in spec.endpoints
+    ]
+
+
+def _summary(request: Request) -> dict[str, Any]:
+    spec: Spec = request.app.state.spec
+    dataset = request.app.state.dataset
+    return {
+        "name": spec.name,
+        "base_path": spec.base_path,
+        "seed": dataset.seed,
+        "auth": spec.auth.model_dump(mode="json"),
+        "warnings": list(spec.warnings),
+        "entities": [
+            {
+                "name": entity.name,
+                "id_field": entity.id_field,
+                "rows": dataset.count(entity.name),
+                "embedded_only": entity.embedded_only,
+                "fields": list(entity.fields),
+                "depends_on": list(entity.depends_on),
+            }
+            for entity in spec.entities
+        ],
+        "endpoints": _endpoint_view(spec),
+    }
+
+
+async def _check_origin(request: Request) -> None:
+    origin = request.headers.get("origin")
+    if origin is not None and origin != f"{request.url.scheme}://{request.url.netloc}":
+        raise HTTPException(status_code=403, detail="Use the control panel on the mock origin.")
+
+
+def build_router() -> APIRouter:
+    router = APIRouter(prefix=UI_PREFIX, tags=["datathor"], dependencies=[Depends(_check_origin)])
+
+    @router.get("", response_class=HTMLResponse)
+    @router.get("/", response_class=HTMLResponse)
+    def index() -> HTMLResponse:
+        policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+        return HTMLResponse((STATIC / "index.html").read_text(encoding="utf-8"), headers={"Content-Security-Policy": policy})
+
+    @router.get("/api/summary")
+    def summary(request: Request) -> JSONResponse:
+        return JSONResponse(_summary(request))
+
+    @router.get("/api/records/{entity}")
+    def records(request: Request, entity: str, limit: int = PREVIEW_ROWS, offset: int = 0) -> JSONResponse:
+        dataset = request.app.state.dataset
+        spec: Spec = request.app.state.spec
+        if entity not in {candidate.name for candidate in spec.entities}:
+            return JSONResponse({"error": f"unknown entity '{entity}'"}, status_code=404)
+        rows = dataset.of(entity)
+        window = rows[offset : offset + max(1, min(limit, PREVIEW_ROWS))]
+        return JSONResponse({"entity": entity, "total": len(rows), "offset": offset, "rows": window})
+
+    @router.post("/api/validate")
+    async def validate(request: Request) -> JSONResponse:
+        body = await request.body()
+        try:
+            spec = loads(body.decode("utf-8"))
+        except UnicodeDecodeError:
+            return JSONResponse({"ok": False, "problems": [{"path": "<root>", "message": "the spec must use UTF-8"}]}, status_code=422)
+        except SpecError as exc:
+            return JSONResponse({"ok": False, "problems": [{"path": path, "message": message} for path, message in exc.problems]}, status_code=422)
+        return JSONResponse(
+            {
+                "ok": True,
+                "name": spec.name,
+                "entities": len(spec.entities),
+                "endpoints": len(spec.endpoints),
+                "references": spec.reference_count,
+                "warnings": list(spec.warnings),
+            },
+        )
+
+    @router.get("/api/spec")
+    def spec_body(request: Request) -> JSONResponse:
+        spec: Spec = request.app.state.spec
+        return JSONResponse(spec.model_dump(mode="json"))
+
+    @router.get("/api/faults")
+    def list_faults(request: Request) -> JSONResponse:
+        store = getattr(request.app.state, "faults", None)
+        if store is None:
+            return JSONResponse({"faults": []})
+        return JSONResponse({"faults": [fault_view(fault) for fault in store.list()]})
+
+    @router.post("/api/faults")
+    async def add_fault(request: Request) -> JSONResponse:
+        store = getattr(request.app.state, "faults", None)
+        if store is None:
+            return JSONResponse({"error": "this server was built with no fault store"}, status_code=409)
+
+        raw = await request.body()
+        try:
+            body = json.loads(raw.decode("utf-8") or "{}")
+        except UnicodeDecodeError:
+            return JSONResponse({"error": "the fault must use UTF-8"}, status_code=400)
+        except json.JSONDecodeError as exc:
+            return JSONResponse({"error": f"body is not JSON: {exc.msg}"}, status_code=400)
+
+        try:
+            wanted = FaultRequest.model_validate(body)
+        except ValidationError as exc:
+            problems = [{"field": ".".join(str(part) for part in error["loc"]), "message": error["msg"]} for error in exc.errors()]
+            return JSONResponse({"error": "the fault is not valid", "problems": problems}, status_code=400)
+
+        spec: Spec = request.app.state.spec
+        known = {endpoint.path for endpoint in spec.endpoints}
+        if wanted.path != ANY_PATH and wanted.path not in known:
+            # The path is matched after `base_path`, so the URL a user just called does not
+            # match. Accepting it returned 201 for a fault that could never fire, and the user
+            # read the following 200 as the mock ignoring them.
+            hint = f"; a fault path drops the base path '{spec.base_path}'" if spec.base_path and wanted.path.startswith(spec.base_path) else ""
+            return JSONResponse(
+                {
+                    "error": f"no endpoint serves '{wanted.path}', so this fault could never fire{hint}",
+                    "known_paths": sorted(known),
+                },
+                status_code=400,
+            )
+
+        fault = wanted.as_fault()
+        store.add(fault)
+        return JSONResponse({"added": fault_view(fault), "pending": len(store)}, status_code=201)
+
+    @router.delete("/api/faults")
+    def clear_faults(request: Request) -> JSONResponse:
+        store = getattr(request.app.state, "faults", None)
+        if store is not None:
+            store.clear()
+        return JSONResponse({"faults": []})
+
+    return router

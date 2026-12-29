@@ -1,0 +1,265 @@
+{
+  "datathor": "1",
+  "name": "ledger",
+  "base_path": "/api/v1",
+  "auth": {
+    "kind": "client_credentials",
+    "token_path": "/connect/token",
+    "expires_in": 3600
+  },
+  "entities": [
+    {
+      "name": "payer_entity",
+      "id_field": "id",
+      "id_format": "numeric:25",
+      "count": 4,
+      "fields": {
+        "id": "string",
+        "entityName": "company_name",
+        "legalName": "company_name",
+        "brandName": "company_name",
+        "externalId": "uuid",
+        "isDefault": "boolean",
+        "incomeTypes": { "list": "word", "count": [1, 3] }
+      }
+    },
+    {
+      "name": "gl_account",
+      "id_field": "id",
+      "id_format": "numeric:25",
+      "count": 40,
+      "fields": {
+        "id": "string",
+        "externalId": { "type": "slug", "nullable": true },
+        "name": "sentence",
+        "number": { "type": "slug", "nullable": true },
+        "description": { "type": "sentence", "nullable": true },
+        "currency": "currency_code",
+        "isClosed": "boolean",
+        "report1099Type": { "type": "word", "nullable": true },
+        "category": { "enum": ["EXPENSE", "REVENUE", "ASSET", "LIABILITY"], "unconfirmed": true },
+        "erpAccountType": { "type": "word", "nullable": true },
+        "payerEntityIds": { "list": "uuid", "count": [1, 2] }
+      }
+    },
+    {
+      "name": "tax_code",
+      "id_field": "id",
+      "id_format": "numeric:25",
+      "count": 10,
+      "fields": {
+        "id": "string",
+        "externalId": { "type": "slug", "nullable": true },
+        "name": "word",
+        "rate": { "decimal": 3, "min": 0, "max": 25 },
+        "isActive": "boolean",
+        "payerEntityIds": { "list": "uuid", "count": [1, 2] }
+      }
+    },
+    {
+      "name": "payee",
+      "id_field": "id",
+      "id_format": "numeric:25",
+      "count": 60,
+      "fields": {
+        "id": "string",
+        "refCode": { "type": "slug", "nullable": true },
+        "preferredPayerEntityId": { "ref": "payer_entity.id", "nullable": true, "null_rate": 0.15 },
+        "status": { "enum": ["ACTIVE", "BLOCKED", "SUSPENDED"], "unconfirmed": true },
+        "statusReason": { "type": "sentence", "nullable": true },
+        "statusChangeDateTimeUTC": { "type": "iso_datetime", "nullable": true },
+        "lastChangeDateTimeUTC": "iso_datetime",
+        "entityType": { "enum": ["COMPANY", "INDIVIDUAL"], "unconfirmed": true },
+        "isAccountClosed": "boolean",
+        "isPayable": "boolean",
+        "unpayableReasons": { "list": "word", "count": [0, 2] },
+        "apAccountId": { "type": "uuid", "nullable": true },
+        "paymentTermId": { "type": "uuid", "nullable": true },
+        "contactInformation": {
+          "fields": {
+            "email": "email",
+            "firstName": "first_name",
+            "lastName": "last_name",
+            "companyName": "company_name",
+            "beneficiaryCountryCode": "country_code",
+            "paymentCountryCode": "country_code"
+          }
+        },
+        "paymentMethod": {
+          "fields": {
+            "paymentMethodType": { "enum": ["ACH", "WIRE", "CARD", "CHECK"], "unconfirmed": true },
+            "currency": "currency_code"
+          }
+        }
+      }
+    },
+    {
+      "name": "invoice_link",
+      "embedded_only": true,
+      "fields": {
+        "rel": { "enum": ["payment", "vendor-credit"], "unconfirmed": true },
+        "href": "url"
+      }
+    },
+    {
+      "name": "invoice_line",
+      "id_field": "id",
+      "id_format": "numeric:25",
+      "embedded_only": true,
+      "fields": {
+        "id": "string",
+        "description": "sentence",
+        "quantity": { "decimal": 2, "min": 1, "max": 20 },
+        "unitPrice": { "decimal": 2, "min": 5, "max": 900 },
+        "netAmount": { "decimal": 2, "min": 5, "max": 9000 },
+        "taxAmount": { "decimal": 2, "min": 0, "max": 900 },
+        "totalAmount": { "decimal": 2, "min": 5, "max": 9900 },
+        "taxCodeId": { "ref": "tax_code.id", "nullable": true, "null_rate": 0.2 },
+        "expenseAccountId": { "ref": "gl_account.id", "nullable": true, "null_rate": 0.1 }
+      }
+    },
+    {
+      "name": "invoice",
+      "id_field": "id",
+      "id_format": "numeric:25",
+      "count": 120,
+      "fields": {
+        "id": "string",
+        "invoiceNumber": { "type": "slug" },
+        "subject": "sentence",
+        "description": { "type": "sentence", "nullable": true },
+        "refCode": { "type": "slug" },
+        "status": { "enum": ["PENDING_APPROVAL", "APPROVED", "PAID"], "unconfirmed": true },
+        "payeeId": { "ref": "payee.id" },
+        "payerEntityId": { "ref": "payer_entity.id" },
+        "apAccountId": { "ref": "gl_account.id", "nullable": true, "null_rate": 0.1 },
+        "payeeVatNumber": { "type": "slug", "nullable": true },
+        "incomeType": { "type": "word", "nullable": true },
+        "invoiceDate": "iso_datetime",
+        "dueDate": "iso_datetime",
+        "creationDate": "iso_datetime",
+        "updatedDate": "iso_datetime",
+        "netAmount": { "fields": { "amount": { "decimal": 2, "min": 5, "max": 9000 }, "currency": "currency_code" } },
+        "taxAmount": { "fields": { "amount": { "decimal": 2, "min": 0, "max": 900 }, "currency": "currency_code" } },
+        "totalAmount": { "fields": { "amount": { "decimal": 2, "min": 5, "max": 9900 }, "currency": "currency_code" } },
+        "paidAmount": { "fields": { "amount": { "decimal": 2, "min": 0, "max": 9900 }, "currency": "currency_code" } },
+        "unpaidAmount": { "fields": { "amount": { "decimal": 2, "min": 0, "max": 9900 }, "currency": "currency_code" } },
+        "lines": { "embed": "invoice_line", "count": [1, 4], "cap": 100 },
+        "links": { "embed": "invoice_link", "count": [0, 2] }
+      }
+    },
+    {
+      "name": "payment_fee",
+      "embedded_only": true,
+      "fields": {
+        "type": { "enum": ["TRANSFER", "FX", "PLATFORM"], "unconfirmed": true },
+        "entityType": { "enum": ["PAYER", "PAYEE"], "unconfirmed": true },
+        "amount": { "fields": { "amount": { "decimal": 2, "min": 0, "max": 90 }, "currency": "currency_code" } }
+      }
+    },
+    {
+      "name": "payment_exchange_rate",
+      "embedded_only": true,
+      "fields": {
+        "type": { "enum": ["PAYER_TO_PAYEE", "FUNDING"], "unconfirmed": true },
+        "value": { "decimal": 6, "min": 0.5, "max": 2 }
+      }
+    },
+    {
+      "name": "payment_batch",
+      "id_field": "id",
+      "id_format": "numeric:25",
+      "count": 8,
+      "fields": {
+        "id": "string",
+        "name": "sentence",
+        "status": { "enum": ["SUBMITTED", "PROCESSING", "COMPLETED", "FAILED"], "unconfirmed": true },
+        "submissionDateTime": "iso_datetime",
+        "isValidForSubmission": "boolean",
+        "exchangeRateCautionBufferPercentage": { "decimal": 2, "min": 0, "max": 5 }
+      }
+    },
+    {
+      "name": "payment",
+      "id_field": "id",
+      "id_format": "numeric:25",
+      "count": 90,
+      "fields": {
+        "id": "string",
+        "batchId": { "ref": "payment_batch.id", "nullable": true, "null_rate": 0.1 },
+        "payeeId": { "ref": "payee.id" },
+        "payerEntityId": { "ref": "payer_entity.id" },
+        "refCode": { "type": "slug" },
+        "providerTransactionRefCode": { "type": "slug", "nullable": true },
+        "paymentMethod": { "enum": ["ACH", "WIRE", "CARD", "CHECK"], "unconfirmed": true },
+        "status": { "enum": ["SUBMITTED", "PROCESSING", "PAID", "CLEARED"], "unconfirmed": true },
+        "detailedStatus": { "type": "word", "nullable": true },
+        "submissionDate": "iso_datetime",
+        "scheduledDate": { "type": "iso_datetime", "nullable": true },
+        "valueDate": { "type": "iso_datetime", "nullable": true },
+        "transactionCompletionDate": { "type": "iso_datetime", "nullable": true },
+        "payeePaidAmount": { "fields": { "amount": { "decimal": 2, "min": 5, "max": 9900 }, "currency": "currency_code" } },
+        "payerWithdrawAmount": { "fields": { "amount": { "decimal": 2, "min": 5, "max": 9900 }, "currency": "currency_code" } },
+        "amountSubmitted": { "fields": { "amount": { "decimal": 2, "min": 5, "max": 9900 }, "currency": "currency_code" } },
+        "fundingAmount": { "fields": { "amount": { "decimal": 2, "min": 5, "max": 9900 }, "currency": "currency_code" } },
+        "fees": { "embed": "payment_fee", "count": [0, 2] },
+        "exchangeRates": { "embed": "payment_exchange_rate", "count": [0, 2] }
+      }
+    }
+  ],
+  "endpoints": [
+    {
+      "path": "/payer-entities",
+      "entity": "payer_entity",
+      "envelope": { "items": "items", "cursor": "pageInfo.nextPageCursor", "has_more": "pageInfo.hasNextPage" },
+      "pagination": { "style": "cursor", "param": "page-cursor", "size_param": "page-size", "default_size": 100 }
+    },
+    { "path": "/payer-entities/{id}", "entity": "payer_entity", "single": true },
+    {
+      "path": "/gl-accounts",
+      "entity": "gl_account",
+      "envelope": { "items": "items", "cursor": "pageInfo.nextPageCursor", "has_more": "pageInfo.hasNextPage" },
+      "pagination": { "style": "cursor", "param": "page-cursor", "size_param": "page-size", "default_size": 100 }
+    },
+    { "path": "/gl-accounts/{id}", "entity": "gl_account", "single": true },
+    {
+      "path": "/tax-codes",
+      "entity": "tax_code",
+      "envelope": { "items": "items", "cursor": "pageInfo.nextPageCursor", "has_more": "pageInfo.hasNextPage" },
+      "pagination": { "style": "cursor", "param": "page-cursor", "size_param": "page-size", "default_size": 100 }
+    },
+    { "path": "/tax-codes/{id}", "entity": "tax_code", "single": true },
+    {
+      "path": "/payees",
+      "entity": "payee",
+      "envelope": { "items": "items", "cursor": "pageInfo.nextPageCursor", "has_more": "pageInfo.hasNextPage" },
+      "pagination": { "style": "cursor", "param": "page-cursor", "size_param": "page-size", "default_size": 100 },
+      "filters": { "lastChangeDateTimeUTC": "lastChangeDateTimeUTC:gte", "status": "status" }
+    },
+    { "path": "/payees/{id}", "entity": "payee", "single": true },
+    {
+      "path": "/invoices",
+      "entity": "invoice",
+      "envelope": { "items": "items", "cursor": "pageInfo.nextPageCursor", "has_more": "pageInfo.hasNextPage" },
+      "pagination": { "style": "cursor", "param": "page-cursor", "size_param": "page-size", "default_size": 100 },
+      "filters": { "updatedDate": "updatedDate:gte", "status": "status" }
+    },
+    { "path": "/invoices/{id}", "entity": "invoice", "single": true },
+    {
+      "path": "/invoices/{id}/lines",
+      "entity": "invoice_line",
+      "from_embed": "invoice.lines",
+      "envelope": { "items": "items", "cursor": "pageInfo.nextPageCursor", "has_more": "pageInfo.hasNextPage" },
+      "pagination": { "style": "cursor", "param": "page-cursor", "size_param": "page-size", "default_size": 100 }
+    },
+    {
+      "path": "/payments",
+      "entity": "payment",
+      "envelope": { "items": "items", "cursor": "pageInfo.nextPageCursor", "has_more": "pageInfo.hasNextPage" },
+      "pagination": { "style": "cursor", "param": "page-cursor", "size_param": "page-size", "default_size": 100 },
+      "filters": { "status": "status" }
+    },
+    { "path": "/payments/{id}", "entity": "payment", "single": true },
+    { "path": "/payment-batches/{id}", "entity": "payment_batch", "single": true }
+  ]
+}

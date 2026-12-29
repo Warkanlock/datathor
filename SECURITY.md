@@ -1,0 +1,29 @@
+# Security
+
+## Report a problem
+
+[Report a vulnerability privately](https://github.com/Warkanlock/datathor/security/advisories/new).
+Include your version, a minimal synthetic spec, the steps to reproduce, and the expected result.
+Keep real tokens, customer records, and private URLs out of the report.
+Use the latest release or the current main branch when you check a fix.
+
+## Run the mock locally
+
+- Keep the default address `127.0.0.1`. Use a separate process for each test job.
+- Anyone who can reach the control panel can read the spec and generated rows and change faults.
+- Use synthetic input and disposable credentials. Authentication, token lifetimes, and cursors simulate a client protocol.
+- Review specs before loading them. Large counts and nested embeds can consume memory.
+- Write fixtures to a dedicated directory. Existing fixture files with the same names can be replaced.
+- Keep real client requests inside your test environment. Check the base URL and token URL before starting the client.
+
+The website serves static documentation. It does not run your mock or accept your data.
+
+## Dependency checks
+
+The CI workflow audits the locked runtime and development dependencies. To repeat the check locally, run these commands.
+
+```bash
+audit=$(mktemp -d)
+uv export --locked --dev --no-emit-project -o "$audit/requirements.txt"
+uvx pip-audit==2.10.1 --require-hashes --disable-pip -r "$audit/requirements.txt"
+```

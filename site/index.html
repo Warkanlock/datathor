@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Build a local mock API in Python. Reproduce rate limits, paginated responses and broken connections with seeded data.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>datathor | Local API mocks for integration tests</title>
+  <link rel="icon" href="./datathor.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="wrap">
+    <a class="brand" href="#main"><img src="./datathor.svg" alt="" width="36" height="36">datathor</a>
+    <nav aria-label="Main">
+      <a href="#start">Quickstart</a><a href="#examples">Examples</a><a href="#benchmarks">Benchmarks</a>
+      <a class="repo" href="https://github.com/Warkanlock/datathor">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="wrap hero">
+      <div>
+        <h1>Mock an API.<br>Test the retry.</h1>
+        <p class="lead">Run a local API from a JSON spec. Give your client the same invoices on every run, then make page two fail on demand.</p>
+        <div class="actions"><a class="primary" href="#start">Start a mock</a><a href="https://github.com/Warkanlock/datathor/blob/main/wiki/Home.md">Read the guides</a></div>
+        <p class="meta">Python 3.11+ &nbsp; / &nbsp; MIT license</p>
+      </div>
+      <figure class="replay" aria-label="Invoice sync replay" data-events='{{EVENTS}}'>
+        <figcaption><strong>Invoice sync</strong><span>Local replay</span></figcaption>
+        <div class="route"><b>GET</b> /api/v1/invoices</div>
+        <div class="packets" aria-hidden="true"></div>
+        <div class="count"><span id="count">10 of 24 invoices</span><span>Seed 42</span></div>
+        <ol id="trace" aria-label="Requests">
+          <li>Page 1 <b>200 OK</b></li><li>Page 2 <b>429 Too Many Requests</b></li>
+        </ol>
+        <div class="controls"><p id="note" role="status">Keep the cursor and date filter.</p><button id="retry" hidden>Retry page 2</button></div>
+        <noscript>The retry returns ten more invoices. Page three returns the final four.</noscript>
+      </figure>
+    </section>
+
+    <section class="band" id="start"><div class="wrap section split">
+      <div>
+        <h2>Try it locally</h2>
+        <p>Install <a href="https://docs.astral.sh/uv/">uv</a> and Git. Run these commands in an empty directory.</p>
+        <p>The starter creates 25 vendors and 200 invoices. Open the <a href="http://127.0.0.1:9999/_datathor">local control panel</a> to inspect records or add a fault.</p>
+        <p class="small">Keep the mock on loopback. The control panel has no login.</p>
+      </div>
+      <div>
+        <div class="switch" role="group" aria-label="Terminal example">
+          <button aria-pressed="true" data-code="start-code">Start</button>
+          <button aria-pressed="false" data-code="read-code">Read invoices</button>
+          <button aria-pressed="false" data-code="fault-code">Add a fault</button>
+        </div>
+        <div class="terminal">
+          <div class="bar"><span id="shell">Terminal 1</span><button id="copy" hidden>Copy commands</button></div>
+          <pre id="start-code"><code>uv tool install git+https://github.com/Warkanlock/datathor
+datathor init --name demo --out demo.json
+datathor validate demo.json --strict
+datathor serve demo.json --seed 42</code></pre>
+          <pre id="read-code" hidden><code>TOKEN=$(curl -fsS -X POST http://127.0.0.1:9999/oauth/token | jq -r .access_token)
+curl -i 'http://127.0.0.1:9999/api/v1/invoices?page-size=2' \
+  -H "Authorization: Bearer $TOKEN"</code></pre>
+          <pre id="fault-code" hidden><code>curl -fsS http://127.0.0.1:9999/_datathor/api/faults \
+  -H 'Content-Type: application/json' \
+  -d '{"path":"/invoices","status":429,"retry_after":1,"times":1}'</code></pre>
+        </div>
+        <p class="tip" id="tip" aria-live="polite">Leave the server running. Use a second terminal for the requests.</p>
+      </div>
+    </div></section>
+
+    <section class="wrap section" id="examples">
+      <h2>Test a full sync</h2>
+      <div class="split">
+        <div><p>The replay uses the Ledger example. A date filter selects 24 of 120 invoices. After a single 429, the client repeats the same request and checks every invoice in order.</p>
+        <p>Download and unzip the example. Run the command in the extracted directory. It starts an in-memory mock and prints the four responses.</p>
+        <p><a class="primary" download href="./retry.zip">Download the replay</a></p></div>
+        <div class="snippet"><pre><code>uv run --with git+https://github.com/Warkanlock/datathor python retry.py</code></pre>
+          <a href="https://github.com/Warkanlock/datathor/blob/main/examples/retry.py">Inspect the Python client</a></div>
+      </div>
+      <ul class="examples">
+        <li><a href="./minimal.json" download>Invoice lines</a><span>Compare embedded lines with the rows at the child route.</span><small>JSON</small></li>
+        <li><a href="./pagination-styles.json" download>Pagination</a><span>Fetch the same 47 payments with seven paging styles.</span><small>JSON</small></li>
+        <li><a href="https://github.com/Warkanlock/datathor/blob/main/wiki/Make-the-API-Fail.md">Fault injection</a><span>Distinguish a slow response from a broken connection.</span><small>Guide</small></li>
+        <li><a href="https://github.com/Warkanlock/datathor/blob/main/docs/recipes/ci.md">CI setup</a><span>Wait for readiness and isolate each test job.</span><small>Guide</small></li>
+      </ul>
+    </section>
+    <section class="band" id="benchmarks"><div class="wrap section">
+      <h2>How long does a test take?</h2>
+      <p>Each bar shows the median of nine runs on one arm64 machine with Python 3.13.18. The sync reads 25 pages in memory. Times exclude network and server startup.</p>
+      <figure class="chart" aria-label="Workload times in milliseconds">
+        <figcaption><span>Workload</span><span>Median</span><span>Min to max</span></figcaption>
+        {{MEASUREMENTS}}
+      </figure>
+      <div class="actions"><a href="./measurements.csv" download>Download CSV</a><a href="https://github.com/Warkanlock/datathor/blob/main/docs/benchmarks.md">Run the benchmark</a></div>
+    </div></section>
+  </main>
+  <footer class="wrap"><a class="brand" href="#main"><img src="./datathor.svg" alt="" width="30" height="30">datathor</a>
+    <nav aria-label="Project"><a href="https://github.com/Warkanlock/datathor/blob/main/ARCHITECTURE.md">Architecture</a><a href="https://github.com/Warkanlock/datathor/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/Warkanlock/datathor/blob/main/SECURITY.md">Security</a></nav>
+  </footer>
+</body>
+</html>
