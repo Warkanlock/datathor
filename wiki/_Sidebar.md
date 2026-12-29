@@ -1,27 +1,26 @@
-**[All guides](Home.md)**
-
 **Get started**
 
+- [Quickstart](Home.md)
 - [Install and run](Install-and-Run.md)
 - [Compare examples](Compare-Examples.md)
 - [Build a tracker mock](Build-a-Tracker-Mock.md)
 
-**Define the API**
+**Specification**
 
 - [Write a spec](Write-a-Spec.md)
-- [Import an artifact](Import-an-Artifact.md)
-- [Authenticate a client](Authenticate-a-Client.md)
 - [Pagination](Pagination.md)
+- [Authentication](Authenticate-a-Client.md)
+- [Import an artifact](Import-an-Artifact.md)
 
-**Test an integration**
+**Test a client**
 
-- [Point a connector at the mock](Point-a-Connector-at-the-Mock.md)
+- [Connect a client](Point-a-Connector-at-the-Mock.md)
 - [Control the mock](Control-the-Mock.md)
-- [Make the API fail](Make-the-API-Fail.md)
+- [Simulate failures](Make-the-API-Fail.md)
 - [Test a task sync](Test-a-Task-Sync.md)
-- [Test a client](Test-a-Client.md)
+- [Automate tests](Test-a-Client.md)
 
-**Develop datathor**
+**Development**
 
 - [Change datathor](Change-datathor.md)
 - [Measure performance](Measure-Performance.md)

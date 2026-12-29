@@ -1,7 +1,8 @@
 # Point a connector at the mock
 
-Use the library example to test a client that reads documents across several pages.
-You need Python 3.11 or newer, uv, curl, jq, and a [project checkout](Change-datathor.md).
+Read all 120 documents from the library example. Interrupt page two and verify that the client recovers every document in order.
+
+Use Python 3.11 or newer, uv, curl, jq and a [project checkout](Change-datathor.md).
 
 ## 1. Serve the library example
 
@@ -23,12 +24,26 @@ TOKEN=$(curl -fsS localhost:9999/developer/v1/token \
   -H 'Content-Type: application/json' -d '{"grant_type":"client_credentials"}' \
   | jq -er '.access_token')
 
-FIRST=$(curl -fsS 'localhost:9999/developer/v1/documents?page_size=3' -H "Authorization: Bearer $TOKEN")
-printf '%s\n' "$FIRST" | jq '{next: .page.next, first: (.data[0] | {id, author_id, collection_id})}'
+FIRST=$(curl -fsS 'localhost:9999/developer/v1/documents?page_size=3' \
+  -H "Authorization: Bearer $TOKEN")
+printf '%s\n' "$FIRST" \
+  | jq '{next: .page.next, first: (.data[0] | {id, author_id, collection_id})}'
 ```
 
-The first document has ID `doc-0001`. Follow the full URL in `page.next`.
-It already includes the page size and position.
+With seed `42`, jq shows these fields from the first document and the URL for page two.
+
+```json
+{
+  "next": "http://localhost:9999/developer/v1/documents?page_size=3&start=4",
+  "first": {
+    "id": "doc-0001",
+    "author_id": "aut-0001",
+    "collection_id": "col-0002"
+  }
+}
+```
+
+Follow `page.next` as given. The URL includes the page size and position.
 
 ```bash
 NEXT=$(printf '%s\n' "$FIRST" | jq -er '.page.next')
@@ -39,7 +54,8 @@ Expect `doc-0004`, `doc-0005`, and `doc-0006`. Check the author reference on the
 
 ```bash
 AUTHOR_ID=$(printf '%s\n' "$FIRST" | jq -er '.data[0].author_id')
-curl -fsS 'localhost:9999/developer/v1/authors?page_size=100' -H "Authorization: Bearer $TOKEN" \
+curl -fsS 'localhost:9999/developer/v1/authors?page_size=100' \
+  -H "Authorization: Bearer $TOKEN" \
   | jq -e --arg id "$AUTHOR_ID" '[.data[] | select(.id == $id)] | length == 1'
 ```
 
@@ -60,11 +76,11 @@ Set these values in the test configuration before the client starts.
 | Next request | Follow `page.next` until it is null. Send the authorization header on each request. |
 
 Run the client once. Expect 120 distinct documents. Compare the first two pages with the curl results.
-A `401` means the client needs a token from the running mock.
+If page two returns `401`, check that the client sends its token when it follows an absolute URL.
 
 ## 4. Fail the second document request
 
-Before the next sync, set a one-time `429` fault. Use a new client checkpoint so the sync starts on page one.
+Use a fresh client checkpoint so the sync starts on page one. Add this fault immediately before the sync.
 
 ```bash
 curl -fsS localhost:9999/_datathor/api/faults \
@@ -75,20 +91,31 @@ curl -fsS localhost:9999/_datathor/api/faults \
 Send one request at a time. The first document request succeeds. The second returns `429` with `Retry-After: 1`.
 Check that the client waits one second and retries the same URL. At three documents per page, expect 40 successful requests and one `429`.
 
-Use the control panel summary to check whether the mock is ready. Every authenticated document request counts toward the fault.
+Check readiness with [the control panel summary](Control-the-Mock.md). A separate request to `/documents` can consume the fault before the client starts.
 
 ## 5. Catch a missing or repeated document
 
-Before you transform the documents, save them in `actual.json` as one array in the order they arrived.
-Generate the expected records from the same spec and seed. Use a fresh output directory.
+Save the unmodified documents as a single JSON array in `actual.json`. Preserve their arrival order and omit the page wrappers.
+Run this comparison from the repository root with the same spec and seed as the mock.
 
 ```bash
 EXPECTED=$(mktemp -d)
 uv run datathor generate examples/connectors/library.json --seed 42 --out "$EXPECTED"
-jq -e -s 'length == 2 and (.[0] | length) == 120 and .[0] == .[1]' "$EXPECTED/document.json" actual.json
+jq -e -s 'length == 2 and (.[0] | length) == 120 and .[0] == .[1]' \
+  "$EXPECTED/document.json" actual.json
 ```
 
 The comparison prints `true` and exits with code zero when all fields and positions match.
-This catches a repeated document even when the client still returns 120 records.
+If the comparison fails, find the first differing position. The output uses zero-based indexes.
+
+```bash
+jq -s '.[0] as $expected | .[1] as $actual |
+  first(range(0; ([$expected, $actual] | map(length) | max)) as $i |
+    select($expected[$i] != $actual[$i]) |
+    {index: $i, expected: $expected[$i].id, actual: $actual[$i].id})' \
+  "$EXPECTED/document.json" actual.json
+```
+
+Equal IDs at that position mean a field changed. Different IDs can indicate a skipped or repeated page.
 
 For a filtered sync with a cursor, see [Test a task sync](Test-a-Task-Sync.md).

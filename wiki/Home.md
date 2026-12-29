@@ -1,43 +1,72 @@
-# Integration guides
+# Build your first mock API
 
-Test pagination and retries against a local mock API. Define routes in JSON, generate seeded data with the Python CLI and trigger rate limits from the web UI.
+Define a route in JSON, run it locally and read the same records on every test run.
 
-## Start a mock API
+## Define a route
 
-Use Python 3.11 or newer and uv. Run these commands in a new directory.
+Save this spec as `devices.json`. Each `GET /devices` request returns three devices with an ID and a region.
+
+```json
+{
+  "name": "inventory",
+  "entities": [
+    {
+      "name": "device",
+      "count": 3,
+      "fields": { "id": "string", "region": "country_code" }
+    }
+  ],
+  "endpoints": [
+    { "path": "/devices", "entity": "device" }
+  ]
+}
+```
+
+Change `count` to generate more devices. See [Write a spec](Write-a-Spec.md) to add fields or link records across routes.
+
+## Run the server
+
+Use Python 3.11 or newer and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Run these commands in the directory that contains `devices.json`.
 
 ```bash
 uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.3.0/datathor-0.3.0-py3-none-any.whl
-datathor init --name demo --out spec.json
-datathor validate spec.json
-datathor serve spec.json --port 9999 --seed 42
+datathor validate devices.json --strict
+datathor serve devices.json --port 9999 --seed 42
 ```
 
-Open [the local control panel](http://127.0.0.1:9999/_datathor) to inspect the 200 tasks and 25 projects.
-[Install and run](Install-and-Run.md) shows how to request a token and read a task.
-To use your own resource name, try `datathor init --collection devices --out devices.json`.
+The CLI checks the full spec. With `--strict`, it also stops on warnings.
+Keep the server on `127.0.0.1`. Anyone who can reach the [control panel](http://127.0.0.1:9999/_datathor) can change the mock.
 
-The mock keeps records in memory. Requests can read records and simulate failures.
-The control panel requires no credentials. Keep the server on `127.0.0.1` and give each test job its own instance.
+## Read the records
 
-## Test an integration
+Open a second terminal and request the collection.
 
-| Goal | Guide |
+```bash
+curl -sS http://127.0.0.1:9999/devices
+```
+
+With the original spec and seed `42`, the response contains these records.
+
+```json
+{
+  "items": [
+    { "id": "device-0001", "region": "AT" },
+    { "id": "device-0002", "region": "PH" },
+    { "id": "device-0003", "region": "HN" }
+  ]
+}
+```
+
+Press `Ctrl+C` in the server terminal to stop the mock. Restart it with the same spec and seed to repeat the test.
+
+## Test your client
+
+| Task | Guide |
 |---|---|
-| Find a spec for your test | [Compare examples](Compare-Examples.md) |
-| Compare all pages with a fixture | [Point a connector at the mock](Point-a-Connector-at-the-Mock.md) |
-| Check task references and nested comments | [Build a tracker mock](Build-a-Tracker-Mock.md) |
+| Start with a sample API that requires a token | [Install and run](Install-and-Run.md) |
+| Choose when to request another page | [Pagination](Pagination.md) |
+| Compare all pages with a fixture | [Connect a client](Point-a-Connector-at-the-Mock.md) |
 | Retry page two after a rate limit | [Test a task sync](Test-a-Task-Sync.md) |
-| Add a delay, a short page, or a broken connection | [Make the API fail](Make-the-API-Fail.md) |
+| Add a delay or drop a connection | [Make the API fail](Make-the-API-Fail.md) |
 | Run tests in Python or continuous integration | [Test a client](Test-a-Client.md) |
-
-## Define the API
-
-- [Write a spec](Write-a-Spec.md) to define entities, fields, and endpoints.
-- [Import an artifact](Import-an-Artifact.md) to start with a JSON list of entities and review the gaps.
-- [Authenticate a client](Authenticate-a-Client.md) to configure a token request or an API key.
-- [Pagination](Pagination.md) explains when to request another page for each style.
-- [Control the mock](Control-the-Mock.md) to inspect the running spec and manage faults.
-
-For development, see [the repository](https://github.com/Warkanlock/datathor),
-[Change datathor](Change-datathor.md), and [Measure performance](Measure-Performance.md).

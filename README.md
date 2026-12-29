@@ -6,7 +6,7 @@
 
 **Mock the API. Choose when it fails.**
 
-[Interactive guide](https://blog.ignaciobrasca.com/datathor/) · [Quickstart](#quickstart) · [Examples](examples/) · [Guides](https://blog.ignaciobrasca.com/datathor/guides/) · [Benchmarks](docs/benchmarks.md)
+[Interactive guide](https://blog.ignaciobrasca.com/datathor/) · [Quickstart](#quickstart) · [Examples](examples/) · [Documentation](https://blog.ignaciobrasca.com/datathor/guides/) · [Benchmarks](docs/benchmarks.md)
 
 </div>
 
@@ -198,6 +198,7 @@ This complete spec matches `datathor init --name demo`. Save it as `demo.json` t
 ```
 
 The [minimal example](examples/minimal.json) adds embedded comments and a sub-collection route.
+[Edit a spec in the browser](https://blog.ignaciobrasca.com/datathor/guides/Write-a-Spec.html) to inspect routes and check common errors.
 See [Write a spec](wiki/Write-a-Spec.md) for field options and defaults.
 
 ## Commands

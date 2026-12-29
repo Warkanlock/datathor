@@ -17,6 +17,9 @@ PUBLIC_FILES = (
     "style.css",
     "common.js",
     "guides.css",
+    "guides.js",
+    "examples.js",
+    "spec-lint.js",
     "site.js",
     "datathor.svg",
     "datathor.png",
@@ -52,29 +55,162 @@ def stage_wiki(output: Path) -> None:
         (output / f"{name}.md").write_text(PAGE_LINK.sub(r"](\1)", content), encoding="utf-8")
 
 
-def stage_guides(output: Path) -> None:
+def asset_version(name: str) -> str:
+    return hashlib.sha256((ROOT / "site" / name).read_bytes()).hexdigest()[:12]
+
+
+def icon(name: str) -> str:
+    return f'<svg class="icon" aria-hidden="true"><use href="../icons.svg#{name}"></use></svg>'
+
+
+def render_code(source: str, language: str, page: str) -> str:
+    from pygments import highlight
+    from pygments.formatters import HtmlFormatter
+    from pygments.lexers import get_lexer_by_name
+
+    from datathor.spec import loads
+
+    label = {"bash": "Terminal", "python": "Python", "json": "JSON", "text": "Output"}[language]
+    symbol = "brackets-curly" if language == "json" else "terminal"
+    kind = language
+    if language == "json":
+        sample = json.loads(source)
+        if isinstance(sample, dict) and isinstance(sample.get("entities"), list) and "name" in sample:
+            spec = loads(source)
+            if spec.warnings:
+                raise ValueError(f"{page}: {spec.warnings}")
+            label = {"Home": "devices.json", "Import-an-Artifact": "catalog.json"}.get(page, "spec.json")
+            kind = "spec"
+
+    code = highlight(source, get_lexer_by_name(language, stripnl=False), HtmlFormatter(nowrap=True)).removesuffix("\n")
+    return (
+        f'<figure class="snippet" data-kind="{kind}"><figcaption>'
+        f'<span class="file">{icon(symbol)}{label}</span>'
+        '<span class="actions"></span></figcaption>'
+        f'<pre tabindex="0"><code class="language-{language}">{code}</code></pre></figure>\n'
+    )
+
+
+def render_article(source: str, name: str) -> tuple[str, str, list[list[str]]]:
     from markdown_it import MarkdownIt
+
+    markdown = MarkdownIt("commonmark", {"html": False}).enable("table")
+    tokens = markdown.parse(source)
+    toc = []
+    sections: list[list[str]] = []
+    anchors: set[str] = set()
+    for i, token in enumerate(tokens):
+        if token.type == "fence":
+            token.type = "html_block"
+            token.content = render_code(token.content, token.info or "text", name)
+        elif token.type == "heading_open":
+            title = tokens[i + 1].content.replace("`", "")
+            anchor = ""
+            if token.tag != "h1":
+                slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "section"
+                anchor = slug
+                suffix = 1
+                while anchor in anchors:
+                    suffix += 1
+                    anchor = f"{slug}-{suffix}"
+                anchors.add(anchor)
+                token.attrSet("id", anchor)
+                if token.tag == "h2":
+                    toc.append(f'<a href="#{anchor}">{html.escape(title)}</a>')
+            sections.append([anchor, title, ""])
+        elif token.type == "inline" and sections:
+            sections[-1][2] += " " + token.content
+    # Keep the searchable terms, without copying the article or code into every page.
+    for section in sections:
+        section[2] = " ".join(sorted(set(re.findall(r"[\w.-]{3,}", section[2].lower()))))
+    return markdown.renderer.render(tokens, markdown.options, {}), "".join(toc), sections
+
+
+GUIDE_ICONS = {
+    "Home": "lightning",
+    "Install-and-Run": "terminal-window",
+    "Compare-Examples": "cube",
+    "Build-a-Tracker-Mock": "git-branch",
+    "Write-a-Spec": "brackets-curly",
+    "Pagination": "list",
+    "Authenticate-a-Client": "key",
+    "Import-an-Artifact": "download-simple",
+    "Point-a-Connector-at-the-Mock": "shuffle",
+    "Control-the-Mock": "sliders-horizontal",
+    "Make-the-API-Fail": "warning",
+    "Test-a-Task-Sync": "arrow-clockwise",
+    "Test-a-Client": "check",
+    "Change-datathor": "git-branch",
+    "Measure-Performance": "gauge",
+}
+
+
+def guide_navigation(sidebar: str, filenames: dict[str, str]) -> tuple[str, dict[str, tuple[str, str]]]:
+    links = []
+    pages = {}
+    group = ""
+    for line in sidebar.splitlines():
+        if line.startswith("**"):
+            group = line.strip("*")
+            links.append(f"<strong>{html.escape(group)}</strong>")
+        elif match := re.fullmatch(r"- \[(.+?)\]\(([\w-]+)\.md\)", line):
+            label, name = match.groups()
+            pages[name] = (html.escape(group), html.escape(label))
+            links.append(f'<a href="{filenames[name]}">{icon(GUIDE_ICONS.get(name, "book-open"))}{html.escape(label)}</a>')
+        elif match := re.fullmatch(r"- \[(.+?)\]\((https://[^)]+)\)", line):
+            label, url = match.groups()
+            links.append(f'<a href="{html.escape(url)}">{icon("arrow-up-right")}{html.escape(label)}</a>')
+        elif line:
+            raise ValueError(f"Unexpected sidebar item: {line}")
+    if pages.keys() != filenames.keys():
+        raise ValueError("Each guide needs a sidebar link.")
+    return "".join(links), pages
+
+
+def stage_guides(output: Path) -> None:
+    from datathor import __version__
 
     output.mkdir()
     pages = guide_sources()
+    sidebar = pages.pop("_Sidebar")
     filenames = {name: "index.html" if name == "Home" else f"{name}.html" for name in pages}
-    markdown = MarkdownIt("commonmark", {"html": False}).enable("table")
+    navigation, labels = guide_navigation(sidebar, filenames)
     template = (ROOT / "site/guide.html").read_text(encoding="utf-8")
+    for asset in ("style.css", "guides.css", "common.js", "guides.js", "spec-lint.js", "examples.js"):
+        template = template.replace(f'../{asset}"', f'../{asset}?v={asset_version(asset)}"')
 
-    def render(source: str) -> str:
-        return markdown.render(PAGE_LINK.sub(lambda match: f"]({filenames[match[1]]})", source))
+    articles = {}
+    search = []
+    for name, (_, label) in labels.items():
+        source = PAGE_LINK.sub(lambda match: f"]({filenames[match[1]]})", pages[name])
+        article, toc, sections = render_article(source, name)
+        articles[name] = (article, toc, sections[0][1])
+        search.append([filenames[name], html.unescape(label), sections])
 
-    navigation = render(pages.pop("_Sidebar"))
-    for name, source in pages.items():
+    icons = f"../icons.svg?v={asset_version('icons.svg')}#"
+    ordered = list(labels)
+    for i, name in enumerate(ordered):
         filename = filenames[name]
         link = f'href="{filename}"'
+        article, toc, title = articles[name]
+        neighbors = []
+        for direction, index in (("Previous", i - 1), ("Next", i + 1)):
+            if 0 <= index < len(ordered):
+                other = ordered[index]
+                neighbors.append(f'<a class="{direction.lower()}" href="{filenames[other]}"><small>{direction}</small>{labels[other][1]}{icon("arrow-right")}</a>')
         page = template.format(
-            title=html.escape(source.splitlines()[0].removeprefix("# ")),
+            title=html.escape(title),
+            version=__version__,
             navigation=navigation.replace(link, f'{link} aria-current="page"'),
-            article=render(source),
+            group=labels[name][0],
+            label=labels[name][1],
+            article=article,
+            toc=toc,
+            neighbors="".join(neighbors),
             source=f"{name}.md",
+            search=json_attribute(search),
         )
-        (output / filename).write_text(page, encoding="utf-8")
+        (output / filename).write_text(page.replace("../icons.svg#", icons), encoding="utf-8")
 
 
 def starter_samples() -> dict[str, dict[int, list[dict[str, object]]]]:
@@ -132,9 +268,6 @@ def stage_site(output: Path) -> None:
         )
     samples = starter_samples()
     preview = "".join("<tr>" + "".join(f"<td>{html.escape(str(value))}</td>" for value in record.values()) + "</tr>" for record in samples["tasks"][42])
-
-    def asset_version(name: str) -> str:
-        return hashlib.sha256((output / name).read_bytes()).hexdigest()[:12]
 
     page = (
         template.replace("{{STYLE_VERSION}}", asset_version("style.css"))

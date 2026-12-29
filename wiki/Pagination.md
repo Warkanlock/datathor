@@ -1,7 +1,43 @@
 # Pagination
 
-Set `pagination` separately for each endpoint. The [monitoring spec](Compare-Examples.md)
-uses cursors for jobs and page numbers for events. It returns all metrics in one array.
+Choose a pagination style for each collection. The `pagination` object names the request parameters.
+The `envelope` object tells your client where to find rows and the next page.
+
+## Read two pages
+
+The [events spec](https://github.com/Warkanlock/datathor/blob/main/examples/pagination-styles.json) serves the same 47 records through seven routes.
+Start the server from a [project checkout](Change-datathor.md).
+
+```bash
+uv run --locked datathor serve examples/pagination-styles.json --port 9999 --seed 42
+```
+
+In a second terminal, request five events. This spec accepts a static bearer token.
+
+```bash
+FIRST=$(curl -fsS 'localhost:9999/v2/events/cursor?limit=5' -H 'Authorization: Bearer demo')
+printf '%s\n' "$FIRST" | jq '{ids: [.items[].id], totalCount, pageInfo}'
+```
+
+```json
+{
+  "ids": ["evt-0001", "evt-0002", "evt-0003", "evt-0004", "evt-0005"],
+  "totalCount": 47,
+  "pageInfo": { "nextPageCursor": "NTo5MGUzYmExOA" }
+}
+```
+
+Read the token from `pageInfo.nextPageCursor`. Send it unchanged as `cursor` with the same page size and filters.
+
+```bash
+CURSOR=$(printf '%s\n' "$FIRST" | jq -er '.pageInfo.nextPageCursor')
+curl -fsSG localhost:9999/v2/events/cursor -H 'Authorization: Bearer demo' \
+  --data-urlencode "cursor=$CURSOR" --data-urlencode 'limit=5' \
+  | jq '[.items[].id]'
+```
+
+The second page starts at `evt-0006` and ends at `evt-0010`.
+At five events per page, the tenth response contains two records and a null cursor.
 
 ## Choose a style
 
@@ -11,78 +47,112 @@ uses cursors for jobs and page numbers for events. It returns all metrics in one
 | `page` | Increase the page number by one. | The page has fewer rows than the effective size. |
 | `offset` | Add the number of rows on this page to the current offset. | The page has fewer rows than the effective size. |
 | `last_item_id` | Send the last row's ID as `param`. | The flag at `envelope.has_more` is false. |
-| `next_url` | Follow the full URL at `envelope.next_url`. It includes the query. | The URL is null. |
-| `next_route` | Follow the returned path. It already includes `base_path`. | The path is null. |
-| `none` | No next request. | The first response arrives. |
+| `next_url` | Follow the full URL at `envelope.next_url`, including its query. | The URL is null. |
+| `next_route` | Follow the returned path. Send the page size and filters again. | The path is null. |
+| `none` | Read the whole collection in one request. | The first response arrives. |
+
+An invalid cursor or an unknown last item ID returns `400`. If a request fails, keep the position from the last successful page.
+[The task sync test](Test-a-Task-Sync.md) checks that a retry also keeps the filter.
 
 ## Configure an endpoint
 
-The `/tasks` endpoint returns tasks in `items`. To get the next page,
-send `pageInfo.nextPageCursor` as the `page-cursor` query parameter.
+This entry in `endpoints` defines the cursor route from the events spec.
 
 ```json
 {
-  "path": "/tasks",
-  "entity": "task",
-  "envelope": {"items": "items", "cursor": "pageInfo.nextPageCursor"},
+  "path": "/events/cursor",
+  "entity": "event",
+  "envelope": {
+    "items": "items",
+    "cursor": "pageInfo.nextPageCursor",
+    "total": "totalCount"
+  },
   "pagination": {
     "style": "cursor",
-    "param": "page-cursor",
-    "size_param": "page-size",
-    "default_size": 100,
-    "max_size": 1000
+    "param": "cursor",
+    "size_param": "limit",
+    "default_size": 10
   }
 }
 ```
 
-Send the cursor unchanged with the same route and filters.
-The server returns HTTP `400` for an invalid cursor or an unknown last item ID.
+`param` names the position in the request. `size_param` names the page size.
+The server returns ten events when the request omits `limit`. It counts all matching events in `totalCount` before pagination.
 
-For `next_route`, set `pagination.next_route` to a path such as `/events/query/{cursor}`.
-Declare a matching endpoint for that path. Use `envelope.cursor` or `envelope.next_url`
-to specify where the response carries the path.
+For `next_route`, set `pagination.next_route` to a template such as `/events/query/{cursor}`.
+Declare a second endpoint for that path. Give both endpoints the same pagination and response settings.
+Use `envelope.cursor` or `envelope.next_url` to hold the path. The returned path already includes `base_path`.
 
-## Stop on a short page for page numbers and offsets
+## Compare an offset with a next URL
 
-The first page number or row index is `page_base`. Set it to `0` or `1`.
-The server uses `default_size` if the request omits the size or sends an invalid, zero, or negative value.
-It also uses `default_size` when the endpoint has no `size_param`.
-For a positive request size, the server caps the page at `max_size`.
+These requests use the same server. The first route counts rows from one.
+The second route puts the next position in the URL.
 
-| Rows | Requested size | Maximum | Page lengths |
+```bash
+curl -fsS 'localhost:9999/v2/events/offset?startIndex=1&count=5' -H 'Authorization: Bearer demo' \
+  | jq '{ids: [.Resources[].id], totalResults}'
+curl -fsS 'localhost:9999/v2/events/next-url?page_size=5' -H 'Authorization: Bearer demo' \
+  | jq -r '.page.next'
+```
+
+For the offset route, request `startIndex=6&count=5` next.
+For the URL route, use the returned URL as it stands. It already contains `page_size=5` and `start=6`.
+
+## Stop on a short page
+
+For `page` and `offset`, set `page_base` to the first page number or row index, either `0` or `1`.
+Compare the row count with the size the server uses.
+
+- A missing, invalid, zero or negative size selects `default_size`.
+- A positive size cannot exceed `max_size`. The server reduces larger requests to this limit.
+- An endpoint without `size_param` always uses `default_size`.
+
+| Matching rows | Requested size | Maximum | Page lengths |
 |---|---|---|---|
 | 47 | 100 | 10 | 10, 10, 10, 10, 7 |
 | 40 | 10 | 10 | 10, 10, 10, 10, 0 |
 
-Stop when you receive fewer rows than the effective page size. In the second example,
-all four pages are full, so the client makes a fifth request and receives an empty page.
+In the first case, stopping at fewer than 100 rows loses 37 events.
+In the second case, all four pages are full. The client needs a fifth request to receive the empty page.
 
-## Try the events example
+## Check every record
 
-Use a [project checkout](Change-datathor.md). The events spec serves the same 47 records with all seven styles.
+A duplicate can replace a missing row without changing the total. Compare each collection with the generated records in order.
 
-```bash
-uv run datathor serve examples/pagination-styles.json --port 9999 --seed 42
+Save this test as `test_pages.py` in the project root. It runs in memory, so you can stop the server.
+
+```python
+from fastapi.testclient import TestClient
+
+from datathor.client import walk_rows
+from datathor.generate import generate
+from datathor.server import build_app
+from datathor.spec import load
+
+
+def test_all_event_routes():
+    spec = load("examples/pagination-styles.json")
+    dataset = generate(spec, seed=42)
+    with TestClient(build_app(spec, dataset)) as client:
+        client.headers["Authorization"] = "Bearer demo"
+
+        def get(request):
+            response = client.get(request.url, params=request.params or None)
+            response.raise_for_status()
+            return response.json()
+
+        for endpoint in spec.endpoints:
+            if endpoint.path_params:
+                continue
+            rows = walk_rows(spec, endpoint, get, size=5)
+            assert rows == dataset.of("event"), endpoint.path
 ```
 
-Run these requests in a second terminal with curl and jq. This spec accepts a static bearer token.
-
 ```bash
-curl -fsS 'localhost:9999/v2/events/cursor?limit=5' -H 'Authorization: Bearer demo' | jq '.pageInfo'
-curl -fsS 'localhost:9999/v2/events/offset?startIndex=1&count=5' -H 'Authorization: Bearer demo' | jq 'keys'
-curl -fsS 'localhost:9999/v2/events/next-url?page_size=5' -H 'Authorization: Bearer demo' | jq '.page.next'
+uv run --locked pytest -q test_pages.py
 ```
 
-The cursor response gives the next token. The offset response includes `Resources` and `totalResults`.
-Request `startIndex=6` to read the second offset page. The third response gives a complete URL.
+The test starts from each of the seven collection routes. It follows `/events/query/{cursor}` only when a response supplies the path.
 
-## Check every page
-
-Compare the records in order with the generated dataset. A row count alone misses a duplicate that replaces a missing record.
-[The task sync test](Test-a-Task-Sync.md) shows how to keep a filter when a request fails.
-
-## Set a request limit
-
-By default, `walk_pages` and `walk_rows` raise `RuntimeError` if they need more than 200 page requests.
-Set `ceiling` to a higher value for larger collections.
-For example, 200 rows at one row per offset page need `ceiling=201` to include the final empty page.
+By default, `walk_pages` and `walk_rows` raise `RuntimeError` after 200 requests if another page remains.
+Include the final empty page in `ceiling`. For 200 rows at one row per offset page, use `ceiling=201`.

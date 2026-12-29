@@ -1,5 +1,7 @@
 # Change datathor
 
+Reproduce a bug in a local checkout, run the tests for the affected module and check the installed CLI.
+
 ## Set up a checkout
 
 Use Git, Python 3.11 or newer, and uv.
@@ -15,12 +17,24 @@ Read [the contribution guide](https://github.com/Warkanlock/datathor/blob/main/C
 for the source layout and [the architecture](https://github.com/Warkanlock/datathor/blob/main/ARCHITECTURE.md)
 for the rules each module follows.
 
-## Try a change against an example
+## Run a focused test
 
-Start with a test that fails before the change. For a new pagination style, compare every record in order.
-The count can stay the same when the client skips one row and reads another twice.
+Run the tests for the affected module. Add a test that reproduces the bug before you fix it.
 
-Use the events spec to inspect the existing styles.
+| Change | Command |
+|---|---|
+| Spec fields or validation | `uv run pytest -q tests/spec` |
+| Seeded records or references | `uv run pytest -q tests/generate` |
+| Requests, authentication or faults | `uv run pytest -q tests/server` |
+| Pagination | `uv run pytest -q tests/server/test_pagination.py tests/client` |
+| CLI options | `uv run pytest -q tests/test_cli.py` |
+| Guide examples | `uv run pytest -q tests/test_documented_calls.py tests/test_wiki_pages.py tests/test_public_docs.py` |
+
+For pagination changes, compare every record in order. The count can stay the same when the client skips one row and reads another twice.
+
+## Try the change over HTTP
+
+Use the events spec to inspect the existing pagination styles.
 
 ```bash
 uv run datathor validate examples/pagination-styles.json --strict
@@ -28,7 +42,7 @@ uv run datathor serve examples/pagination-styles.json --port 9999 --seed 42
 ```
 
 Run the [pagination requests](Pagination.md) in a second terminal.
-Stop the server with Ctrl+C before you run the full checks.
+Stop the server with `Ctrl+C` before you run the full checks.
 
 ## Check the change
 
@@ -36,7 +50,7 @@ Stop the server with Ctrl+C before you run the full checks.
 bin/check
 ```
 
-The script runs Ruff and pytest. For changes to generation or filtering, [measure performance](Measure-Performance.md).
+The script lints the code, checks its formatting and runs pytest. For changes to generation or filtering, [measure performance](Measure-Performance.md).
 
 If you change the examples, packaging, or HTTP behavior, test a clean installation.
 
@@ -45,4 +59,5 @@ bin/qa
 ```
 
 The script builds and installs a wheel, starts local servers, and checks the installed CLI and HTTP responses.
-Use `bin/qa --keep` to retain the logs and the temporary environment. The script prints their directory.
+Use `bin/qa --keep` to retain the logs and temporary environment. The script prints their directory.
+If the default ports are busy, set a different starting port with `QA_PORT_BASE=10860 bin/qa`.

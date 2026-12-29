@@ -1,107 +1,90 @@
 # Write a spec
 
-A JSON spec defines the records datathor generates and the routes that serve them.
-Each entity lists the fields for one kind of record. Each endpoint selects records and sets the response format.
+A datathor spec is a JSON file. Its `entities` define the records to generate.
+Its `endpoints` define the URLs your client calls and the shape of each response.
 
-## Complete example
+## Run a task API
 
-Save this example as `spec.json`. Each task refers to a project and contains one to five comments.
-The final endpoint reads the same comments as a separate collection.
+Save this spec as `spec.json`. It creates six tasks across two projects.
+Each task contains one to three comments. A separate route returns the same comments.
 
 ```json
 {
-  "datathor": "1",
-  "name": "demo",
+  "name": "tasks",
   "base_path": "/api/v1",
-  "auth": { "kind": "client_credentials", "token_path": "/oauth/token", "expires_in": 1800 },
   "entities": [
-    {
-      "name": "project",
-      "id_field": "id",
-      "id_format": "slug:project",
-      "count": 25,
-      "fields": {
-        "id": "string",
-        "name": "word",
-        "status": { "enum": ["ACTIVE", "INACTIVE"], "unconfirmed": true }
-      }
-    },
+    { "name": "project", "count": 2, "fields": { "id": "string" } },
     {
       "name": "comment",
-      "id_field": "commentId",
-      "id_format": "slug:comment",
       "embedded_only": true,
-      "fields": { "commentId": "string", "body": "sentence", "createdAt": "iso_datetime" }
+      "id_field": "commentId",
+      "fields": { "commentId": "string", "body": "sentence" }
     },
     {
       "name": "task",
-      "id_field": "taskId",
-      "id_format": "slug:task",
-      "count": 200,
+      "count": 6,
       "fields": {
-        "taskId": "string",
+        "id": "string",
         "projectId": { "ref": "project.id" },
-        "metrics": {
-          "fields": {
-            "estimatedHours": { "decimal": 2 },
-            "progress": { "integer": true, "min": 0, "max": 100 }
-          }
-        },
         "createdAt": "iso_datetime",
-        "comments": { "embed": "comment", "count": [1, 5], "cap": 1000 }
+        "comments": { "embed": "comment", "count": [1, 3] }
       }
     }
   ],
   "endpoints": [
-    {
-      "path": "/tasks",
-      "entity": "task",
-      "envelope": { "items": "items", "cursor": "pageInfo.nextPageCursor", "total": "totalCount" },
-      "pagination": { "style": "cursor", "param": "page-cursor", "size_param": "page-size" },
-      "filters": { "created_after": "createdAt:gte" }
-    },
-    { "path": "/tasks/{taskId}", "entity": "task", "single": true },
-    {
-      "path": "/tasks/{taskId}/comments",
-      "entity": "comment",
-      "from_embed": "task.comments",
-      "envelope": { "items": "items", "cursor": "pageInfo.nextPageCursor" },
-      "pagination": { "style": "cursor", "param": "page-cursor", "size_param": "page-size" }
-    }
+    { "path": "/tasks", "entity": "task" },
+    { "path": "/tasks/{id}", "entity": "task", "single": true },
+    { "path": "/tasks/{id}/comments", "entity": "comment", "from_embed": "task.comments" }
   ]
 }
 ```
 
-Check the spec, then start the server.
+Validate the file and start the server. Use [Install and run](Install-and-Run.md) if you need the CLI.
 
 ```bash
-datathor validate spec.json
+datathor validate spec.json --strict
 datathor serve spec.json --port 9999 --seed 42
 ```
 
-In a second terminal, compare the first task's `comments` array with the records from `/api/v1/tasks/task-0001/comments`.
+In a second terminal, read the first task. Use `jq` to show only the IDs.
 
 ```bash
-TOKEN=$(curl -fsS localhost:9999/oauth/token -d '{}' | jq -er '.access_token')
-TASK=$(curl -fsS 'localhost:9999/api/v1/tasks/task-0001' -H "Authorization: Bearer $TOKEN")
-curl -fsS 'localhost:9999/api/v1/tasks/task-0001/comments' -H "Authorization: Bearer $TOKEN" \
+TASK=$(curl -fsS localhost:9999/api/v1/tasks/task-0001)
+printf '%s\n' "$TASK" | jq '{id, projectId, commentIds: [.comments[].commentId]}'
+```
+
+```json
+{
+  "id": "task-0001",
+  "projectId": "project-0002",
+  "commentIds": ["comment-0001", "comment-0002"]
+}
+```
+
+Compare the full comments from both routes. The command prints `true` if the records match in order.
+
+```bash
+curl -fsS localhost:9999/api/v1/tasks/task-0001/comments \
   | jq -e --argjson task "$TASK" '.items == $task.comments'
 ```
 
-Expect `true`. [Control the mock](Control-the-Mock.md) explains how to inspect and export the active spec.
+## Spec keys
 
-## Spec
+The top level requires only `name` and `entities`.
+For fixtures alone, omit `endpoints` and run `datathor generate spec.json --out fixtures --seed 42`.
 
 | Key | Default | Meaning |
 |---|---|---|
 | `datathor` | `"1"` | Spec format version. |
 | `name` | Required | Mock name in the control panel and server output. |
-| `base_path` | `""` | Prefix for each data route. Use an empty string or a path that starts with `/`. |
+| `base_path` | `""` | Prefix for each data route. Use a local path such as `/api/v1` or an empty string. |
 | `auth` | No authentication | Authentication settings for data routes. |
 | `entities` | Required | List of one or more entities with distinct names. |
-| `endpoints` | `[]` | Data routes. A spec without endpoints still supports fixture generation. |
+| `endpoints` | `[]` | Data routes. The mock adds each route to the server. |
 
-## Entity
+## Entity keys
+
+Each entry in `entities` defines one record type. Endpoints can share an entity.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -126,7 +109,7 @@ Other scalar ID types use their field generator. A small set of values can produ
 ## Fields
 
 Use a scalar name such as `"email"` or an object that describes the field.
-The loader assigns a `kind` tag to each shorthand definition.
+Put the definition under the field name in the entity's `fields` object. The loader adds the `kind` tag.
 
 | Definition under `fields` | Result |
 |---|---|
@@ -163,7 +146,7 @@ The default bounds for integer ranges and decimals are `0` and `1000`.
 
 A `decimal` field takes a precision of zero to eight decimal places.
 It returns a string by default. Set `as_string` to `false` for a JSON number.
-Use a nested object to group related fields.
+Add this `metrics` entry to the task's `fields` to group two related values.
 
 ```json
 {
@@ -176,25 +159,29 @@ Use a nested object to group related fields.
 }
 ```
 
-The generator draws each field independently. A task can have any progress value regardless of its estimated hours.
+The generator draws progress and estimated hours independently.
 
-### References and child records
+### References, objects and arrays
 
-A `ref` names a top-level field as `<entity>.<field>`. The referenced entity needs at least one generated row.
-References can appear inside nested objects. Avoid circular dependencies.
+A `ref` names a top-level field as `<entity>.<field>`. The referenced entity needs at least one top-level row.
+In the task spec, `projectId` always matches an existing project ID. For a nested reference, add this `details` entry to the task's `fields`.
 
 ```json
-{"details": {"fields": {"projectId": {"ref": "project.id"}}}}
+{
+  "details": {
+    "fields": { "projectId": { "ref": "project.id" } }
+  }
+}
 ```
 
-For `embed` and `list`, `count` is an inclusive range per row. Its default is `[1, 3]`.
+Avoid circular references. For `embed` and `list`, `count` is an inclusive range per row. Its default is `[1, 3]`.
 An embedded field also has a `cap` of `1000` children across all parents by default.
 After the field reaches that cap, subsequent parents receive an empty array.
 To allow five comments on each of 200 tasks, set the cap to at least 1000.
 
 ### Closed sets and null values
 
-An `enum` requires at least one value. Use `unconfirmed: true` for illustrative values.
+An `enum` requires at least one value. Use `"unconfirmed": true` for illustrative values.
 If a contract defines the set, give its reference in `source`.
 Choose only one of these options. The validator warns if you omit both.
 
@@ -202,13 +189,15 @@ Scalar, enum, reference, and object fields accept `nullable` and `null_rate`.
 Set `nullable` to `true` to allow nulls. The rate is a probability between zero and one.
 It defaults to `0.1` for scalars and enums and `0` for references and objects.
 
-## Endpoint
+## Endpoint keys
+
+Each entry in `endpoints` defines one route. The server joins `base_path` and `path` to form the request path.
 
 | Key | Default | Meaning |
 |---|---|---|
 | `path` | Required | Route path after `base_path`. Start with `/`. |
 | `entity` | Required | Name of the entity that supplies the records. |
-| `method` | `"GET"` | HTTP method for the route. The mock reads data for all methods. |
+| `method` | `"GET"` | HTTP method for the route. All methods read the same dataset. |
 | `single` | `false` | Return one record by a field in the path. |
 | `from_embed` | None | Read the child records at `<parent>.<field>`. |
 | `envelope` | See below | Location of the data and pagination fields in the response. |
@@ -216,32 +205,71 @@ It defaults to `0.1` for scalars and enums and `0` for references and objects.
 | `filters` | `{}` | Map of query parameter names to fields and comparison operators. |
 
 Supported methods are `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, and `OPTIONS`.
-The server uses query parameters for filters and pagination, including on `POST` routes.
+Use query parameters for filters and pagination, even on `POST` routes. Request bodies never change the dataset.
 
-### Single records and sub-collections
+### Single records and child routes
 
-A single-record path such as `/tasks/{taskId}` names a field on the entity.
-With `single: true`, omit the envelope to return the record directly.
-Set `"envelope": {"items": "data"}` to wrap the record under `data`.
+The first example defines three routes.
 
-For `/tasks/{taskId}/comments`, the path parameter identifies the parent task.
-Set `from_embed` to `task.comments` and `entity` to `comment`.
-The server returns `404` if it cannot find the parent. The child collection supports filters and pagination.
+| Request | How the endpoint selects records | Response |
+|---|---|---|
+| `GET /api/v1/tasks` | `entity` selects all tasks. | An object with an `items` array. |
+| `GET /api/v1/tasks/{id}` | `single` selects the first task with that `id`. | The task object. |
+| `GET /api/v1/tasks/{id}/comments` | `from_embed` reads `task.comments` from the matching task. | An object with an `items` array. |
+
+Omit `envelope` on a single record to return the object directly. Set `"envelope": {"items": "data"}` to wrap it under `data`.
+
+To read one comment, append this entry to `endpoints`. The first path parameter identifies the task. The second identifies the comment.
+
+```json
+{
+  "path": "/tasks/{id}/comments/{commentId}",
+  "entity": "comment",
+  "from_embed": "task.comments",
+  "single": true
+}
+```
+
+Restart the server after editing the spec. An unknown task or comment returns `404`. The comments route returns an empty collection for a task without comments.
 
 ### Filters
 
-Each key in `filters` is a query parameter. The value is a field name or `field:operator`.
-The example maps `created_after` to `createdAt:gte`, so the server includes tasks created at the cutoff.
+Replace the `/tasks` entry with this endpoint to filter by creation time and return one task per page.
 
-```http
-GET /api/v1/tasks?created_after=2024-01-01T00:00:00Z
+```json
+{
+  "path": "/tasks",
+  "entity": "task",
+  "filters": { "created_after": "createdAt:gte" },
+  "envelope": { "items": "items", "cursor": "page.next", "total": "totalCount" },
+  "pagination": { "style": "cursor", "param": "after", "size_param": "limit", "default_size": 1 }
+}
 ```
 
-The default operator is `eq`. Other operators are `ne`, `gt`, `gte`, `lt`, `lte`, and `contains`.
-For ordered comparisons, JSON numbers compare numerically and strings compare as text.
-Use the same UTC format for both timestamps. For an incremental sync, keep the cutoff on every page.
+Each key in `filters` names a query parameter. Each value names a field and an optional comparison operator.
+Here, `gte` includes tasks created at the cutoff. Restart the server with seed `42` and run this request.
 
-## Envelope
+```bash
+curl -fsS 'localhost:9999/api/v1/tasks?created_after=2024-01-01T00:00:00Z' | jq
+```
+
+Two tasks match. The first page contains `task-0002` and reports `totalCount` as `2`.
+Send `page.next` as `after` with the same cutoff to read `task-0006`.
+
+| Operator | Comparison |
+|---|---|
+| `eq` (default), `ne` | Equal or unequal as text. |
+| `gt`, `gte` | Above the cutoff, or at or above it. |
+| `lt`, `lte` | Below the cutoff, or at or below it. |
+| `contains` | The field contains the requested text. |
+
+The server applies all filters before pagination. For ordered comparisons, JSON numbers compare numerically and strings compare as text.
+Use the same UTC format for both timestamps.
+
+## Envelope keys
+
+The envelope maps each part of the response to a JSON path.
+For example, `"cursor": "page.next"` places the next token in the `next` field inside `page`.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -252,10 +280,13 @@ Use the same UTC format for both timestamps. For an incremental sync, keep the c
 | `has_more` | None | Dotted path to a boolean that indicates another page. |
 | `static` | `{}` | Fixed values to include in a wrapped response. |
 
-For example, `{"items": "data.tasks"}` nests the array under `data`.
-A bare array has no space for pagination fields. Use an envelope for cursor responses.
+Give each field a separate path. For example, `data.items` and `data.total` can share the object `data`.
+A bare array cannot carry a cursor, next URL or flag.
 
-## Pagination
+## Pagination keys
+
+Set `pagination` on each collection separately. Use values from `1` to `1000` for `default_size` and `max_size`.
+Keep `default_size` at or below `max_size`.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -267,7 +298,9 @@ A bare array has no space for pagination fields. Use an envelope for cursor resp
 | `page_base` | `1` | First page number or row index. Choose `0` or `1`. |
 | `next_route` | None | Required route template for the `next_route` style. |
 
-## Authentication
+## Authentication keys
+
+Set `auth` once at the top level. The same settings apply to all data routes.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -291,18 +324,12 @@ Use `datathor validate spec.json --strict` to treat warnings as failures in cont
 | Warning | Check |
 |---|---|
 | No way to request the next page | Add the required `cursor`, `next_url`, or `has_more` path to the envelope. |
+| Overlapping envelope paths | Give records and pagination fields distinct paths, such as `data.items` and `data.next`. |
 | No matching route for `next_route` | Add the continuation endpoint. |
 | Missing `size_param` | Name the query parameter that controls page size. |
 | Pagination on a single record | Remove the pagination settings. |
 | Token lifetime under 300 seconds | Check how early the client refreshes its token. |
 | ID type with few possible values | Choose a unique ID format for lookups and references. |
-| Enum without a source | Mark the set as illustrative with `unconfirmed: true` or supply `source`. |
+| Enum without a source | Mark the set as illustrative with `"unconfirmed": true` or supply `source`. |
 
 [Compare examples](Compare-Examples.md) to see how four mock APIs use these settings.
-
-## Validate a nested route
-
-To fetch one embedded record, give the parent and child separate path parameters.
-For example, `/tasks/{taskId}/comments/{commentId}` takes `taskId` from the task and `commentId` from the child.
-Set `from_embed` to `task.comments` and `single` to `true`.
-Use a local path for each route and token endpoint, such as `/oauth/token`.

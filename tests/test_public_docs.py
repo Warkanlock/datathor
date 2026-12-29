@@ -36,6 +36,9 @@ def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path
         "site.js",
         "common.js",
         "guides.css",
+        "guides.js",
+        "examples.js",
+        "spec-lint.js",
         "guides",
         "minimal.json",
         "measurements.csv",
@@ -131,7 +134,12 @@ def test_public_guides_have_working_navigation_and_no_unlisted_files(tmp_path: P
         assert body.count('aria-current="page"') == 1
         assert f'href="{page.name}" aria-current="page"' in body
         for target in re.findall(r'(?:src|href)="(?!https?:|#)([^"]+)"', body):
-            assert (pages / target.split("#")[0]).is_file(), (page.name, target)
+            assert (pages / urlsplit(target).path).is_file(), (page.name, target)
+        for fragment in re.findall(r'href="#([^"]+)"', body):
+            assert body.count(f'id="{fragment}"') == 1, (page.name, fragment)
+        for asset in ("style.css", "guides.css", "common.js", "guides.js", "spec-lint.js", "examples.js"):
+            version = hashlib.sha256((tmp_path / asset).read_bytes()).hexdigest()[:12]
+            assert f'{asset}?v={version}"' in body
     home = (pages / "index.html").read_text(encoding="utf-8")
     assert "<table>" in home
     assert 'href="Pagination.html"' in home.split("<article")[1]
@@ -145,6 +153,45 @@ def test_public_install_commands_use_the_release_wheel(tmp_path: Path) -> None:
     wheel = f"https://github.com/Warkanlock/datathor/releases/download/v{version}/datathor-{version}-py3-none-any.whl"
     for page in ("index.html", "guides/index.html", "guides/Install-and-Run.html"):
         html = (tmp_path / page).read_text(encoding="utf-8")
-        assert re.findall(r"uv tool install ([^\s<]+)", html) == [wheel]
+        commands = unescape(re.sub(r"</?span[^>]*>", "", html))
+        assert re.findall(r"uv tool install ([^\s<]+)", commands) == [wheel]
     home = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert f"uv run --with {wheel} python retry.py" in home
+
+
+def test_search_links_to_real_sections(tmp_path: Path) -> None:
+    stage_site(tmp_path)
+    pages = tmp_path / "guides"
+    home = (pages / "index.html").read_text(encoding="utf-8")
+    index = json.loads(unescape(re.search(r"data-index='([^']+)'", home)[1]))
+    assert {filename for filename, _, _ in index} == {path.name for path in pages.iterdir()}
+    for filename, _, sections in index:
+        body = (pages / filename).read_text(encoding="utf-8")
+        assert sections[0][0] == ""
+        for anchor, title, _ in sections[1:]:
+            assert title
+            assert body.count(f'id="{anchor}"') == 1
+
+
+def test_highlighted_examples_match_markdown_and_keep_html_inert(tmp_path: Path) -> None:
+    from tools.qa.publish_docs import render_code
+
+    stage_site(tmp_path)
+    for page in (tmp_path / "guides").iterdir():
+        source = ROOT / "wiki" / ("Home.md" if page.name == "index.html" else f"{page.stem}.md")
+        examples = re.findall(r"```\w+\n(.*?)\n```", source.read_text(encoding="utf-8"), re.DOTALL)
+        blocks = re.findall(r"<pre[^>]*><code[^>]*>(.*?)</code></pre>", page.read_text(encoding="utf-8"), re.DOTALL)
+        assert [unescape(re.sub("<[^>]*>", "", block)) for block in blocks] == examples, page
+    assert "<img" not in render_code('{"title":"<img src=x>"}', "json", "Home")
+
+
+def test_quickstart_response_matches_the_downloadable_spec(tmp_path: Path) -> None:
+    stage_site(tmp_path)
+    body = (tmp_path / "guides/index.html").read_text(encoding="utf-8")
+    assert body.count('data-kind="spec"') == 1
+    blocks = re.findall(r'<code class="language-json">(.*?)</code>', body, re.DOTALL)
+    source, response = [unescape(re.sub("<[^>]*>", "", block)) for block in blocks]
+    spec = loads(source)
+    assert not spec.warnings
+    with TestClient(build_app(spec, generate(spec, seed=42))) as client:
+        assert client.get("/devices").raise_for_status().json() == json.loads(response)

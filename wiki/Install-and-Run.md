@@ -1,9 +1,10 @@
 # Install and run datathor
 
-Start the mock server, read a task and look up its project. Then trigger a rate limit and retry the request.
-Use Python 3.11 or newer, uv, curl and jq.
+Run a local API with 200 tasks and 25 projects. Read a task, check its project and trigger two rate limits.
 
 ## 1. Install the command
+
+Use Python 3.11 or newer and [uv](https://docs.astral.sh/uv/getting-started/installation/). The examples use Bash, curl and jq.
 
 ```bash
 uv tool install https://github.com/Warkanlock/datathor/releases/download/v0.3.0/datathor-0.3.0-py3-none-any.whl
@@ -14,12 +15,14 @@ If your shell cannot find `datathor`, run `uv tool update-shell` and open a new 
 
 ## 2. Create and check the spec
 
-Use a new directory. The starter spec defines 25 projects and 200 tasks.
+Use a new directory. The starter spec defines the fields, routes and token endpoint in `spec.json`.
 
 ```bash
 datathor init --name demo --out spec.json
 datathor validate spec.json
 ```
+
+The validator counts `task.projectId` as one reference to `project.id`.
 
 ```text
 ok: 2 entities, 3 endpoints, 1 reference, 0 warnings
@@ -35,37 +38,44 @@ datathor serve spec.json --port 9999 --seed 42
 ```
 
 Leave this terminal open. Visit [the control panel](http://127.0.0.1:9999/_datathor)
-to inspect the generated rows. The mock uses the same records for every request.
+to inspect the generated rows. The same spec, seed and package versions produce the same rows after a restart.
 
 ## 4. Get a token and read a task
 
-Run the remaining commands in a second terminal. The starter spec uses a local token endpoint.
+Open a second terminal. Keep it open for the rest of the requests so the shell retains `$TOKEN`.
 
 ```bash
 TOKEN=$(curl -fsS localhost:9999/oauth/token \
   -H 'Content-Type: application/json' -d '{"grant_type":"client_credentials"}' \
   | jq -er '.access_token')
 
-curl -fsS 'localhost:9999/api/v1/tasks?page-size=2' -H "Authorization: Bearer $TOKEN" \
-  | jq '.items[0] | {taskId, projectId, priority}'
+FIRST=$(curl -fsS 'localhost:9999/api/v1/tasks?page-size=2' \
+  -H "Authorization: Bearer $TOKEN")
+printf '%s\n' "$FIRST" | jq '.items[0] | {taskId, projectId, priority}'
 ```
 
 With seed `42`, the first task has these values.
 
 ```json
-{ "taskId": "task-0001", "projectId": "project-0020", "priority": 5 }
+{
+  "taskId": "task-0001",
+  "projectId": "project-0020",
+  "priority": 5
+}
 ```
 
-Check that exactly one project has the ID on the task. The command prints `true` on success.
+Use the `projectId` from the response to check the reference. The command prints `true` for exactly one match.
 
 ```bash
-curl -fsS 'localhost:9999/api/v1/projects?page-size=100' -H "Authorization: Bearer $TOKEN" \
-  | jq -e '[.items[] | select(.id == "project-0020")] | length == 1'
+PROJECT=$(printf '%s\n' "$FIRST" | jq -er '.items[0].projectId')
+curl -fsS 'localhost:9999/api/v1/projects?page-size=100' \
+  -H "Authorization: Bearer $TOKEN" \
+  | jq -e --arg id "$PROJECT" '[.items[] | select(.id == $id)] | length == 1'
 ```
 
-## 5. Check a retry
+## 5. Trigger a rate limit
 
-Return a `429` for the next two authenticated task requests.
+Set a fault on `/tasks`. Omit the `/api/v1` prefix when you name a fault path.
 
 ```bash
 curl -fsS -o /dev/null localhost:9999/_datathor/api/faults \
@@ -79,17 +89,23 @@ for attempt in 1 2 3; do
 done
 ```
 
-The requests return `429`, `429`, and `200`. The path in the fault omits the `/api/v1` prefix.
-See [Make the API fail](Make-the-API-Fail.md) for other faults.
+The first two requests return `429` with `Retry-After: 1`. The third succeeds because the mock removes the fault after two uses.
 
-Press Ctrl+C in the first terminal to stop the server. When you restart this spec, request a new token.
+```text
+429
+429
+200
+```
+
+If all three requests return `401`, [get a new token](Authenticate-a-Client.md) and repeat only the loop.
+The mock counts authenticated requests when it [applies a fault](Make-the-API-Fail.md).
+
+Press `Ctrl+C` in the first terminal to stop the server. When you restart this spec, request a new token.
 
 ## Start with your own collection
 
-Use `--collection` to name the route and entity. Start with an ASCII letter or digit.
-You can also use underscores and hyphens after the first character.
-
-This example creates 100 devices. The API returns ten per page by default and requires no token.
+Use `--collection` for list and lookup routes without authentication. This example serves 100 devices, ten per page.
+Use a new output file. Start the collection name with an ASCII letter or digit. You can also use underscores and hyphens after the first character.
 
 ```bash
 datathor init --collection devices --out devices.json

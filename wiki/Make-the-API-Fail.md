@@ -1,9 +1,12 @@
 # Make the API fail
 
-A fault tells the mock which requests to delay, interrupt, or answer with an error.
-Run the [starter spec](Install-and-Run.md) on port 9999. Use a second terminal for the commands below.
+Return a rate limit on a specific request, delay a response, shorten a page or drop the connection.
+
+Run the [starter spec](Install-and-Run.md) on port `9999`. Use a second terminal with curl and jq.
 
 ## Return HTTP 429 twice
+
+Add a fault with `POST /_datathor/api/faults`. Use the path from the spec and omit the `/api/v1` prefix.
 
 ```bash
 curl -fsS localhost:9999/_datathor/api/faults \
@@ -11,17 +14,39 @@ curl -fsS localhost:9999/_datathor/api/faults \
   -d '{"path":"/tasks","status":429,"retry_after":1,"times":2}'
 ```
 
-The server returns `201` when it adds the fault. The next two authenticated requests to
-`/api/v1/tasks` return `429` with `Retry-After: 1`. The third request returns the usual page.
-A failed authentication check leaves the fault pending.
-
-To see the remaining uses, list the faults.
+The server returns `201` when it adds the fault. Read the counters before you send a task request.
 
 ```bash
-curl -fsS localhost:9999/_datathor/api/faults | jq '.faults'
+curl -fsS localhost:9999/_datathor/api/faults \
+  | jq '.faults[] | {path, status, after, times}'
 ```
 
-If your test stops early, clear any unused faults before the next test.
+The new rule starts with two uses. Each authenticated task request reduces `times` by one.
+
+```json
+{
+  "path": "/tasks",
+  "status": 429,
+  "after": 0,
+  "times": 2
+}
+```
+
+Get a token and request the same page three times. A failed authentication check leaves the fault pending.
+
+```bash
+TOKEN=$(curl -fsS localhost:9999/oauth/token \
+  -H 'Content-Type: application/json' -d '{"grant_type":"client_credentials"}' \
+  | jq -er '.access_token')
+for attempt in 1 2 3; do
+  curl -sS 'localhost:9999/api/v1/tasks?page-size=2' -H "Authorization: Bearer $TOKEN" \
+    -o /dev/null -w '%{http_code}\n'
+  sleep 1
+done
+```
+
+The first two requests return `429` with `Retry-After: 1`. The third returns `200`.
+If you stop early, clear all pending faults on this server before the next test.
 
 ```bash
 curl -fsS -X DELETE localhost:9999/_datathor/api/faults
@@ -29,8 +54,11 @@ curl -fsS -X DELETE localhost:9999/_datathor/api/faults
 
 ## Fail the second request
 
-In the control panel, select **Faults**, choose `/tasks` and set **Skip first** and **Apply to next** to `1`.
-Click **Add fault** before starting the client. You can also set the fault with curl.
+In the [control panel](Control-the-Mock.md), open **Faults** and select `/tasks`.
+Choose **HTTP status** and enter `429`. Set **Skip first** and **Apply to next** to `1`.
+Select **Add fault** before starting the client.
+
+The equivalent curl command adds a single rule. Use one method per test.
 
 ```bash
 curl -fsS localhost:9999/_datathor/api/faults \
@@ -62,16 +90,21 @@ the cursor still points past all ten. Check whether your client detects the nine
 |---|---|
 | `path` | Exact endpoint path in the spec, without `base_path`. Use `*` to match any data route. |
 | `mode` | `status` by default. Other modes are `slow`, `close`, and `truncate`. |
-| `after` | Number of matching calls to skip before the first failure. Defaults to `0`. |
-| `times` | Number of calls that receive the fault. Defaults to `1`. The server removes the fault after its last use. |
+| `after` | Nonnegative integer. Skip this many matching requests before the first failure. Defaults to `0`. |
+| `times` | Positive integer. Apply the fault this many times, then remove it. Defaults to `1`. |
 | `status` | HTTP status for `status` mode. Defaults to `500`. |
 | `body` | JSON object that replaces the default error body in `status` mode. |
-| `retry_after` | Value of the `Retry-After` header in seconds. |
+| `retry_after` | Delay in seconds for the `Retry-After` header in `status` mode. Use `0` for an immediate retry. |
 | `delay_ms` | Wait time in milliseconds before a normal response in `slow` mode. |
 | `truncate_to` | Maximum rows to return in `truncate` mode. Defaults to zero. |
 
-For a route with a path parameter, use the template, such as `/tasks/{taskId}`.
-The server applies an exact match before a wildcard. If several faults match the same path, the oldest one runs first.
-Only that rule counts a request, even when it skips the call. The list shows remaining counts for both `after` and `times`.
+## Diagnose a fault
+
+| Symptom | What to check |
+|---|---|
+| `400` when adding a fault | Read `known_paths` for an unknown route or `problems` for invalid fields. Use `/tasks/{taskId}` for a lookup. |
+| The counters stay unchanged | Confirm that authentication succeeds. Check for an older rule with the same path. |
+| A wildcard rule stays pending | An exact path takes priority over `*`, even when the exact rule skips the request. |
+| The fault disappears | The mock removes a rule after its last use. Check for requests from other clients or the control panel. |
 
 [Run a task sync](Test-a-Task-Sync.md) to verify a retry on page two.

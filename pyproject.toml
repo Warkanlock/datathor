@@ -43,6 +43,7 @@ filterwarnings = ["error"]
 [dependency-groups]
 dev = [
     "markdown-it-py>=4,<5",
+    "pygments>=2.19,<3",
     "pytest>=8.0",
     "pytest-cov>=6.0",
     "pytest-mock>=3.14",
