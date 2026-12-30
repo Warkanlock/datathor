@@ -110,7 +110,7 @@ else
   bad "the installed dashboard is incomplete" blocker
 fi
 
-for command in serve list validate generate infer import init version; do
+for command in serve list save validate generate infer import init version; do
   if "$WORK/venv/bin/datathor" "$command" --help >"$WORK/$command-help.txt" 2>&1; then
     ok "installed command: $command"
   else
@@ -118,7 +118,8 @@ for command in serve list validate generate infer import init version; do
   fi
 done
 
-if printf '%s\n' '{"items":[{"id":1,"active":true,"label":"Sensor"}]}' |
+sample='{"items":[{"id":1,"active":true,"label":"private-qa-sample"}]}'
+if printf '%s\n' "$sample" |
   "$WORK/venv/bin/datathor" infer - --path /devices --count 3 --out "$WORK/inferred.json" >"$WORK/infer.log" 2>&1 &&
   "$WORK/venv/bin/datathor" validate "$WORK/inferred.json" --strict >>"$WORK/infer.log" 2>&1; then
   ok "the installed CLI infers a valid spec from a piped response"
@@ -276,7 +277,7 @@ port=$((port + 1))
 if start_server "$port" "$WORK/inferred.json" --seed 17; then
   origin="http://127.0.0.1:$port"
   if curl -fsS "$origin/_datathor/api/specs" -H "Origin: $origin" -H 'X-Datathor-Revision: 0' \
-    -H 'Content-Type: application/json' -d '{"name":"Device inventory"}' >"$WORK/saved.json"; then
+    -H 'Content-Type: application/json' -d '{"name":"Dashboard inventory"}' >"$WORK/saved.json"; then
     ok "the dashboard saves the running mock"
   else
     bad "the dashboard could not save the running mock" blocker
@@ -284,7 +285,7 @@ if start_server "$port" "$WORK/inferred.json" --seed 17; then
   stop_server
 fi
 
-if "$WORK/venv/bin/datathor" list | grep -F 'Device inventory' >/dev/null &&
+if "$WORK/venv/bin/datathor" list | grep -F 'Dashboard inventory' >/dev/null &&
   "$WORK/venv/bin/datathor" list --json | "$WORK/venv/bin/python" -I -c '
 import json, sys
 with open(sys.argv[1]) as f:
@@ -297,34 +298,55 @@ else
   bad "list does not match the saved entry" blocker
 fi
 
+step "save a piped response and a spec file from the CLI"
+if printf '%s\n' "$sample" |
+  "$WORK/venv/bin/datathor" infer - --path /devices --save "Device inventory" --seed 42 --count 3 >"$WORK/save.log" 2>&1 &&
+  ! grep -Fq 'private-qa-sample' "$WORK/save.log"; then
+  ok "infer saves a named mock without printing the sample"
+else
+  bad "infer failed to save the mock or printed the sample" blocker
+fi
+if "$WORK/venv/bin/datathor" save "File inventory" "$WORK/inferred.json" >>"$WORK/save.log" 2>&1; then
+  ok "save adds a spec file to the library"
+else
+  bad "save could not add the spec file" blocker
+fi
+"$WORK/venv/bin/datathor" list --json >"$WORK/library.json" || bad "cannot list the saved specs" blocker
+
 # Run the override first. The next start must still use the original seed.
-for seed in 0 17; do
-  args=(--saved "Device inventory")
-  if [ "$seed" = 0 ]; then args+=(--seed 0); fi
+for source in override dashboard sample file; do
+  case "$source" in
+    override)  name="Dashboard inventory"; seed=0 ;;
+    dashboard) name="Dashboard inventory"; seed=17 ;;
+    sample)    name="Device inventory"; seed=42 ;;
+    file)      name="File inventory"; seed=0 ;;
+  esac
+  args=(--saved "$name")
+  if [ "$source" = override ]; then args+=(--seed 0); fi
   port=$((port + 1))
   if start_server "$port" "${args[@]}"; then
     origin="http://127.0.0.1:$port"
     if curl -fsS "$origin/_datathor/api/summary" | "$WORK/venv/bin/python" -I -c '
 import json, sys
 with open(sys.argv[1]) as f:
-    saved = json.load(f)
+    saved = next(entry for entry in json.load(f) if entry["name"] == sys.argv[2])
 summary = json.load(sys.stdin)
-assert summary["seed"] == int(sys.argv[2])
+assert summary["seed"] == int(sys.argv[3])
 assert summary["runtime"]["saved"] == {key: saved[key] for key in ("id", "name", "version")}
-' "$WORK/saved.json" "$seed"; then
-      ok "the dashboard identifies the saved spec and active seed $seed"
+' "$WORK/library.json" "$name" "$seed"; then
+      ok "the dashboard identifies $name and active seed $seed"
     else
-      bad "the dashboard lost the saved entry or seed $seed" blocker
+      bad "the dashboard lost $name or seed $seed" blocker
     fi
-    if "$WORK/venv/bin/datathor" generate "$WORK/inferred.json" --out "$WORK/seed-$seed" --seed "$seed" >/dev/null &&
+    if "$WORK/venv/bin/datathor" generate "$WORK/inferred.json" --out "$WORK/fixture-$source" --seed "$seed" >/dev/null &&
       curl -fsS "$origin/devices" | "$WORK/venv/bin/python" -I -c '
 import json, sys
 with open(sys.argv[1]) as f:
     assert json.load(sys.stdin) == {"items": json.load(f)}
-' "$WORK/seed-$seed/devices.json"; then
-      ok "the saved mock serves the exact device fixture for seed $seed"
+' "$WORK/fixture-$source/devices.json"; then
+      ok "$name serves the exact device fixture for seed $seed"
     else
-      bad "the saved mock returned the wrong devices for seed $seed" blocker
+      bad "$name returned the wrong devices for seed $seed" blocker
     fi
     stop_server
   fi

@@ -36,7 +36,7 @@ flowchart LR
 The CLI loads the server and generator when `serve` needs them.
 `datathor serve --seed 42` validates the built-in [starter spec](src/datathor/spec/starter.py) in memory.
 `datathor init` writes the same spec as JSON.
-Pass a file to `serve` to load your own spec. Use `--saved NAME` to load a spec and seed from the dashboard library.
+Pass a file to `serve` to load your own spec. Use `--saved NAME` to load a spec and seed from the local library.
 An explicit `--seed` overrides the saved seed for one run. Each path generates the dataset once and builds the app.
 The [startup handler](src/datathor/cli/startup.py) prints the URLs after Uvicorn binds the socket.
 It reads the port from the socket so that `--port 0` shows the assigned port.
@@ -141,11 +141,13 @@ Python callers that use `build_app` keep a single app.
 ### Saved specs
 
 On the first save, the [spec library](src/datathor/server/library.py) creates a SQLite database at `~/.datathor/specs.sqlite3`. The `DATATHOR_HOME` environment variable overrides the directory.
-Before each save, the server builds a separate app to check the spec with the active seed.
+The CLI and dashboard check that the spec can run with the selected seed before writing it.
+`datathor infer --save` saves the inferred spec. `datathor save` reads a spec from a file or standard input.
+The dashboard uses the active seed. The CLI uses `--seed`, the previous seed on replacement, or 0 for a new entry.
 The library stores named specs with their seeds. Generated records, issued tokens and pending faults stay with the app.
 The [session routes](src/datathor/server/ui/session.py) check the active mock’s revision on each request to the library.
-Each saved entry has a separate version to detect changes across servers.
+Each saved entry has a separate version to detect changes across processes.
 Replacing or deleting an entry leaves the running app unchanged.
-`datathor list` reads only the entry metadata. Both `list` and `serve --saved` read the library directly without a running server.
+The CLI reads and writes the library without a running server. `datathor list` reads only entry metadata.
 
 See the [design decisions](docs/review.md), [security scope](SECURITY.md), and [contribution guide](CONTRIBUTING.md).

@@ -17,9 +17,8 @@ Use `datathor infer` with a sample JSON response. If the docs only describe the 
 ```
 
 ```bash
-datathor infer response.json --path /tasks --out spec.json
-datathor validate spec.json --strict
-datathor serve spec.json
+datathor infer response.json --path /tasks --save "Task board" --seed 42
+datathor serve --saved "Task board"
 ```
 
 In a second terminal, read the first task with curl and jq.
@@ -29,7 +28,9 @@ curl -fsS localhost:9999/tasks | jq '.data.items[0]'
 ```
 
 The mock returns ten generated tasks under `data.items`. It uses the sample to choose field types and generates new values.
-Check the route and ID field in the spec. Add [authentication](Authenticate-a-Client.md) or [pagination](Pagination.md) if your client needs them.
+To edit the spec first, run `datathor infer response.json --path /tasks --out spec.json`.
+Add [authentication](Authenticate-a-Client.md) or [pagination](Pagination.md) if your client needs them.
+Use `datathor save "Task board" spec.json --replace` to update the saved mock. Restart it to load the changes.
 
 ## Choose the records
 
@@ -41,7 +42,13 @@ Pass a JSON object or an array of objects. Use at most 100,000 characters.
 | `--count 25` | Set the number of records from 1 to 1,000. The default is 10. |
 | `--collection data.items` | Select a list by its path when the response contains multiple lists. |
 | `--whole` | Treat the entire object as one record and keep its lists inside it. |
-| `--out spec.json` | Write the spec to a file. Omit this option to print JSON to standard output. |
+| `--out spec.json` | Write the spec to a file. |
+| `--save "Task board"` | Save the spec by name and print the command to start it. |
+| `--seed 42` | Set the seed for `--save`. New entries default to 0. |
+| `--replace` | Allow `--save` to update an existing entry. Keep its seed unless you supply `--seed`. |
+
+Use either `--save` or `--out`. Omit both to print JSON to standard output.
+With `infer`, both `--replace` and `--seed` require `--save`.
 
 Choose either `--collection` or `--whole` to override automatic selection.
 For a single object, the spec includes both the collection route and a lookup route by ID.

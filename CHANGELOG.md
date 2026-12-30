@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.13
+
+- Create a named mock from a sample with `datathor infer response.json --path /devices --save "Device inventory"`.
+- Save an existing spec with `datathor save "Device inventory" spec.json` or pipe the spec into `datathor save "Device inventory"`.
+- Both commands require `--replace` to update an existing entry. Use `--seed` to set or change its seed.
+
 ## 0.4.12
 
 - Run `datathor list` to see the specs you saved in the dashboard. Use `--json` for scripts.

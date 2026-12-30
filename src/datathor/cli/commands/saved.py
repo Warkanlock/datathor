@@ -22,7 +22,8 @@ def _listing(entries: list[SavedSpec]) -> str:
     if out.branded:
         out.header("list")
     if not entries:
-        out.write_text("No saved specs. In the dashboard, open Spec > Saved and choose Save current.")
+        out.write_text("No saved specs. Create one from a sample response.")
+        out.write(command_line(["infer", "response.json", "--save", "Demo"]))
         return out.getvalue().rstrip()
 
     # Keep full names available for copy and paste, including spaces and wide characters.
@@ -47,7 +48,7 @@ def _listing(entries: list[SavedSpec]) -> str:
 @click.command("list", cls=Command, epilog='datathor list --json\ndatathor serve --saved "Task board"')
 @click.option("--json", "as_json", is_flag=True, help="Print a JSON array of saved spec metadata.")
 def list_specs(*, as_json: bool) -> None:
-    """List specs saved in the local dashboard."""
+    """List specs in the local library."""
     from datathor.server import library
 
     try:

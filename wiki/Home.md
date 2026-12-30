@@ -15,7 +15,7 @@ In **Spec → From JSON**, paste a response from your API docs and choose **Run 
 The [dashboard](Control-the-Mock.md) opens **Endpoints**. Choose **Send** to see the generated records.
 
 To keep the mock, open **Spec → Saved** and choose **Save current**. Choose **Restore demo** to return to the tasks API.
-Later, [start a saved mock by name](Install-and-Run.md) from the terminal.
+From the terminal, [save and start a mock by name](Install-and-Run.md) using a sample response or an existing spec.
 
 ## Define a route
 

@@ -37,7 +37,7 @@ Run `datathor --help` to list the commands. Use `datathor serve --help` to see t
 Set `NO_COLOR=1` for plain help, startup messages and errors. Redirected output uses plain text automatically.
 
 If your shell cannot find `datathor`, run `uv tool update-shell` and open a new terminal.
-To repeat the demo with version `0.4.12`, run `uvx datathor==0.4.12 serve --seed 42`.
+To repeat the demo with version `0.4.13`, run `uvx datathor==0.4.13 serve --seed 42`.
 
 ## 2. Create and check the spec
 
@@ -143,23 +143,46 @@ Press `Ctrl+C` in the first terminal to stop the server. When you restart this s
 
 ## Start a saved mock by name
 
-In the [dashboard](Control-the-Mock.md), open **Spec → Saved** and save a mock as `Device inventory`.
-Stop the server with `Ctrl+C`. Run these commands from any directory.
+Save a [sample response](Import-an-Artifact.md) as `response.json`. Try `{"items":[{"id":7,"online":true}]}`.
 
 ```bash
-datathor list
-datathor serve --saved "Device inventory"
+uvx datathor infer response.json --path /devices --save "Device inventory" --seed 42
+uvx datathor serve --saved "Device inventory"
 ```
 
-Use the saved name from `datathor list`. It can differ from the spec name in the dashboard header.
-Datathor ignores case and surrounding spaces.
-Quote names that contain spaces. Use either `--saved` or a spec file in each command.
+The first command saves the spec and seed locally. The second starts the mock. Request `GET /devices` to read the records.
+After you stop the server, run the second command from any directory to start it again.
+Use `--seed 0` with `serve` to change the seed for one run. The usual `--host` and `--port` options apply.
 
-The mock starts with its saved seed. Add `--seed 0` to override the seed for this run only.
-The usual `--host` and `--port` options apply.
+### Save a spec from a file or pipe
+
+With the CLI installed, save the `spec.json` from step 2 or pipe a spec from another command.
+
+```bash
+datathor save "Task API" spec.json --seed 42
+datathor init --collection devices | datathor save "Device API"
+datathor list
+```
+
+Use `-` or omit the file to read standard input. Keep secrets out of specs.
+The CLI and [dashboard](Control-the-Mock.md) use the same local library and spec limits.
+If you set `DATATHOR_HOME`, use the same directory for both.
+
+### Update a saved mock
+
+Both save commands use seed `0` for new entries unless you set `--seed`.
+Datathor ignores case and surrounding spaces in names. Quote names with spaces.
+Use `--replace` to update an entry after editing its spec.
+
+```bash
+datathor save "Task API" spec.json --replace
+```
+
+This keeps the saved seed. Add `--seed` with a new value to change it.
+The running mock keeps its current records. Restart it with `datathor serve --saved "Task API"` to load the update.
 
 For scripts, `datathor list --json` returns an array of entries with `id`, `name`, `version`, `seed`, `endpoints` and `updated`.
-The list excludes the spec text. If a mock is missing, check that the CLI and dashboard use the same `DATATHOR_HOME`.
+Use the saved name from the list. It can differ from the spec name in the dashboard header.
 
 ## Start with your own collection
 
@@ -200,6 +223,8 @@ Edit the fields in `devices.json` and restart the server to try a different resp
 | `datathor validate spec.json --strict` | Check the spec and return a nonzero status on warnings or errors. |
 | `datathor serve --seed 42` | Run the demo and dashboard without a spec file. |
 | `datathor serve spec.json --port 9999 --seed 42` | Run your API and dashboard. The default host is `127.0.0.1`. |
+| `datathor infer response.json --path /devices --save "Device inventory"` | Create a named mock from a sample response. |
+| `datathor save "Task API" spec.json` | Store a spec from a file. Use `-` for standard input. |
 | `datathor list` | List saved specs without starting a server. Use `--json` for scripts. |
 | `datathor serve --saved "Device inventory"` | Run the mock with its saved seed. |
 | `datathor generate spec.json --out fixtures --seed 42` | Write one JSON file per entity. |

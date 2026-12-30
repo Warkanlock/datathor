@@ -110,6 +110,27 @@ def _prepare(body: bytes, seed: int) -> FastAPI:
     return app
 
 
+def _save(name: str, body: bytes, seed: int, target: tuple[int, int] | None) -> SavedSpec:
+    # Check that the saved copy can run before we replace a working spec.
+    candidate = _prepare(body, seed)
+    return library.save_spec(name, body.decode("utf-8"), seed, len(candidate.state.spec.endpoints), target)
+
+
+def save_named_spec(name: str, body: bytes, *, seed: int | None = None, replace: bool = False) -> SavedSpec:
+    """Save without a running server. A replacement keeps the previous seed unless the caller supplies one."""
+    name = library.label(name)
+    if replace:
+        try:
+            previous, _ = library.read_by_name(name)
+        except library.MissingSpecError:
+            pass
+        else:
+            # Check the version again at commit time in case a dashboard saved during generation.
+            target = (previous.id, previous.version)
+            return _save(previous.name, body, previous.seed if seed is None else seed, target)
+    return _save(name, body, 0 if seed is None else seed, None)
+
+
 def build_saved_app(entry: SavedSpec, text: str, *, seed: int | None = None) -> FastAPI:
     """Use the same validation and generation limits for both ways to run a saved spec."""
     app = _prepare(text.encode("utf-8"), entry.seed if seed is None else seed)
@@ -183,9 +204,7 @@ class LiveMock:
         with self._change(revision) as current:
             seed = current.app.state.dataset.seed
             body = current.spec_bytes() if text is None else text.encode("utf-8")
-            # Check that the saved copy can run before we replace a working spec.
-            candidate = _prepare(body, seed)
-            return library.save_spec(name, body.decode("utf-8"), seed, len(candidate.state.spec.endpoints), target)
+            return _save(name, body, seed, target)
 
     def delete(self, revision: int, entry_id: int, version: int) -> None:
         with self._change(revision):

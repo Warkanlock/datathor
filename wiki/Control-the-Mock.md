@@ -90,7 +90,8 @@ Run `datathor serve --saved "Device inventory"` to start that mock directly.
 Choose **Edit** to open a copy in the editor. Save under a new name or confirm replacement of the existing entry.
 To remove an entry, choose **Delete** and confirm. Changing or deleting a saved spec leaves the active mock running.
 
-Each save stores the spec and the current seed. To keep a saved seed when editing, run that entry first.
+Dashboard saves use the active seed. To keep a saved seed when editing, run that entry first.
+To [save a spec from the terminal](Install-and-Run.md), run `datathor save "Device copy" spec.json`.
 The library excludes the sample, generated records, issued tokens and pending faults.
 The first save creates `~/.datathor/specs.sqlite3`. The same user can access saved specs from other working directories and ports.
 To use a separate library, set `DATATHOR_HOME` to the same directory for the dashboard and CLI.
@@ -103,10 +104,10 @@ Restoring the original mock brings back its records, tokens and pending faults.
 
 ## Limits
 
-To save or switch specs, start `datathor serve` on a loopback address such as `127.0.0.1`.
+To save or switch specs in the dashboard, start `datathor serve` on a loopback address such as `127.0.0.1`.
 Anyone with dashboard access on that port can read or change the library. Keep secrets out of specs.
 
-The dashboard can save and run a UTF-8 spec up to 1 MiB with at least one endpoint.
+The CLI and dashboard can save a UTF-8 spec up to 1 MiB with at least one endpoint.
 The estimated maximum must fit within 250,000 values, including list items and fields in embedded records.
 Limit entity names and slug prefixes to 1,024 characters each. Set numeric ID widths to 1,024 digits or fewer.
 

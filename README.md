@@ -16,7 +16,23 @@ Keep the same spec, seed and package versions to reproduce the same records in C
 
 ## Quickstart
 
-Run the built-in demo with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or newer. You can start in any directory without a checkout or a spec file.
+Use [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or newer.
+
+### Start a named mock from a sample response
+
+Save a response from your API docs as `response.json`. For example, use `{"items":[{"id":7,"online":true}]}`.
+
+```bash
+uvx datathor infer response.json --path /devices --save "Device inventory" --seed 42
+uvx datathor serve --saved "Device inventory"
+```
+
+Request `GET /devices` at the printed API base URL. This sample gives you ten generated devices under `items`.
+The local library keeps the spec and seed. To start the mock again, run the second command from any directory.
+
+### Try the built-in demo
+
+Stop the previous mock with `Ctrl+C`. The demo runs without a spec file.
 
 ```bash
 uvx datathor serve --seed 42
@@ -109,30 +125,20 @@ Stop the demo with `Ctrl+C`. Install the CLI from [PyPI](https://pypi.org/projec
 uv tool install datathor
 ```
 
-### Start a saved mock
+### Save an existing spec
 
-If you saved `Task board` in the dashboard, start it with its original seed from any directory.
+Use an existing `spec.json` or create one with `datathor init --out spec.json`.
 
 ```bash
+datathor save "Task API" spec.json --seed 42
 datathor list
-datathor serve --saved "Task board"
+datathor serve --saved "Task API"
 ```
 
-Stop the mock with `Ctrl+C` before starting another on the same port.
-
-### Start from a sample response
-
-Run these commands in a new directory. Replace the example with a response from your API docs.
-
-```bash
-printf '%s\n' '{"items":[{"id":7,"title":"Review draft","done":false}]}' > response.json
-datathor infer response.json --path /tasks --out spec.json
-datathor validate spec.json --strict
-datathor serve spec.json
-```
-
-Request `GET /tasks` at the printed API base URL. The mock generates ten tasks under `items`.
-Use [`--collection`](https://blog.ignaciobrasca.com/datathor/guides/Import-an-Artifact.html) to select a nested list or `--count` to change the number of records.
+The CLI and [dashboard](https://blog.ignaciobrasca.com/datathor/guides/Control-the-Mock.html#save-and-switch-specs) share one local library.
+New CLI saves use seed `0` unless you set `--seed`.
+To update a saved spec after editing the file, run `datathor save "Task API" spec.json --replace`.
+This keeps the saved seed unless you supply a new one.
 
 ### Start from a template
 
@@ -274,10 +280,12 @@ Run `datathor --help` to list the commands. Use `datathor serve --help` for the 
 | `datathor validate spec.json --strict` | Exit with code 1 on errors or warnings. Omit `--strict` to allow warnings. |
 | `datathor serve --seed 42` | Start the built-in demo and dashboard on `127.0.0.1:9999`. |
 | `datathor serve spec.json --seed 42` | Serve the API defined in your JSON spec. |
+| `datathor infer response.json --path /devices --save "Device inventory"` | Save a named mock from a sample response. |
+| `datathor save "Task API" spec.json` | Save a spec. Omit the file to pipe in a spec. |
 | `datathor list` | List saved specs. Add `--json` for scripts. |
-| `datathor serve --saved "Task board"` | Run a saved mock. Add `--seed 17` to change the seed for this run only. |
+| `datathor serve --saved "Task API"` | Run a saved mock. Add `--seed 17` to change the seed for this run only. |
 | `datathor generate spec.json --seed 42 --out fixtures` | Write a JSON file for each entity. Use a dedicated directory. |
-| `datathor infer response.json --path /tasks --out spec.json` | Create a runnable spec from a JSON response. |
+| `datathor infer response.json --path /tasks --out spec.json` | Write the inferred spec to a file. |
 | `datathor import entities.json --out draft.json` | Convert an entity list to a spec. Review the gaps before you add routes. |
 | `datathor version` | Print the installed version. |
 

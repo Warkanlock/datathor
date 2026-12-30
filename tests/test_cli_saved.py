@@ -39,8 +39,8 @@ def entry() -> SavedSpec:
 def test_list_empty_library_explains_how_to_save_without_creating_files(home: Path) -> None:
     human = runner.invoke(app, ["list"])
     assert human.exit_code == 0
-    assert "save" in human.stdout.lower()
-    assert "dashboard" in human.stdout.lower()
+    assert "infer" in human.stdout
+    assert "--save" in human.stdout
     result = runner.invoke(app, ["list", "--json"])
     assert result.exit_code == 0
     assert json.loads(result.stdout) == []

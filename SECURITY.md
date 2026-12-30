@@ -23,12 +23,12 @@ The website serves static documentation. Your mock and its data stay on your mac
 
 ## Saved specs
 
-The dashboard saves the spec and seed on disk when you choose **Save** or **Save current**.
+The CLI commands `datathor save` and `datathor infer --save` store the spec and seed on disk. Dashboard saves use the same library.
 A spec can contain fixed values and credentials. Keep secrets out of specs.
 The library excludes the input sample, generated records, issued tokens and pending faults.
 
-By default, servers under the same user account share `~/.datathor/specs.sqlite3`.
-Set `DATATHOR_HOME` to a private directory before starting each server to keep libraries separate.
+By default, all datathor commands under the same user account share `~/.datathor/specs.sqlite3`.
+To use a separate library, set `DATATHOR_HOME` to a private directory before saving or starting a mock.
 
 ## Dependency checks
 
