@@ -100,45 +100,6 @@ noscript .action { margin-top: 24px; text-decoration: none; }
   .key { height: 44px; font-size: .75rem; }
 }
 
-.comparison { container-type: inline-size; --signal: #ff9665; }
-.comparison.matched { --signal: #97e3bc; }
-.comparison .case { padding-bottom: 28px; }
-.comparison .display { padding-block: 18px; }
-.sync-total, .verdict { display: flex; align-items: center; gap: 8px; }
-.sync-total { justify-content: space-between; flex-wrap: wrap; }
-.sync-total b, .verdict .icon { color: var(--signal); }
-.records {
-  width: 100%; margin-block: 14px; border-block: 1px solid #41413e;
-  border-spacing: 0 6px; padding-block: 4px 6px; table-layout: fixed;
-}
-.records th { font-size: .8125rem; font-weight: 400; color: #c2c2ba; }
-.records th:first-child { width: 9ch; text-align: left; }
-.records td { text-align: center; padding: 4px 0; font-weight: 500; }
-.records thead th:nth-child(2), .records td:nth-child(4) { border-right: 1px dashed #686863; }
-.records .boundary { color: var(--signal); font-weight: 650; }
-.records tr:last-child .boundary {
-  color: var(--ink); background: var(--signal); border-radius: 6px;
-  border-inline: clamp(3px, 1.4cqw, 10px) solid #181818; background-clip: padding-box;
-}
-.comparison .action { margin-top: 20px; height: 48px; }
-@container (width < 460px) {
-  .comparison .display { padding: 14px; }
-  .records, .verdict { font-size: .875rem; line-height: 1.25rem; }
-  .records th { font-size: .75rem; }
-  .comparison .action { font-size: .875rem; }
-}
-@container (width < 355px) {
-  .comparison .case { padding-inline: 10px; }
-  .comparison .display { padding-inline: 8px; }
-  .records { font-size: .8125rem; }
-  .records th:first-child { width: 8.5ch; }
-  .verdict { min-height: 2lh; }
-  .comparison .action { padding-inline: 6px; line-height: 1.2; text-wrap: balance; }
-}
-@media (forced-colors: active) {
-  .records .boundary { outline: 1px solid CanvasText; }
-}
-
 .console { position: relative; container-type: inline-size; min-width: 0; }
 .terminal { padding: 16px 22px 28px; }
 .terminal .display { padding: 18px 20px 20px; min-width: 0; }

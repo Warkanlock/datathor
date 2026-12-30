@@ -19,6 +19,7 @@ from datathor.generate import generate
 from datathor.server import build_app
 from datathor.server.faults import FaultMode
 from datathor.spec import loads
+from datathor.spec.infer import infer_spec
 from datathor.spec.models import PaginationStyle
 from datathor.spec.starter import starter_spec
 from tools.qa.publish_docs import ROOT, playground_data, stage_site, stage_wiki
@@ -56,6 +57,7 @@ def test_pages_stages_only_the_public_assets_and_the_real_example(tmp_path: Path
         "guides",
         "minimal.json",
         "catalog.json",
+        "shipments.json",
         "measurements.csv",
         "pagination-styles.json",
         "retry.zip",
@@ -110,43 +112,47 @@ def test_landing_lists_every_pagination_and_fault_mode(tmp_path: Path) -> None:
     assert all(term not in html for term in ("--seed", "127.0.0.1", "task-0001", "client-code", "measurements.csv"))
 
 
-def test_landing_example_matches_task_fields(tmp_path: Path) -> None:
+def test_landing_example_models_delivery_before_access(tmp_path: Path) -> None:
     stage_site(tmp_path)
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     sample = json.loads(unescape(re.search(r'<textarea id="sample-response"[^>]*>(.*?)</textarea>', html, re.DOTALL)[1]))
-    entities = loads((ROOT / "examples/minimal.json").read_text(encoding="utf-8")).entities
-    fields = next(entity.fields for entity in entities if entity.name == "task")
-    assert set(sample[0]) == set(fields) - {"taskId", "projectId"}
-    assert "commentId" not in sample[0]["comments"][0]
+    assert "task" not in html.lower()
+    assert sample[0]["deliveredAt"]
+    assert sample[1]["deliveredAt"] is None
+    spec, warnings = infer_spec(sample, path="/shipments")
+    assert not warnings
+    assert spec == json.loads((tmp_path / "shipments.json").read_text(encoding="utf-8"))
+    assert spec["entities"][0]["fields"]["deliveredAt"] == {"type": "iso_datetime", "nullable": True}
 
 
 def test_landing_fallback_serves_records(tmp_path: Path) -> None:
     stage_site(tmp_path)
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
-    assert 'href="./catalog.json" download' in html
-    catalog = (tmp_path / "catalog.json").read_text(encoding="utf-8")
-    spec = loads(catalog)
+    assert 'href="./shipments.json" download' in html
+    spec = loads((tmp_path / "shipments.json").read_text(encoding="utf-8"))
     assert not spec.warnings
     with TestClient(build_app(spec, generate(spec, seed=0))) as client:
-        items = client.get("/datasets").raise_for_status().json()["items"]
+        items = client.get("/shipments").raise_for_status().json()
     assert len(items) == 10
-    assert items == generate(spec, seed=0).of("dataset")
+    assert {row["deliveredAt"] is None for row in items} == {True, False}
 
 
-def test_replay_contains_the_runnable_example_and_its_actual_trace(tmp_path: Path) -> None:
+def test_walkthrough_contains_the_runnable_example(tmp_path: Path) -> None:
     stage_site(tmp_path)
     with zipfile.ZipFile(tmp_path / "retry.zip") as archive:
         assert set(archive.namelist()) == {"retry.py", "connectors/tracker.json", "LICENSE"}
         for name in ("retry.py", "connectors/tracker.json"):
             assert archive.read(name) == (ROOT / "examples" / name).read_bytes()
+
+
+def test_shipment_replay_retries_the_second_page(tmp_path: Path) -> None:
+    stage_site(tmp_path)
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
-    events = json.loads(re.search(r"data-events='([^']+)'", html)[1])
     scenarios = json.loads(unescape(re.search(r"data-scenarios='([^']+)'", html)[1]))
-    assert events == scenarios["429"]
     assert {status: [(event["status"], event["rows"]) for event in trace] for status, trace in scenarios.items()} == {
-        "200": [(200, 10), (200, 10), (200, 8)],
-        "429": [(200, 10), (429, 0), (200, 10), (200, 8)],
-        "503": [(200, 10), (503, 0), (200, 10), (200, 8)],
+        "200": [(200, 10), (200, 10), (200, 5)],
+        "429": [(200, 10), (429, 0), (200, 10), (200, 5)],
+        "503": [(200, 10), (503, 0), (200, 10), (200, 5)],
     }
 
 

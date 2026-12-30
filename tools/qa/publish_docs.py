@@ -11,7 +11,6 @@ import shutil
 import zipfile
 from collections.abc import Iterator
 from pathlib import Path
-from runpy import run_path
 
 ROOT = Path(__file__).resolve().parents[2]
 WALKTHROUGH_FILES = ("tasks.py", "task-0001.png", "task-0002.png", "task-0003.png")
@@ -328,6 +327,56 @@ def stage_catalog(output: Path) -> None:
     (output / "catalog.json").write_text(catalog, encoding="utf-8")
 
 
+def stage_shipments(output: Path) -> tuple[str, dict[int, list[dict[str, int]]]]:
+    """Generate the sample mock, then add page numbers for the hero replay."""
+    from fastapi.testclient import TestClient
+
+    from datathor.generate import generate
+    from datathor.server import build_app
+    from datathor.spec import loads
+    from datathor.spec.infer import infer_spec
+
+    sample = """[
+  {
+    "id": 1,
+    "deliveredAt":
+      "2026-05-18T14:30:00Z"
+  },
+  {
+    "id": 2,
+    "deliveredAt": null
+  }
+]"""
+    mock, _ = infer_spec(json.loads(sample), path="/shipments")
+    (output / "shipments.json").write_text(json.dumps(mock, indent=2) + "\n", encoding="utf-8")
+    mock["entities"][0]["count"] = 25
+    mock["endpoints"][0]["pagination"] = {"style": "page", "param": "page", "page_base": 1, "default_size": 10}
+    spec = loads(json.dumps(mock))
+    dataset = generate(spec, seed=0)
+    scenarios = {}
+    with TestClient(build_app(spec, dataset)) as client:
+        for status in (200, 429, 503):
+            if status != 200:
+                fault = {"path": "/shipments", "after": 1, "status": status, "times": 1, "retry_after": 0}
+                client.post("/_datathor/api/faults", json=fault).raise_for_status()
+            trace = []
+            received = []
+            for page in (1, 2, 3):
+                response = client.get("/shipments", params={"page": page})
+                if page == 2 and status != 200:
+                    if response.status_code != status:
+                        raise ValueError(f"Expected HTTP {status} on page two")
+                    trace.append({"status": status, "rows": 0})
+                    response = client.get("/shipments", params={"page": page})
+                rows = response.raise_for_status().json()
+                received.extend(rows)
+                trace.append({"status": response.status_code, "rows": len(rows)})
+            if received != dataset.of("shipments"):
+                raise ValueError("Shipment replay lost or reordered records")
+            scenarios[status] = trace
+    return sample, scenarios
+
+
 def stage_site(output: Path) -> None:
     """Build the guide, its assets and the downloadable example."""
     from datathor import __version__
@@ -344,8 +393,7 @@ def stage_site(output: Path) -> None:
             name = str(path.relative_to(examples)) if path.is_relative_to(examples) else path.name
             archive.writestr(zipfile.ZipInfo(name), path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
 
-    replay = run_path(str(examples / "retry.py"))["replay"]
-    scenarios = {200: replay(None), 429: replay(), 503: replay(503)}
+    sample, scenarios = stage_shipments(output)
     with (output / "measurements.csv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
     scale = max(float(row["max_ms"]) for row in rows) or 1.0
@@ -371,7 +419,7 @@ def stage_site(output: Path) -> None:
         "{{PLAYGROUND_VERSION}}": asset_version("playground.js"),
         "{{PAGES_VERSION}}": asset_version("playground-data.js"),
         "{{IMAGE_VERSION}}": asset_version("datathor.png"),
-        "{{EVENTS}}": json_attribute(scenarios[429]),
+        "{{SHIPMENTS}}": html.escape(sample, quote=False),
         "{{SCENARIOS}}": json_attribute(scenarios),
         "{{MEASUREMENTS}}": "\n".join(chart),
     }

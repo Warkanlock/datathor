@@ -114,7 +114,7 @@ function bindTester() {
   const modes = tester.querySelectorAll("[data-code-status]");
   const retry = byId("retry");
   const packets = tester.querySelector(".packets");
-  const example = JSON.parse(tester.dataset.events);
+  const example = scenarios[429];
   const total = example.reduce((sum, event) => sum + event.rows, 0);
   for (let i = 0; i < total; i++) packets.append(document.createElement("i"));
   tester.querySelector(".controls").hidden = false;
@@ -131,10 +131,10 @@ function bindTester() {
     const message = {429: "Rate limited", 503: "Unavailable", 200: done ? "Sync complete" : "Page received"};
     displayStatus(event.status);
     byId("response").textContent = message[event.status];
-    byId("detail").textContent = failed ? "Retry now" : done ? "All rows match" : "+" + event.rows + " tasks";
+    byId("detail").textContent = failed ? "Retry now" : done ? "All rows match" : "+" + event.rows + " shipments";
     byId("page-no").textContent = "PAGE 0" + page;
     byId("request-count").textContent = (step + 1) + " REQUESTS";
-    byId("count").textContent = received + " of " + total + " tasks";
+    byId("count").textContent = received + " of " + total + " shipments";
     retry.querySelector("span").textContent = label;
     retry.querySelector("use").setAttribute("href", "./icons.svg#" + (done ? "arrow-counter-clockwise" : failed ? "arrow-clockwise" : "arrow-right"));
     for (const button of modes) button.setAttribute("aria-pressed", String(button.dataset.codeStatus === mode));
@@ -277,43 +277,23 @@ function bindDashboardPreview() {
   });
 }
 
-function bindComparison(events) {
-  const demo = document.querySelector(".comparison");
-  const button = demo.querySelector("button");
-  const [reference, saved] = demo.querySelector("tbody").rows;
-  const total = events.reduce((count, event) => count + event.rows, 0);
-  const boundary = events[0].rows;
-  const expected = Array.from({length: total}, (_, index) => index + 1);
-  const first = boundary - reference.querySelector(".boundary").cellIndex + 1;
-  const label = button.querySelector("span");
-  const retryLabel = label.textContent;
-  const verdict = demo.querySelector(".verdict span");
-  const mismatchText = verdict.textContent;
-  let fixed = false;
-
-  function compare() {
-    const received = expected.slice();
-    if (!fixed) received[boundary] = received[boundary - 1];
-    const matched = received.every((row, index) => row === expected[index]);
-    for (let col = 1; col < reference.cells.length; col++) {
-      const index = first + col - 1;
-      reference.cells[col].textContent = expected[index];
-      saved.cells[col].textContent = received[index];
-    }
-    demo.classList.toggle("matched", matched);
-    demo.querySelector(".sync-total span").textContent = received.length + " rows saved";
-    demo.querySelector(".sync-total b").textContent = new Set(received).size + " unique tasks";
-    demo.querySelector(".verdict use").setAttribute("href", "./icons.svg#" + (matched ? "check" : "warning"));
-    verdict.textContent = matched ? `All ${total} tasks match the mock.` : mismatchText;
-    label.textContent = matched ? "Replay the bug" : retryLabel;
-  }
-  button.addEventListener("click", () => {
-    fixed = !fixed;
-    compare();
-    if (!reduced.matches) refresh(saved.querySelector(".boundary"));
+function bindShipmentExample() {
+  const sample = byId("sample-response");
+  const include = byId("in-transit");
+  const delivered = JSON.stringify(JSON.parse(sample.defaultValue).slice(0, 1), null, 2);
+  const option = include.closest("label");
+  include.addEventListener("change", () => {
+    sample.value = include.checked ? sample.defaultValue : delivered;
+    sample.dispatchEvent(new Event("input", {bubbles: true}));
   });
-  compare();
-  button.hidden = false;
+  sample.addEventListener("input", () => {
+    option.hidden = sample.value !== sample.defaultValue && sample.value !== delivered;
+    include.checked = sample.value === sample.defaultValue;
+  });
+  return fields => {
+    if (!option.hidden) return include.checked ? "Delivery date can be null." : "Every shipment has a delivery date.";
+    return fields + (fields === 1 ? " field" : " fields") + " found. Spec ready.";
+  };
 }
 
 bindNavigation();
@@ -329,7 +309,7 @@ if (terminal) {
   if (window.datathorBuilder && window.datathorResponse && window.parseSampleJSON) {
     window.datathorBuilder.bind({
       showJSON, bindClipboard,
-      summarize: fields => `${fields} field${fields === 1 ? "" : "s"} found. Spec ready.`,
+      summarize: bindShipmentExample(),
     });
     const toggle = byId("toggle-spec");
     const details = byId("spec-details");
@@ -338,12 +318,11 @@ if (terminal) {
       toggle.setAttribute("aria-expanded", String(!details.hidden));
       toggle.querySelector("span").textContent = details.hidden ? "Show spec" : "Hide spec";
     });
-    byId("catalog-fallback").remove();
+    byId("sample-fallback").remove();
   }
   revealSections();
   const tester = document.querySelector(".tester");
   if (!tester.dataset.scenarios.startsWith("{{")) {
     bindTester();
-    bindComparison(JSON.parse(tester.dataset.events));
   }
 }

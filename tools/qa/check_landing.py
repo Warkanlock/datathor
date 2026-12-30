@@ -21,15 +21,15 @@ def check_replay(page: Page) -> None:
         expect(page.locator("#request-count")).to_have_text("2 REQUESTS")
         expect(page.get_by_role("status").filter(has_text=f"HTTP {code}")).to_have_count(1)
         if code != 200:
-            expect(count).to_have_text("10 of 28 tasks")
+            expect(count).to_have_text("10 of 25 shipments")
             action.press("Enter")
-        expect(count).to_have_text("20 of 28 tasks")
+        expect(count).to_have_text("20 of 25 shipments")
         action.press("Enter")
-        expect(count).to_have_text("28 of 28 tasks")
+        expect(count).to_have_text("25 of 25 shipments")
         expect(page.locator("#detail")).to_have_text("All rows match")
         expect(page.locator("#request-count")).to_have_text("3 REQUESTS" if code == 200 else "4 REQUESTS")
         action.press("Enter")
-        expect(count).to_have_text(f"{20 if code == 200 else 10} of 28 tasks")
+        expect(count).to_have_text(f"{20 if code == 200 else 10} of 25 shipments")
 
 
 def check_width(page: Page) -> None:
@@ -42,8 +42,8 @@ def check_navigation(page: Page) -> None:
     check_width(page)
     if page.locator("a:not(footer a), button:not(footer button)").count() > 30:
         raise ValueError("The landing page has more than 30 links and buttons outside the footer")
-    if page.locator(".comparison").evaluate("el => el.getBoundingClientRect().bottom > 2 * innerHeight"):
-        raise ValueError("The retry comparison must fit within one scroll")
+    if page.locator("#sample-response").evaluate("el => el.getBoundingClientRect().bottom > 2 * innerHeight"):
+        raise ValueError("The editable shipment example must fit within one scroll")
     menu = page.locator(".menu")
     launch = page.locator(".mast .launch")
     expect(launch).to_have_text("Start a mock API")
@@ -74,14 +74,23 @@ def check_builder(page: Page) -> None:
     copy = builder.get_by_role("button", name="Copy spec")
     summary = builder.locator("#spec-summary")
     toggle = builder.locator("#toggle-spec")
-    expect(summary).to_have_text("5 fields found. Spec ready.")
+    expect(summary).to_have_text("Delivery date can be null.")
     expect(preview).to_be_hidden()
     expect(toggle).to_have_attribute("aria-expanded", "false")
     with page.expect_download() as event:
         download.click()
     initial = json.loads(event.value.path().read_text(encoding="utf-8"))
-    if initial["endpoints"][0]["path"] != "/tasks" or "title" not in initial["entities"][0]["fields"]:
-        raise ValueError("The example must infer tasks, including the title")
+    field = initial["entities"][0]["fields"]["deliveredAt"]
+    if initial["endpoints"][0]["path"] != "/shipments" or field != {"type": "iso_datetime", "nullable": True}:
+        raise ValueError("The shipment mock must allow a null delivery date")
+    transit = builder.get_by_role("checkbox", name="Include a shipment in transit")
+    transit.press("Space")
+    expect(summary).to_have_text("Every shipment has a delivery date.")
+    if len(json.loads(sample.input_value())) != 1 or json.loads(preview.text_content())["entities"][0]["fields"]["deliveredAt"] != "iso_datetime":
+        raise ValueError("The carrier's sample alone must generate dated shipments")
+    transit.check()
+    if json.loads(preview.text_content()) != initial:
+        raise ValueError("Including the second shipment must restore the original spec")
     toggle.press("Enter")
     expect(toggle).to_have_attribute("aria-expanded", "true")
     expect(toggle).to_have_text("Hide spec")
@@ -89,6 +98,7 @@ def check_builder(page: Page) -> None:
     expect(preview).to_contain_text("iso_datetime")
     check_width(page)
     sample.fill('{"data":[{"id":5,"email":"one@example.org"}],"other":[{"id":2}]}')
+    expect(transit).to_be_hidden()
     builder.get_by_label("Endpoint path").fill("/v1/people")
     builder.get_by_label("Records", exact=True).fill("12")
     builder.get_by_role("button", name="Format").click()
@@ -124,37 +134,18 @@ def check_builder(page: Page) -> None:
     builder.get_by_role("button", name="Clear").click()
     expect(download).to_be_disabled()
     builder.get_by_role("button", name="Use example").click()
-    expect(preview).to_contain_text("/tasks")
+    expect(transit).to_be_checked()
+    expect(preview).to_contain_text("/shipments")
     toggle.press("Space")
     expect(preview).to_be_hidden()
     expect(toggle).to_have_text("Show spec")
-    expect(summary).to_have_text("5 fields found. Spec ready.")
+    expect(summary).to_have_text("Delivery date can be null.")
     expect(download).to_be_enabled()
 
 
 def check_landing(page: Page) -> None:
     page.evaluate("Object.defineProperty(navigator, 'clipboard', {value: {writeText: text => {window.copied = text;}}})")
     check_builder(page)
-    comparison = page.locator(".comparison")
-    expected = comparison.get_by_role("row", name="Expected").get_by_role("cell")
-    saved = comparison.get_by_role("row", name="Saved").get_by_role("cell")
-    status = comparison.get_by_role("status")
-    retry = comparison.get_by_role("button", name="Retry with the same cursor and filter")
-    expect(expected).to_have_text(["8", "9", "10", "11", "12", "13"])
-    expect(saved).to_have_text(["8", "9", "10", "10", "12", "13"])
-    expect(comparison).to_contain_text("27 unique tasks")
-    expect(status).to_contain_text("The next task is missing")
-    retry.press("Space")
-    expect(saved).to_have_text(expected.all_text_contents())
-    expect(comparison).to_contain_text("28 rows saved")
-    expect(comparison).to_contain_text("28 unique tasks")
-    expect(status).to_have_text("All 28 tasks match the mock.")
-    comparison.get_by_role("button", name="Replay the bug").click()
-    expect(retry).to_be_focused()
-    expect(saved).to_have_text(["8", "9", "10", "10", "12", "13"])
-    expect(comparison).to_contain_text("28 rows saved")
-    expect(comparison).to_contain_text("27 unique tasks")
-    expect(status).to_contain_text("The next task is missing")
     expect(page.locator("#faq")).to_contain_text("cannot import OpenAPI directly")
     page.locator('#faq a[href="#how"]').click()
     expect(page.locator("#how")).to_be_in_viewport()
@@ -360,17 +351,14 @@ def main() -> None:
         missing.close()
         fallback = browser.new_page(java_script_enabled=False)
         fallback.goto(args.url)
-        link = fallback.get_by_role("figure", name="Interactive task sync replay").get_by_role("link", name="See an example")
-        expect(link).to_have_attribute("href", "./guides/Test-a-Task-Sync.html")
+        link = fallback.get_by_role("figure", name="Interactive shipment sync replay").get_by_role("link", name="See an example")
+        expect(link).to_have_attribute("href", "./guides/Make-the-API-Fail.html")
         expect(fallback.locator("#spec-builder")).to_be_hidden()
         with fallback.expect_download() as event:
-            fallback.get_by_role("link", name="Download catalog.json").click()
-        if event.value.suggested_filename != "catalog.json" or json.loads(event.value.path().read_text(encoding="utf-8"))["endpoints"][0]["path"] != "/datasets":
+            fallback.get_by_role("link", name="Download shipments.json").click()
+        if event.value.suggested_filename != "shipments.json" or json.loads(event.value.path().read_text(encoding="utf-8"))["endpoints"][0]["path"] != "/shipments":
             raise ValueError("The example must work without JavaScript")
         expect(fallback.locator("#start-code")).to_have_text("uvx datathor serve")
-        expect(fallback.locator(".comparison button")).to_be_hidden()
-        expect(fallback.locator(".comparison")).to_contain_text("27 unique tasks")
-        expect(fallback.locator(".verdict")).to_contain_text("The next task is missing")
         fallback.goto(walkthrough)
         check_collections(fallback)
         check_dashboard_preview(fallback, scripts=False)

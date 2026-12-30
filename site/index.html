@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="Run a local mock API with datathor. Choose which request fails and how. Generate your mock from a sample JSON response in the API docs.">
+  <meta name="description" content="Waiting for a provider to grant access? Run a local mock API from a sample response or the JSON you expect. Choose which requests fail and how.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
-  <title>datathor | Mock the API. Choose when it fails.</title>
+  <title>datathor | Build your client before you get API access.</title>
   <link rel="canonical" href="https://blog.ignaciobrasca.com/datathor/">
-  <meta property="og:title" content="datathor | Mock the API. Choose when it fails.">
-  <meta property="og:description" content="Run a local mock API with datathor. Choose which request fails and how. Generate your mock from a sample JSON response in the API docs.">
+  <meta property="og:title" content="datathor | Build your client before you get API access.">
+  <meta property="og:description" content="Waiting for a provider to grant access? Run a local mock API from a sample response or the JSON you expect. Choose which requests fail and how.">
   <meta property="og:url" content="https://blog.ignaciobrasca.com/datathor/">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png?v={{IMAGE_VERSION}}">
@@ -17,8 +17,8 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="The datathor API replay shows a rate limit on page two and a button to retry the request.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="datathor | Mock the API. Choose when it fails.">
-  <meta name="twitter:description" content="Run a local mock API with datathor. Choose which request fails and how. Generate your mock from a sample JSON response in the API docs.">
+  <meta name="twitter:title" content="datathor | Build your client before you get API access.">
+  <meta name="twitter:description" content="Waiting for a provider to grant access? Run a local mock API from a sample response or the JSON you expect. Choose which requests fail and how.">
   <meta name="twitter:image" content="https://blog.ignaciobrasca.com/datathor/datathor.png?v={{IMAGE_VERSION}}">
   <meta name="twitter:image:alt" content="The datathor API replay shows a rate limit on page two and a button to retry the request.">
   <link rel="icon" href="./datathor.svg">
@@ -36,8 +36,8 @@
   <header class="mast">
     <a class="brand heading-5" href="#main" aria-current="page"><img src="./datathor.svg" alt="" width="32" height="32">datathor</a>
     <nav id="nav" class="title-4" aria-label="Main">
-      <a href="#playground">Demo</a>
       <a href="#how">Build from JSON</a>
+      <a href="#playground">Failures</a>
       <a href="#uses">Use cases</a>
       <a href="#faq">FAQ</a>
     </nav>
@@ -47,14 +47,14 @@
   <main id="main" tabindex="-1">
     <section class="hero wrap" aria-labelledby="headline">
       <div class="pitch">
-        <h1 class="heading-1" id="headline">Mock the API.<br>Choose when it fails.</h1>
-        <p class="lead body-7">Run a local mock API and choose which request fails and how. Build it from a sample JSON response in the API docs.</p>
-        <p class="audience caption-1">For developers building API clients, sync jobs and SDKs.</p>
+        <h1 class="heading-1" id="headline">Still waiting for<br>an API key?</h1>
+        <p class="lead body-7">Mock the provider’s API locally from a sample response. No docs yet? Write the JSON you expect and start building your client.</p>
+        <p class="audience caption-1">Choose which request fails and how.</p>
         <a class="primary button-md" href="#start"><svg class="icon" aria-hidden="true"><use href="./icons.svg#terminal"></use></svg> Start a mock API <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg></a>
         <p class="assurance caption-1">Free under the MIT license. No account needed.</p>
       </div>
 
-      <figure class="tester" aria-label="Interactive task sync replay" data-events='{{EVENTS}}' data-scenarios='{{SCENARIOS}}'>
+      <figure class="tester" aria-label="Interactive shipment sync replay" data-scenarios='{{SCENARIOS}}'>
         <div class="instrument">
           <svg class="cords" aria-hidden="true" viewBox="0 0 860 460" fill="none">
             <defs>
@@ -91,7 +91,7 @@
               <span class="caption-3 mono">API REPLAY</span>
             </div>
             <div class="display mono">
-              <div class="route caption-2"><b>GET</b> /api/v1/tasks <span id="page-no">PAGE 02</span></div>
+              <div class="route caption-2"><b>GET</b> /shipments <span id="page-no">PAGE 02</span></div>
               <div class="reading">
                 <svg id="digits" aria-hidden="true" viewBox="0 0 119 49"><text x="0" y="42" font-size="48">429</text></svg>
                 <div class="response">
@@ -100,7 +100,7 @@
                 </div>
               </div>
               <div class="packets" aria-hidden="true"></div>
-              <div class="readout caption-2"><span id="count">10 of 28 tasks</span><span id="request-count">2 REQUESTS</span></div>
+              <div class="readout caption-2"><span id="count">10 of 25 shipments</span><span id="request-count">2 REQUESTS</span></div>
             </div>
             <div class="controls" hidden>
               <div role="group" aria-labelledby="response-label">
@@ -116,7 +116,7 @@
               </div>
             </div>
             <noscript>
-              <a class="key action button-md" href="./guides/Test-a-Task-Sync.html">
+              <a class="key action button-md" href="./guides/Make-the-API-Fail.html">
                 <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-down"></use></svg> See an example
               </a>
             </noscript>
@@ -126,57 +126,78 @@
       </figure>
     </section>
 
-    <section class="wrap block" id="playground" aria-labelledby="demo-title">
-      <div class="split retry-example">
-        <div id="examples">
-          <h2 class="heading-2" id="demo-title">28 tasks came back.<br>Did you miss one?</h2>
-          <p>Tell datathor to return a 429 on page two. Your client retries and saves 28 rows, but only 27 tasks are unique.</p>
-          <p>Retry with the same cursor and date filter. Check that every task arrives exactly once.</p>
-          <a class="text-link button-sm" href="./guides/Test-a-Task-Sync.html">Run the example <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a>
-        </div>
-        <figure class="comparison" aria-labelledby="compare-title">
-          <div class="case">
-            <div class="plate">
-              <span class="title-3"><svg class="icon" aria-hidden="true"><use href="./icons.svg#lightning"></use></svg> datathor</span>
-              <span class="vents" aria-hidden="true"></span>
-              <span id="compare-title" class="caption-3 mono">Sync check</span>
+    <section class="wrap block split" id="how" aria-labelledby="how-title">
+      <div id="examples">
+        <h2 class="heading-2" id="how-title">What if the package<br>is still in transit?</h2>
+        <p>The carrier’s docs only show a delivered package.</p>
+        <p>Try a <code>null</code> date locally. Once you get access, check whether the carrier omits the field instead.</p>
+        <a class="text-link button-sm" href="./guides/Control-the-Mock.html#build-a-spec-from-a-response">Run your mock locally <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a>
+      </div>
+      <div id="spec-builder" hidden>
+        <div class="workbench">
+          <label class="shipment-option title-3"><input id="in-transit" type="checkbox" checked>Include a shipment in transit</label>
+          <div class="builder-input">
+            <div class="pane-bar">
+              <label class="title-3" for="sample-response">Sample response</label>
+              <button type="button" class="button-sm" id="format-response">Format</button>
+              <button type="button" class="button-sm" id="reset-response">Clear</button>
             </div>
-            <div class="display">
-              <div class="sync-total mono caption-2"><span>28 rows saved</span><b>27 unique tasks</b></div>
-              <table class="records mono">
-                <caption class="sr-only">Task order at the page break</caption>
-                <colgroup span="1"></colgroup>
-                <colgroup span="3"></colgroup>
-                <colgroup span="3"></colgroup>
-                <thead>
-                  <tr><th scope="col">Order</th><th colspan="3" scope="colgroup">Page 1</th><th colspan="3" scope="colgroup">Page 2</th></tr>
-                </thead>
-                <tbody>
-                  <tr><th scope="row">Expected</th><td>8</td><td>9</td><td>10</td><td class="boundary">11</td><td>12</td><td>13</td></tr>
-                  <tr><th scope="row">Saved</th><td>8</td><td>9</td><td>10</td><td class="boundary">10</td><td>12</td><td>13</td></tr>
-                </tbody>
-              </table>
-              <div class="verdict title-3" role="status">
-                <svg class="icon" aria-hidden="true"><use href="./icons.svg#warning"></use></svg>
-                <span>One task repeats. The next task is missing.</span>
-              </div>
+            <textarea id="sample-response" aria-describedby="sample-privacy builder-error" placeholder="Paste a JSON object or array" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off">{{SHIPMENTS}}</textarea>
+            <p class="caption-1" id="sample-privacy">Your JSON stays in this tab.</p>
+          </div>
+          <div class="builder-actions">
+            <div class="builder-feedback title-4" role="status" aria-atomic="true">
+              <p id="builder-error" hidden></p>
+              <p id="spec-summary"></p>
             </div>
-            <button type="button" class="key action button-md" hidden>
-              <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-clockwise"></use></svg>
-              <span>Retry with the same cursor and filter</span>
+            <button type="button" class="button-sm" id="toggle-spec" aria-expanded="false" aria-controls="spec-details">
+              <span>Show spec</span><svg class="icon" aria-hidden="true"><use href="./icons.svg#caret-down"></use></svg>
+            </button>
+            <button type="button" class="button-md" id="download-spec" disabled>
+              <svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg>Download spec.json
             </button>
           </div>
-        </figure>
+          <div id="spec-details" hidden>
+            <div class="builder-settings">
+              <label class="endpoint-input title-4"><span class="mono">GET</span>
+                <span class="sr-only">Endpoint path</span>
+                <input id="mock-path" value="/shipments" placeholder="/v1/shipments" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="builder-error">
+              </label>
+              <label class="title-4">Records
+                <input id="mock-count" type="number" value="10" min="1" max="1000" inputmode="numeric" autocomplete="off" aria-describedby="builder-error">
+              </label>
+              <label class="title-4" id="record-source" hidden>Read from
+                <select id="record-path" aria-describedby="builder-error"></select>
+              </label>
+            </div>
+            <ul id="spec-notes" class="caption-1" hidden></ul>
+            <div class="builder-output">
+              <div class="pane-bar">
+                <span class="title-3" id="spec-title"><svg class="icon" aria-hidden="true"><use href="./icons.svg#brackets-curly"></use></svg>spec.json</span>
+                <button id="copy-spec" type="button" class="button-sm" aria-label="Copy spec" aria-live="polite"><svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg><span>Copy</span></button>
+              </div>
+              <pre tabindex="0" id="spec-preview" aria-labelledby="spec-title"><code class="language-json"></code></pre>
+              <p id="preview-placeholder" class="caption-1" hidden>Paste a response to see the spec.</p>
+            </div>
+          </div>
+        </div>
       </div>
+      <div id="sample-fallback">
+        <p>Enable JavaScript to generate a spec.</p>
+        <a class="text-link button-sm" href="./shipments.json" download>Download shipments.json</a>
+      </div>
+    </section>
+
+    <section class="wrap block" id="playground" aria-labelledby="demo-title">
       <div class="failures">
-        <h3 class="heading-3">Choose how the request fails.</h3>
+        <h2 class="heading-2" id="demo-title">Choose when it fails.</h2>
         <a class="text-link button-sm" href="./guides/Make-the-API-Fail.html">Set up a fault <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a>
       </div>
       <ul class="faults">
         <li data-mode="status">
           <svg class="icon" aria-hidden="true"><use href="./icons.svg#warning"></use></svg>
           <h3 class="heading-6">HTTP errors</h3>
-          <p>Return a rate limit or server error. Check how your client retries.</p>
+          <p>Return a 429 on the second page of shipments. Check which page your client retries.</p>
         </li>
         <li data-mode="slow">
           <svg class="icon" aria-hidden="true"><use href="./icons.svg#gauge"></use></svg>
@@ -206,71 +227,6 @@
       </div>
     </section>
 
-    <section class="wrap block split" id="how" aria-labelledby="how-title">
-      <div>
-        <h2 class="heading-2" id="how-title">Only have the API docs?</h2>
-        <p>Paste a sample response from the docs. Generate a local mock before you get API access.</p>
-      </div>
-      <div id="spec-builder" hidden>
-        <div class="workbench">
-          <div class="builder-input">
-            <div class="pane-bar">
-              <label class="title-3" for="sample-response">Sample response</label>
-              <button type="button" class="button-sm" id="format-response">Format</button>
-              <button type="button" class="button-sm" id="reset-response">Clear</button>
-            </div>
-            <textarea id="sample-response" aria-describedby="sample-privacy builder-error" placeholder="Paste a JSON object or array" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off">[{
-  "title": "Fix the search filter",
-  "priority": 5,
-  "status": "OPEN",
-  "createdAt": "2020-01-31T08:44:13Z",
-  "comments": [{"body": "Ready for review."}]
-}]</textarea>
-            <p class="caption-1" id="sample-privacy">Your JSON stays in this tab.</p>
-          </div>
-          <div class="builder-actions">
-            <div class="builder-feedback title-4" role="status" aria-atomic="true">
-              <p id="builder-error" hidden></p>
-              <p id="spec-summary"></p>
-            </div>
-            <button type="button" class="button-sm" id="toggle-spec" aria-expanded="false" aria-controls="spec-details">
-              <span>Show spec</span><svg class="icon" aria-hidden="true"><use href="./icons.svg#caret-down"></use></svg>
-            </button>
-            <button type="button" class="button-md" id="download-spec" disabled>
-              <svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg>Download spec.json
-            </button>
-          </div>
-          <div id="spec-details" hidden>
-            <div class="builder-settings">
-              <label class="endpoint-input title-4"><span class="mono">GET</span>
-                <span class="sr-only">Endpoint path</span>
-                <input id="mock-path" value="/tasks" placeholder="/v1/tasks" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="builder-error">
-              </label>
-              <label class="title-4">Records
-                <input id="mock-count" type="number" value="10" min="1" max="1000" inputmode="numeric" autocomplete="off" aria-describedby="builder-error">
-              </label>
-              <label class="title-4" id="record-source" hidden>Read from
-                <select id="record-path" aria-describedby="builder-error"></select>
-              </label>
-            </div>
-            <ul id="spec-notes" class="caption-1" hidden></ul>
-            <div class="builder-output">
-              <div class="pane-bar">
-                <span class="title-3" id="spec-title"><svg class="icon" aria-hidden="true"><use href="./icons.svg#brackets-curly"></use></svg>spec.json</span>
-                <button id="copy-spec" type="button" class="button-sm" aria-label="Copy spec" aria-live="polite"><svg class="icon" aria-hidden="true"><use href="./icons.svg#copy"></use></svg><span>Copy</span></button>
-              </div>
-              <pre tabindex="0" id="spec-preview" aria-labelledby="spec-title"><code class="language-json"></code></pre>
-              <p id="preview-placeholder" class="caption-1" hidden>Paste a response to see the spec.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div id="catalog-fallback">
-        <p>Enable JavaScript to generate a spec.</p>
-        <a class="text-link button-sm" href="./catalog.json" download>Download catalog.json</a>
-      </div>
-    </section>
-
     <section class="wrap block" id="uses" aria-labelledby="uses-title">
       <h2 class="heading-2" id="uses-title">When you can’t use the real API.</h2>
       <ul class="use-cases">
@@ -284,15 +240,15 @@
         <li>
           <svg class="icon" aria-hidden="true"><use href="./icons.svg#database"></use></svg>
           <div>
-            <h3 class="heading-6"><a href="./guides/Write-a-Spec.html">The backend isn’t ready. <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a></h3>
-            <p>Build your interface against generated tasks, projects and comments. Use the response structure from the API docs.</p>
+            <h3 class="heading-6"><a href="./guides/Write-a-Spec.html">The provider has no docs. <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a></h3>
+            <p>Write the response your client expects. Revise the mock when the provider sends a real sample.</p>
           </div>
         </li>
         <li>
           <svg class="icon" aria-hidden="true"><use href="./icons.svg#git-branch"></use></svg>
           <div>
-            <h3 class="heading-6"><a href="./guides/Test-a-Client.html#run-a-client-over-http">A sync failed in CI. <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a></h3>
-            <p>Reproduce the failure locally. Make the same request fail again while you fix the client.</p>
+            <h3 class="heading-6"><a href="./guides/Make-the-API-Fail.html">The sandbox always returns 200. <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-right"></use></svg></a></h3>
+            <p>Break the connection mid-response. Repeat the same failure in CI while you fix your client.</p>
           </div>
         </li>
       </ul>
@@ -327,7 +283,7 @@
     <section class="wrap block split" id="start" aria-labelledby="start-title">
       <div>
         <h2 class="heading-2" id="start-title">Start a mock API</h2>
-        <p>Run datathor locally. Choose which request fails and see how your client recovers.</p>
+        <p>Paste your sample in the local dashboard and run the mock. Point your client at it and choose which request fails.</p>
         <p class="caption-1">Requires uv and Python 3.11 or newer.</p>
       </div>
       <div class="launch-box">
