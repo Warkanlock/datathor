@@ -108,7 +108,9 @@ def test_landing_lists_every_pagination_and_fault_mode(tmp_path: Path) -> None:
     labels = {style: style.replace("_", " ").capitalize() for style in PaginationStyle}
     labels.update({PaginationStyle.PAGE: "Page number", PaginationStyle.LAST_ITEM_ID: "Last item ID", PaginationStyle.NEXT_URL: "Next URL"})
     assert re.findall(r"<li>([^<]+)</li>", modes) == list(labels.values())
-    assert 'href="https://github.com/Warkanlock"' in html
+    footer = html.split("<footer", 1)[1].split("</footer>", 1)[0]
+    assert 'href="https://github.com/Warkanlock/datathor"' in footer
+    assert 'href="https://github.com/Warkanlock"' not in footer
     assert all(term not in html for term in ("--seed", "127.0.0.1", "task-0001", "client-code", "measurements.csv"))
 
 
