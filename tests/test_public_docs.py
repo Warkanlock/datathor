@@ -323,9 +323,9 @@ def test_public_install_commands_use_pypi(tmp_path: Path) -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert f"]({project})" in readme
     assert [line for line in readme.splitlines() if line.startswith(("uvx ", "uv tool install "))] == [
+        launch,
         'uvx datathor infer response.json --path /devices --save "Device inventory" --seed 42',
         'uvx datathor serve --saved "Device inventory"',
-        launch,
         install,
     ]
     walkthrough = (tmp_path / "walkthrough.html").read_text(encoding="utf-8")

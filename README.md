@@ -4,35 +4,19 @@
 
 # datathor
 
-**Build your integration without the live API.**
+**Mock the API. Choose when it fails.**
 
-[Interactive guide](https://blog.ignaciobrasca.com/datathor/) · [Quickstart](https://blog.ignaciobrasca.com/datathor/walkthrough.html#start) · [Examples](https://github.com/Warkanlock/datathor/tree/main/examples) · [Documentation](https://blog.ignaciobrasca.com/datathor/guides/) · [Benchmarks](https://github.com/Warkanlock/datathor/blob/main/docs/benchmarks.md)
+[Try the replay](https://blog.ignaciobrasca.com/datathor/) · [Quickstart](https://blog.ignaciobrasca.com/datathor/walkthrough.html#start) · [Examples](https://github.com/Warkanlock/datathor/tree/main/examples) · [Documentation](https://blog.ignaciobrasca.com/datathor/guides/) · [Benchmarks](https://github.com/Warkanlock/datathor/blob/main/docs/benchmarks.md)
 
 </div>
 
-Turn a [sample JSON response](https://blog.ignaciobrasca.com/datathor/guides/Import-an-Artifact.html) from the API docs into a local mock. Datathor generates records that match the fields in your sample. Point your client at the local server to work without production credentials or a sandbox.
+Run a local mock API and choose which request fails and how. Return a `429` on page two of a sync, delay a response, shorten a page or drop the connection. [See how a retry can hide a missing task](https://blog.ignaciobrasca.com/datathor/#playground).
 
-Keep the same spec, seed and package versions to reproduce the same records in CI. Use the dashboard to slow down a request or return an error on the exact call you choose.
+Only have the API docs? [Paste a sample JSON response](https://blog.ignaciobrasca.com/datathor/#how) to build a mock with generated records. Point your client at the local server while you wait for API access.
 
 ## Quickstart
 
-Use [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or newer.
-
-### Start a named mock from a sample response
-
-Save a response from your API docs as `response.json`. For example, use `{"items":[{"id":7,"online":true}]}`.
-
-```bash
-uvx datathor infer response.json --path /devices --save "Device inventory" --seed 42
-uvx datathor serve --saved "Device inventory"
-```
-
-Request `GET /devices` at the printed API base URL. This sample gives you ten generated devices under `items`.
-The local library keeps the spec and seed. To start the mock again, run the second command from any directory.
-
-### Try the built-in demo
-
-Stop the previous mock with `Ctrl+C`. The demo runs without a spec file.
+Start the demo with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.11 or newer. Use the same seed and package versions to reproduce the example data.
 
 ```bash
 uvx datathor serve --seed 42
@@ -47,16 +31,23 @@ API BASE   http://127.0.0.1:9999/api/v1
 Ctrl+C to stop
 ```
 
-If port 9999 is busy, retry with `--port 0` and use the printed port in the examples below.
 Open the **Dashboard** URL in your browser. Use **API base** for your client.
-In [**Endpoints**](https://blog.ignaciobrasca.com/datathor/guides/Control-the-Mock.html#send-a-request), select `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**.
-The first page starts with `task-0001`. Choose **Next page** to see `task-0004`.
-[Follow the same request from a Python client](https://blog.ignaciobrasca.com/datathor/walkthrough.html#examples).
+If port 9999 is busy, retry with `--port 0` and use the printed port in the examples below.
 
 The demo holds 200 tasks and 25 projects in memory. Keep the default loopback address.
 Anyone who can reach the dashboard can read the records and schedule faults.
 
-### Mock a response from your API docs
+### Make page two fail once
+
+1. In **Faults**, select `/tasks` and **HTTP status**. Set **Status code** to `429`.
+2. Set **Skip first** and **Apply to next** to `1`. Choose **Add fault**.
+3. In **Endpoints**, select `GET /api/v1/tasks`. Set **Page size** to `3` and choose **Send**.
+4. The first page starts with `task-0001`. Choose **Next page** to get `429`.
+5. Wait one second and choose **Send** again. The same request now returns `200` and starts with `task-0004`.
+
+[Configure other failures](https://blog.ignaciobrasca.com/datathor/guides/Make-the-API-Fail.html) · [Follow a request from a Python client](https://blog.ignaciobrasca.com/datathor/walkthrough.html#examples)
+
+### Build a mock from your API docs
 
 1. In **Spec → From JSON**, paste a sample response. Try `{"items":[{"id":7,"title":"Review draft","done":false}]}`.
 2. Set the path to `/tasks` and **Records** to `5`. Choose **Run spec**.
@@ -87,8 +78,6 @@ curl -s 'localhost:9999/api/v1/projects?page-size=100' -H "Authorization: Bearer
 The token response includes `expires_in`. The mock records issued tokens until you clear the registry or restart the server.
 Use a `401` fault to test a refresh.
 
-Pin your dependency versions when you save fixtures. Keep the same spec and seed to repeat a run.
-
 ### Fail page two in your own client
 
 Point the client at `http://127.0.0.1:9999`. Use `/oauth/token` for authentication and `/api/v1/tasks` for the collection.
@@ -117,9 +106,21 @@ curl -X POST localhost:9999/_datathor/api/faults \
 Use `status` to return an HTTP error, `slow` to delay a response or `truncate` to shorten a page and keep its pagination keys.
 To test a broken connection, choose `close`. The mock sends `200` and interrupts the response body.
 
+## Build a mock from a sample in the terminal
+
+Stop the demo with `Ctrl+C`. Save a response from your API docs as `response.json`. For example, use `{"items":[{"id":7,"online":true}]}`.
+
+```bash
+uvx datathor infer response.json --path /devices --save "Device inventory" --seed 42
+uvx datathor serve --saved "Device inventory"
+```
+
+Request `GET /devices` at the printed API base URL. This sample gives you ten generated devices under `items`.
+The local library keeps the spec and seed. To start the mock again, run the second command from any directory.
+
 ## Install the CLI and edit the API
 
-Stop the demo with `Ctrl+C`. Install the CLI from [PyPI](https://pypi.org/project/datathor/) to run `datathor` from any directory.
+Stop the server with `Ctrl+C`. Install the CLI from [PyPI](https://pypi.org/project/datathor/) to run `datathor` from any directory.
 
 ```bash
 uv tool install datathor

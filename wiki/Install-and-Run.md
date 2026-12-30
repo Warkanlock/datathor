@@ -37,7 +37,7 @@ Run `datathor --help` to list the commands. Use `datathor serve --help` to see t
 Set `NO_COLOR=1` for plain help, startup messages and errors. Redirected output uses plain text automatically.
 
 If your shell cannot find `datathor`, run `uv tool update-shell` and open a new terminal.
-To repeat the demo with version `0.4.13`, run `uvx datathor==0.4.13 serve --seed 42`.
+To repeat the demo with version `0.4.14`, run `uvx datathor==0.4.14 serve --seed 42`.
 
 ## 2. Create and check the spec
 

@@ -1,7 +1,7 @@
 [project]
 name = "datathor"
-version = "0.4.13"
-description = "Build and test integrations without calling the live API. Use its docs to create a local mock server with repeatable data and errors you control."
+version = "0.4.14"
+description = "Run a local mock API and choose which request fails and how. Build it from a sample JSON response in the API docs."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

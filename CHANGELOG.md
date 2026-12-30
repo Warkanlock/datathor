@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.14
+
+- The quickstart shows how to fail the second request once, retry it and build a mock from a sample JSON response.
+- The package description now matches the landing page.
+
 ## 0.4.13
 
 - Create a named mock from a sample with `datathor infer response.json --path /devices --save "Device inventory"`.
