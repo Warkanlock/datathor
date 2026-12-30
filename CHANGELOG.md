@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.10
+
+- Choose **Run spec** in **Spec → From JSON** or **Editor** to switch APIs on the same port with the same seed.
+- Choose **Restore demo** to resume the demo with its original records, tokens and pending faults. For a custom mock, the button shows its name.
+- Changes stay in memory. If datathor cannot run the spec, the current API keeps serving requests.
+
 ## 0.4.9
 
 - Run `datathor infer response.json --path /tasks --out spec.json` to create a mock API from a sample response. You can also pipe JSON into the command.

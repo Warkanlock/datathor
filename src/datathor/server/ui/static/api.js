@@ -12,7 +12,7 @@ export async function control(path, options = {}) {
   const response = await fetch("/_datathor/api" + path, { ...local, ...options });
   const data = await response.json();
   if (response.ok || (path === "/validate" && data.problems)) return data;
-  const problems = data.problems?.map(p => `${p.field}: ${p.message}`).join("\n");
+  const problems = data.problems?.map(p => `${p.path ?? p.field}: ${p.message}`).join("\n");
   throw new Error(problems || data.error || data.detail || `HTTP ${response.status}`);
 }
 

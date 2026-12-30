@@ -40,9 +40,9 @@ def build_app(spec: Spec, dataset: Dataset, faults: FaultStore | None = None) ->
     app.state.faults = faults if faults is not None else FaultStore()
     app.state.tokens = TokenRegistry()
 
-    mount_token_endpoint(app, spec.auth, app.state.tokens)
     # The UI mounts first, so no spec route can shadow the control plane.
     app.include_router(build_ui_router())
+    mount_token_endpoint(app, spec.auth, app.state.tokens)
     for endpoint in spec.endpoints:
         app.router.add_route(
             spec.base_path + endpoint.path,

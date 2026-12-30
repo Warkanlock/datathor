@@ -73,6 +73,8 @@ function overview(summary) {
     e.name + (e.embedded_only ? " (embedded)" : ""), e.rows, e.id_field, e.depends_on.join(", ") || "None", e.fields.join(", "),
   ]);
   $("entities").replaceChildren(table(["Entity", "Rows", "ID field", "Depends on", "Fields"], entities));
+  $("auth").replaceChildren();
+  $("warnings").replaceChildren();
   for (const warning of summary.warnings) $("warnings").append(element("p", warning, "warning"));
   const auth = summary.auth;
   const details = { Method: authLabel(auth.kind) };
@@ -83,11 +85,15 @@ function overview(summary) {
   }
 }
 
-function records(summary) {
+function records(summary, signal) {
   const pick = $("entity-pick");
   const limit = 25;
   let data;
   let active;
+  signal.addEventListener("abort", () => active?.abort(), { once: true });
+  pick.replaceChildren();
+  $("records-out").replaceChildren();
+  $("records-meta").textContent = "";
   for (const entity of summary.entities) pick.add(new Option(`${entity.name} (${entity.rows})`, entity.name));
 
   function render() {
@@ -142,8 +148,13 @@ function records(summary) {
   return () => { if (!data) load(); };
 }
 
-function faults(summary) {
+function faults(summary, signal) {
   const form = $("fault-form");
+  form.reset();
+  $("pending").hidden = $("f-clear").hidden = true;
+  $("f-add").disabled = $("f-clear").disabled = false;
+  $("faults-out").replaceChildren();
+  $("f-path").replaceChildren(new Option("All endpoints", "*"));
   const mode = $("f-mode");
   const paths = new Set(summary.endpoints.map(e => e.url.slice(summary.base_path.length)));
   for (const path of paths) $("f-path").add(new Option(path, path));
@@ -173,7 +184,7 @@ function faults(summary) {
   async function load() {
     const id = ++refresh;
     try {
-      const { faults } = await control("/faults");
+      const { faults } = await control("/faults", { signal });
       if (id !== refresh) return;
       $("pending").hidden = $("f-clear").hidden = !faults.length;
       $("pending").textContent = faults.length;
@@ -188,16 +199,17 @@ function faults(summary) {
         item.append(element("p", `Skip ${rule.after} · ${rule.times} remaining${retry}`));
         output.append(item);
       }
-    } catch (error) { problem(error); }
+    } catch (error) { if (!signal.aborted) problem(error); }
   }
 
   async function update(options) {
     $("f-add").disabled = $("f-clear").disabled = true;
     $("problem").hidden = true;
     try {
-      await control("/faults", options);
+      await control("/faults", { ...options, signal });
       await load();
-    } catch (error) { problem(error); }
+    } catch (error) { if (!signal.aborted) problem(error); }
+    if (signal.aborted) return;
     $("f-add").disabled = $("f-clear").disabled = false;
   }
 
@@ -214,7 +226,7 @@ function faults(summary) {
   return load;
 }
 
-export function dashboardViews(summary) {
+export function dashboardViews(summary, signal) {
   overview(summary);
-  return { records: records(summary), faults: faults(summary) };
+  return { records: records(summary, signal), faults: faults(summary, signal) };
 }

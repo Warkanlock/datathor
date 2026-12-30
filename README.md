@@ -42,8 +42,12 @@ Anyone who can reach the dashboard can read the records and schedule faults.
 
 ### Mock a response from your API docs
 
-In the dashboard, open **Spec** and choose **From JSON**. Paste a response, set the route and record count, then download `spec.json`.
-The sample stays in the browser tab. Run `uvx datathor serve spec.json --port 0` from the download directory to keep the demo running.
+1. In **Spec → From JSON**, paste a sample response. Try `{"items":[{"id":7,"title":"Review draft","done":false}]}`.
+2. Set the path to `/tasks` and **Records** to `5`. Choose **Run spec**.
+3. In **Endpoints**, choose **Send**. The response contains five generated tasks under `items`.
+
+The mock uses the same port and seed. Use the base URL in the dashboard header for your client.
+Choose **Restore demo** before trying the terminal examples below.
 
 ### Read a task from the terminal
 
@@ -269,7 +273,7 @@ Run `datathor --help` to list the commands. Use `datathor serve --help` for the 
 - [Run a server in CI](https://github.com/Warkanlock/datathor/blob/main/docs/recipes/ci.md) to test a client written in any language.
 - [Compare the examples](https://blog.ignaciobrasca.com/datathor/guides/Compare-Examples.html) and [choose a pagination style](https://blog.ignaciobrasca.com/datathor/guides/Pagination.html).
 - [Import an entity list](https://blog.ignaciobrasca.com/datathor/guides/Import-an-Artifact.html) and [build a Tracker mock](https://blog.ignaciobrasca.com/datathor/guides/Build-a-Tracker-Mock.html).
-- [Control the mock](https://blog.ignaciobrasca.com/datathor/guides/Control-the-Mock.html) to inspect a dataset, save a spec, or inject failures.
+- [Control the mock](https://blog.ignaciobrasca.com/datathor/guides/Control-the-Mock.html) to run a spec, inspect records or inject failures.
 
 ## Scope
 

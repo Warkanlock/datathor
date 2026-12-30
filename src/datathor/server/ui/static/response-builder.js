@@ -14,6 +14,7 @@ function bindResponseBuilder({showJSON, bindClipboard, editSpec}) {
   const copy = byId("copy-spec");
   const download = byId("download-spec");
   const edit = byId("edit-spec");
+  const actions = [copy, download, edit, byId("run-spec")].filter(Boolean);
   const summary = byId("spec-summary");
   const error = byId("builder-error");
   const notes = byId("spec-notes");
@@ -44,8 +45,7 @@ function bindResponseBuilder({showJSON, bindClipboard, editSpec}) {
     const empty = !sample.value.trim();
     reset.textContent = empty ? "Use example" : "Clear";
     format.disabled = true;
-    copy.disabled = download.disabled = true;
-    if (edit) edit.disabled = true;
+    for (const button of actions) button.disabled = true;
     preview.hidden = true;
     preview.replaceChildren();
     placeholder.hidden = false;
@@ -90,8 +90,7 @@ function bindResponseBuilder({showJSON, bindClipboard, editSpec}) {
         notes.append(note);
       }
       notes.hidden = warnings.length === 0;
-      copy.disabled = download.disabled = false;
-      if (edit) edit.disabled = false;
+      for (const button of actions) button.disabled = false;
     } catch (problem) {
       if (format.disabled) byId("record-source").hidden = true;
       control.setAttribute("aria-invalid", "true");

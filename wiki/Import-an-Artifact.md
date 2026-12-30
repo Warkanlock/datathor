@@ -53,8 +53,9 @@ To pipe JSON into the command, use `-` or omit the file argument.
 printf '%s\n' '{"id":7,"title":"Review draft"}' | datathor infer - --path /tasks
 ```
 
-In the [dashboard](Control-the-Mock.md), choose **Spec** then **From JSON** to preview and download the spec.
-Stop the task server with `Ctrl+C` before you reuse port 9999.
+With the server running, you can try another sample in the [dashboard](Control-the-Mock.md).
+Open **Spec → From JSON**, paste the response, set the route and choose **Run spec**.
+Choose **Send** in **Endpoints** to inspect the new response. Stop the server with `Ctrl+C` before reusing port 9999.
 
 ## Start with a field list
 

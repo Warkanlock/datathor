@@ -3,6 +3,12 @@ import { $, authLabel, copy, displayCode, element } from "./views.js";
 
 function listRoutes(routes, select) {
   $("route-count").textContent = routes.length;
+  $("endpoints").replaceChildren();
+  $("search-routes").value = "";
+  $("search-routes").disabled = !routes.length;
+  $("request").hidden = !routes.length;
+  $("not-found").hidden = !!routes.length;
+  $("not-found").textContent = routes.length ? "No matches. Try another path or entity." : "No endpoints in this spec. View data in Records.";
   const buttons = routes.map((route, index) => {
     const button = element("button");
     button.dataset.hit = index;
@@ -24,7 +30,7 @@ function listRoutes(routes, select) {
   return buttons;
 }
 
-export function explorer(summary, refreshFaults) {
+export function explorer(summary, refreshFaults, signal) {
   const { auth, endpoints, entities } = summary;
   const compose = $("composer");
   const size = $("page-size");
@@ -35,6 +41,7 @@ export function explorer(summary, refreshFaults) {
   let route, page, response, request;
   let previous = [];
   const fields = new Map();
+  signal.addEventListener("abort", () => request?.abort(), { once: true });
 
   function preview(showResponse) {
     $("response-tab").disabled = response == null;
@@ -175,16 +182,10 @@ export function explorer(summary, refreshFaults) {
       event.preventDefault();
       compose.requestSubmit();
     }
-  });
+  }, { signal });
 
   const buttons = listRoutes(endpoints, select);
-  if (!buttons.length) {
-    $("request").hidden = true;
-    $("search-routes").disabled = true;
-    $("not-found").hidden = false;
-    $("not-found").textContent = "No endpoints in this spec. View data in Records.";
-    return;
-  }
+  if (!buttons.length) return;
   const rows = new Map(entities.map(entity => [entity.name, entity.rows]));
   const score = item => item.single ? -1 : rows.get(item.entity) || 0;
   const first = endpoints.reduce((a, b) => score(b) > score(a) ? b : a);

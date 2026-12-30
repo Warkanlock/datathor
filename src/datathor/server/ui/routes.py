@@ -9,11 +9,16 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
+from starlette.concurrency import run_in_threadpool
 
 from datathor.server.faults import ANY_PATH, FaultRequest, fault_view
+from datathor.server.live import SwitchConflictError, is_loopback
 from datathor.spec import SpecError, loads
 
 if TYPE_CHECKING:
+    from fastapi import FastAPI
+
+    from datathor.server.live import ActiveMock, LiveMock
     from datathor.spec.models import Spec
 
 STATIC = Path(__file__).parent / "static"
@@ -38,6 +43,7 @@ PANEL_POLICY = (
 )
 
 PREVIEW_ROWS = 50
+MAX_SPEC_BYTES = 1024 * 1024
 
 
 def _endpoint_view(spec: Spec) -> list[dict[str, Any]]:
@@ -65,9 +71,9 @@ def _endpoint_view(spec: Spec) -> list[dict[str, Any]]:
     ]
 
 
-def _summary(request: Request) -> dict[str, Any]:
-    spec: Spec = request.app.state.spec
-    dataset = request.app.state.dataset
+def _summary(app: FastAPI) -> dict[str, Any]:
+    spec: Spec = app.state.spec
+    dataset = app.state.dataset
     return {
         "name": spec.name,
         "pid": os.getpid(),
@@ -94,6 +100,43 @@ async def _check_origin(request: Request) -> None:
     origin = request.headers.get("origin")
     if origin is not None and origin != f"{request.url.scheme}://{request.url.netloc}":
         raise HTTPException(status_code=403, detail="Use the control panel on the mock origin.")
+
+
+def _local_session(request: Request) -> tuple[LiveMock, ActiveMock] | None:
+    session = request.scope.get("datathor.live")
+    if not session or not request.client or not is_loopback(request.client.host) or not is_loopback(request.url.hostname):
+        return None
+    return session
+
+
+def _live_summary(runtime: LiveMock, current: ActiveMock) -> JSONResponse:
+    return JSONResponse({**_summary(current.app), "runtime": runtime.describe(current)}, headers={"Cache-Control": "no-store"})
+
+
+def _invalid_spec(exc: SpecError) -> JSONResponse:
+    return JSONResponse({"ok": False, "problems": [{"path": path, "message": message} for path, message in exc.problems]}, status_code=422)
+
+
+async def _switch(request: Request, *, restore: bool) -> JSONResponse:
+    session = _local_session(request)
+    if not session or not request.headers.get("origin"):
+        raise HTTPException(status_code=403, detail="Run specs from the dashboard on a local CLI server.")
+    if request.headers.get("content-type", "").partition(";")[0].strip().lower() != "application/json":
+        raise HTTPException(status_code=415, detail="Send the spec as application/json.")
+    runtime, _ = session
+    data = bytearray()
+    async for chunk in request.stream():
+        if len(data) + len(chunk) > MAX_SPEC_BYTES:
+            raise HTTPException(status_code=413, detail="Use a spec of 1 MiB or less in the dashboard.")
+        data.extend(chunk)
+
+    try:
+        current = await run_in_threadpool(runtime.switch, request.headers.get("x-datathor-revision"), None if restore else bytes(data))
+    except SwitchConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except SpecError as exc:
+        return _invalid_spec(exc)
+    return _live_summary(runtime, current)
 
 
 def build_router() -> APIRouter:
@@ -125,7 +168,16 @@ def build_router() -> APIRouter:
 
     @router.get("/api/summary")
     def summary(request: Request) -> JSONResponse:
-        return JSONResponse(_summary(request))
+        session = _local_session(request)
+        return _live_summary(*session) if session else JSONResponse(_summary(request.app))
+
+    @router.post("/api/run")
+    async def run(request: Request) -> JSONResponse:
+        return await _switch(request, restore=False)
+
+    @router.post("/api/restore")
+    async def restore(request: Request) -> JSONResponse:
+        return await _switch(request, restore=True)
 
     @router.get("/api/records/{entity}")
     def records(request: Request, entity: str, limit: int = PREVIEW_ROWS, offset: Annotated[int, Query(ge=0)] = 0) -> JSONResponse:
@@ -145,7 +197,7 @@ def build_router() -> APIRouter:
         except UnicodeDecodeError:
             return JSONResponse({"ok": False, "problems": [{"path": "<root>", "message": "the spec must use UTF-8"}]}, status_code=422)
         except SpecError as exc:
-            return JSONResponse({"ok": False, "problems": [{"path": path, "message": message} for path, message in exc.problems]}, status_code=422)
+            return _invalid_spec(exc)
         return JSONResponse(
             {
                 "ok": True,

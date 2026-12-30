@@ -12,6 +12,7 @@ import uvicorn
 from datathor.cli.errors import file_argument, show_error
 from datathor.cli.output import count_label
 from datathor.cli.terminal import TerminalFormatter
+from datathor.server.live import LiveMock, is_loopback
 from datathor.server.ui import UI_PREFIX
 
 if TYPE_CHECKING:
@@ -106,7 +107,8 @@ class DashboardServer(uvicorn.Server):
 
 
 def run_server(app: FastAPI, host: str, port: int) -> None:
-    server = DashboardServer(uvicorn.Config(app, host=host, port=port, log_level="warning"))
+    target = LiveMock(app) if is_loopback(host) else app
+    server = DashboardServer(uvicorn.Config(target, host=host, port=port, log_level="warning"))
     with suppress(KeyboardInterrupt):
         server.run()
     if not server.started:

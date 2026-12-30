@@ -68,13 +68,31 @@ Send requests to `/api/v1/tasks` to test authentication, filters and pagination.
 
 ## Build a spec from a response
 
-1. Open **Spec** and choose **From JSON**.
-2. Paste a sample response from the API docs. The sample stays in this browser tab.
-3. Set the GET path and record count. Use **Read from** to choose a list inside the response.
-4. Check the fields and routes in the preview. Choose **Download spec.json** or **Edit spec**.
+1. Open **Spec → From JSON**. Paste a response from your API docs or keep the example.
+2. Set the GET path and record count. Use **Read from** to choose a list inside the response.
+3. Review the preview. Choose **Edit spec** to adjust the fields or **Run spec** to start the mock.
+4. In **Endpoints**, choose **Send** for the first request. With the example, `GET /devices` returns ten devices under `items`.
 
-**Validate spec** sends the draft to the local server for checks. The running API stays the same.
-To run the download alongside it, open a terminal in the download directory.
+The sample stays in your browser tab. **Run spec** sends the generated spec to the local server.
+Every client on this port now uses the new routes. The seed stays the same. Check the base URL in the header before you update your client.
+
+## Restore the original mock
+
+Choose **Restore demo** in the header. If you started with a file, the button shows the original mock’s name.
+Each temporary mock starts with its own records and no tokens or pending faults.
+Restoring the original mock brings back its records, tokens and pending faults.
+
+Changes stay in memory. Restarting the server loads the demo or the file you pass to `serve`.
+Choose **Download spec.json** to keep a copy of your spec.
+
+## Limits
+
+**Run spec** requires `datathor serve` on a loopback address such as `127.0.0.1`.
+The dashboard can run a UTF-8 spec up to 1 MiB with at least one endpoint.
+The estimated maximum must fit within 250,000 values, including list items and fields in embedded records.
+Limit entity names and slug prefixes to 1,024 characters each. Set numeric ID widths to 1,024 digits or fewer.
+
+For a larger spec or a separate server, download the spec and run this command in the download directory.
 
 ```bash
 datathor serve spec.json --port 0
@@ -84,8 +102,10 @@ Use the new API base URL from the terminal. You can also [build a spec in the CL
 
 ## Save and check a spec
 
-In **Spec**, open **Editor**. Choose **Load current spec** or paste a draft. Edit the JSON and choose **Validate spec**.
-If the spec passes validation, choose **Download spec.json** to save the draft.
+In **Spec → Editor**, choose **Load current spec** or paste a draft.
+Choose **Validate spec** to check the draft without changing the running API. After validation, choose **Download spec.json** to save it.
+**Run spec** checks the draft and starts the mock. If validation or generation fails, the current mock stays active.
+
 To save the active spec to a new file, use the control API. The export preserves bare and wrapped responses for single records.
 
 ```bash
@@ -116,11 +136,13 @@ The unchanged starter spec returns this result.
 An invalid spec returns `422`. Read `problems[].path` to find the field and `problems[].message` to see the error.
 For example, `entities.0.count` points to the row count of the first entity. Set it to a nonnegative integer.
 
-Validation leaves the running dataset unchanged. Stop the server and run `datathor serve draft.json --port 9999 --seed 42` to apply the changes.
-
 ## Control API
 
-If the control API returns `403` in a browser, check the origin. Use the same scheme, host and port as the mock.
+If the control API returns `403`, check that the dashboard uses the same scheme, host and port as the mock.
+
+For `run` and `restore`, send `Content-Type: application/json` and an `Origin` header that matches the local server.
+The browser supplies `Origin` automatically. Set `X-Datathor-Revision` to `runtime.revision` from the latest summary.
+After a `409`, check the active mock and revision again before retrying.
 
 | Route | Result |
 |---|---|
@@ -129,6 +151,8 @@ If the control API returns `403` in a browser, check the origin. Use the same sc
 | `GET /_datathor/api/records/{entity}` | Read up to 50 rows with `limit` and `offset`. |
 | `GET /_datathor/api/spec` | Export the current spec as JSON. |
 | `POST /_datathor/api/validate` | Check a JSON spec. |
+| `POST /_datathor/api/run` | Send the spec as JSON to switch mocks. |
+| `POST /_datathor/api/restore` | Send `{}` to resume the original mock. |
 | `GET /_datathor/api/faults` | List pending faults and their remaining uses. |
 | `POST /_datathor/api/faults` | [Add a fault](Make-the-API-Fail.md). |
 | `DELETE /_datathor/api/faults` | Clear all pending faults on this server. |

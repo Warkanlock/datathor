@@ -11,6 +11,7 @@ Use the latest release or the current main branch when you check a fix.
 
 - Keep the default address `127.0.0.1`. Use a separate process for each test job.
 - Anyone who can reach the control panel can read the spec and generated rows and change faults.
+- On a loopback address, the CLI also lets local users switch the active mock for all clients on that port.
 - Use synthetic input and disposable credentials. Authentication, token lifetimes, and cursors simulate a client protocol.
 - Review specs before loading them. Large counts and nested embeds can consume memory.
 - Write fixtures to a dedicated directory. The generator can overwrite files with matching names.

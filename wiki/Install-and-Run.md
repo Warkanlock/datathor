@@ -18,7 +18,11 @@ Ctrl+C to stop
 Open the **Dashboard** URL in your browser. Use **API base** for your client. The **Endpoints** tab handles authentication for you.
 Select `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**. Choose **Next page** to request the next three tasks.
 
-To try the HTTP calls, leave the demo running and skip to step 4. To edit the API, stop the demo with `Ctrl+C` and follow steps 1 through 3.
+To [run your own mock](Control-the-Mock.md), paste a response in **Spec → From JSON** and choose **Run spec**.
+Choose **Restore demo** to return to the tasks API.
+
+To try the HTTP calls, leave the demo running and skip to step 4.
+To work from a spec file, stop the demo with `Ctrl+C` and follow steps 1 through 3.
 
 ## 1. Install the command
 
@@ -33,7 +37,7 @@ Run `datathor --help` to list the commands. Use `datathor serve --help` to see t
 Set `NO_COLOR=1` for plain help, startup messages and errors. Redirected output uses plain text automatically.
 
 If your shell cannot find `datathor`, run `uv tool update-shell` and open a new terminal.
-To repeat the demo with version `0.4.9`, run `uvx datathor==0.4.9 serve --seed 42`.
+To repeat the demo with version `0.4.10`, run `uvx datathor==0.4.10 serve --seed 42`.
 
 ## 2. Create and check the spec
 

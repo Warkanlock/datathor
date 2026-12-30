@@ -11,12 +11,13 @@ uvx datathor serve --seed 42
 Once the server starts, open the **Dashboard** URL printed in your terminal. In **Endpoints**, choose `GET /api/v1/tasks`, set **Page size** to `3` and choose **Send**.
 Choose **Next page** to move from `task-0001` to `task-0004`, then **Previous** to return to the first page.
 
-To try your own response, open **Spec** and choose **From JSON** in the [dashboard](Control-the-Mock.md).
-Press `Ctrl+C` to stop the demo before you start another server on the same port.
+In **Spec → From JSON**, paste a response from your API docs and choose **Run spec**.
+The [dashboard](Control-the-Mock.md) opens **Endpoints**. Choose **Send** to see the generated records or **Restore demo** to return to the tasks API.
 
 ## Define a route
 
-To serve your own data, save this spec as `devices.json`. Each `GET /devices` request returns three devices with an ID and a region.
+To try a complete spec, paste this JSON into **Spec → Editor** and choose **Run spec**.
+Each `GET /devices` request returns three devices with an ID and a region.
 
 ```json
 {
@@ -38,6 +39,7 @@ Change `count` to generate more devices. See [Write a spec](Write-a-Spec.md) to 
 
 ## Run the server
 
+To run the same mock from a file, save the JSON above as `devices.json`. Stop the demo with `Ctrl+C`.
 Install the CLI once from [PyPI](https://pypi.org/project/datathor/). Run the last two commands in the directory that contains `devices.json`.
 
 ```bash

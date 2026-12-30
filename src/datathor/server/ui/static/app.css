@@ -67,6 +67,10 @@ header { background: white; border-bottom: 1px solid var(--line); }
 .brand { font-size: 25px; font-weight: 700; letter-spacing: -.065em; gap: 8px; }
 .mock { font-size: 16px; font-weight: 550; letter-spacing: -.02em; }
 .mock::before { content: "/"; color: #a09f96; margin-right: 13px; }
+#restore-spec { padding: 6px 9px; font-size: 13px; background: var(--soft); }
+#restore-spec span, .mock { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+#restore-spec:hover:enabled { color: var(--rust); background: #ffebe1; }
+#restore-spec svg, .primary svg { width: 16px; }
 .connection { margin-left: auto; font: 13px var(--mono); }
 #copy-url { padding: 7px; gap: 10px; font-size: inherit; font-weight: 450; }
 #copy-url svg { width: 15px; color: var(--muted); }
@@ -172,7 +176,7 @@ dd, #spec-out { font: 14px/1.6 var(--mono); }
   border-radius: 8px; padding: 9px 16px; box-shadow: 0 4px 8px #0002; z-index: 2;
 }
 
-/* Turn an example response into a draft without changing the running API. */
+/* Spec editor and response builder */
 .spec-head { justify-content: flex-start; gap: 20px; margin-bottom: 24px; }
 .spec-head h1 { margin: 0; }
 .spec-modes { display: flex; gap: 4px; padding: 4px; border-radius: 10px; background: #e8e7e2; }
@@ -209,6 +213,13 @@ dd, #spec-out { font: 14px/1.6 var(--mono); }
 #builder-error, #spec-notes { color: var(--rust); }
 #spec-notes { margin: 4px 0 0; padding-left: 18px; max-height: 100px; overflow: auto; }
 .spec-actions { justify-content: space-between; gap: 16px; margin-top: 24px; flex-wrap: wrap; }
+.spec-actions p, #draft-hint { flex: 1 1 240px; font-size: 14px; }
+.spec-buttons { display: flex; gap: 10px; }
+:is(#run-spec,#run-draft,#restore-spec)[aria-busy=true] { cursor: progress; }
+[aria-busy=true] > svg { border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; height: 16px; animation: turn 1s linear infinite; }
+[aria-busy=true] > svg use { display: none; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { [aria-busy=true] > svg { animation: none; } }
 .spec-actions strong { display: block; font-size: 14px; font-weight: 600; }
 #copy-run { padding: 6px; margin-left: -6px; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; }
 #copy-run:hover { color: var(--ink); }
@@ -253,7 +264,7 @@ dd, #spec-out { font: 14px/1.6 var(--mono); }
   .spec-panes .inspector { margin-top: 12px; }
   #spec-preview, #sample-response, #preview-placeholder { height: 240px; padding: 12px; font-size: 13px; }
   .spec-feedback { grid-row: 1; }
-  #spec-editor .section-head p { width: 100%; }
+  #spec-editor #draft-hint { flex-basis: 100%; }
   .bar { justify-content: flex-start; }
 }
 @media (max-width: 620px) {
@@ -274,7 +285,10 @@ dd, #spec-out { font: 14px/1.6 var(--mono); }
   #record-path { width: 100%; flex: none; max-width: none; }
   .spec-modes button { font-size: 13px; padding: 8px; }
   #copy-run { font-size: 12px; }
-  #download-spec { width: 100%; }
+  .spec-buttons { width: 100%; }
+  .spec-buttons button { padding-inline: 8px; font-size: 13px; flex: auto; }
+  #spec-editor .section-head button { flex: auto; }
+  #restore-spec { margin-left: auto; padding: 7px; font-size: 12px; }
   #query-field { flex-basis: 100%; order: 1; }
   #size-field { flex: 1; }
   .tools, .page-links { gap: 0 14px; padding-inline: 12px; }

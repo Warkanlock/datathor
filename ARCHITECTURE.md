@@ -26,7 +26,7 @@ flowchart LR
 | [Spec](src/datathor/spec/) | Expand shorthand, check field types and relationships, and report paths that cannot carry a full page. | [Spec tests](tests/spec/) |
 | [Generator](src/datathor/generate/) | Generate rows in dependency order. Keep embedded children in their parent row. | [Generator tests](tests/generate/) |
 | [Server](src/datathor/server/) | Check authentication, claim one fault, select rows, and build a response. | [Server tests](tests/server/) |
-| [Control panel](src/datathor/server/ui/) | Read app state, validate drafts, and manage faults under `/_datathor`. | [Route tests](tests/server/ui/test_routes.py) |
+| [Control panel](src/datathor/server/ui/) | Read app state, check and run drafts, and manage faults under `/_datathor`. | [Route tests](tests/server/ui/test_routes.py) |
 | [Client](src/datathor/client/) | Walk pages through a function that sends one request and returns a decoded body. | [Client tests](tests/client/) |
 | [Importer](src/datathor/importers/) | Read an entity list. Return a validated skeleton and a list of gaps. | [Import tests](tests/importers/) |
 | [CLI](src/datathor/cli/) | Parse command options, call the library, and print diagnostics. | [Command tests](tests/test_cli.py) |
@@ -118,12 +118,21 @@ The wheel includes the [ES modules, stylesheet, fonts and logo](src/datathor/ser
 - `app.js` loads the spec summary and handles navigation.
 - `explorer.js` builds the request form from the active routes and displays the cURL command and response.
 - `api.js` sends requests to the same origin, handles mock authentication and reads page continuations.
-- `views.js` renders Records, Faults, Spec and Overview and provides shared display helpers.
+- `views.js` renders Records, Faults and Overview and provides shared display helpers.
+- `spec-editor.js` handles sample responses, drafts, validation and activation.
 
 The **Endpoints** tab uses the same routes as an external client, so a matching request can consume a pending fault.
 The **Records** tab reads the dataset through the control API, bypassing mock authentication and faults.
 Exporting a spec preserves whether a single route returns a bare or wrapped record.
 The **Spec** tab processes sample JSON in the browser. **Validate spec** sends the draft to the local server.
 Validation leaves the running dataset unchanged.
+
+On a loopback address, `datathor serve` wraps the original app in [`LiveMock`](src/datathor/server/live.py).
+It accepts one switch at a time and rejects stale revisions from other tabs.
+**Run spec** sends the spec to the server. The server validates it, generates records with the original seed and builds a separate app.
+Only a successful build changes which app handles new requests. Requests in progress finish on the app that accepted them.
+Each temporary app starts with its own empty token registry and fault store.
+**Restore** returns to the original app, including its records, tokens and pending faults. The server never rewrites the spec file.
+Python callers that use `build_app` keep a single app.
 
 See the [design decisions](docs/review.md), [security scope](SECURITY.md), and [contribution guide](CONTRIBUTING.md).

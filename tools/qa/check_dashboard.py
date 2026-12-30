@@ -69,6 +69,8 @@ def server(url: str | None = None, *spec: str) -> Iterator[str]:
 
 def require_starter(page: Page, url: str) -> None:
     summary = page.request.get(f"{url}/api/summary", fail_on_status_code=True, max_redirects=0).json()
+    if not summary.get("runtime") or summary["runtime"]["modified"]:
+        raise ValueError("Start a fresh demo on the loopback address before testing spec changes.")
     routes = [endpoint["url"] for endpoint in summary["endpoints"]]
     if summary["name"] != "demo" or summary["seed"] != 42 or routes != ["/api/v1/projects", "/api/v1/tasks", "/api/v1/tasks/{taskId}"]:
         raise ValueError("Start a dedicated demo with datathor serve --seed 42")
@@ -201,6 +203,7 @@ def check_builder(page: Page, url: str, calls: list[str]) -> None:
     expect(page.locator("#builder-error")).to_contain_text("Line 1")
     expect(download).to_be_disabled()
     expect(edit).to_be_disabled()
+    expect(page.locator("#run-spec")).to_be_disabled()
     expect(preview).to_be_empty()
     sample.fill('{"items":[{"id":5}],"data":{"results":[{"id":6,"label":"private-sample"}]}}')
     page.locator("#record-path").select_option("data.results")
@@ -244,6 +247,83 @@ def check_builder(page: Page, url: str, calls: list[str]) -> None:
     assert page.request.get(f"{url}/api/spec").json() == running
 
 
+def check_live_spec(page: Page, url: str, calls: list[str]) -> None:
+    origin = url.removesuffix("/_datathor")
+    original = page.request.get(f"{url}/api/summary").json()
+    preview = json.loads(page.locator("#spec-preview").inner_text())
+    sample = page.locator("#sample-response").input_value()
+    editor = page.locator("#spec-editor-mode")
+    draft = page.locator("#spec-in")
+    restore = page.locator("#restore-spec")
+
+    editor.click()
+    draft.fill("{}")
+    page.locator("#run-draft").click()
+    expect(page.locator("#problem")).to_be_visible()
+    expect(draft).to_have_value("{}")
+    assert page.request.get(f"{url}/api/summary").json() == original
+    check_width(page)
+
+    page.locator("#spec-builder-mode").click()
+    calls.clear()
+    with page.expect_request(f"{url}/api/run") as event:
+        page.locator("#run-spec").click()
+    expect(restore).to_be_visible()
+    try:
+        assert event.value.post_data_json == preview
+        expect(page.locator("#tab-endpoints")).to_be_visible()
+        expect(page.locator("#problem")).to_be_hidden()
+        expect(page.locator("#mock")).to_have_text("widgets")
+        expect(page.locator("#seed")).to_have_text("42")
+        expect(page.locator("#base-url")).to_have_text(origin)
+        expect(page.locator("#path")).to_have_text("/v1/widgets")
+        expect(page.locator("#endpoints [data-hit]")).to_have_count(1)
+        expect(page.locator("#endpoint-out")).to_contain_text("curl")
+        assert f"{origin}/v1/widgets" not in calls
+        check_width(page)
+
+        page.locator("#send").click()
+        expect(page.locator("#result-status")).to_contain_text("200")
+        response = json.loads(page.locator("#endpoint-out").inner_text())
+        assert response == page.request.get(f"{origin}/v1/widgets", fail_on_status_code=True).json()
+        rows = response["data"]["results"]
+        assert len(rows) == 4
+        open_tab(page, "records")
+        expect(page.locator("#entity-pick")).to_have_value("widgets")
+        expect(page.locator("#records-out")).to_contain_text(rows[0]["label"])
+        open_tab(page, "faults")
+        expect(page.locator("#f-path")).to_have_value("/v1/widgets")
+        open_tab(page, "overview")
+        expect(page.locator("#entities")).to_contain_text("widgets")
+        expect(page.locator("#auth")).not_to_contain_text("/oauth/token")
+        check_width(page)
+
+        open_tab(page, "spec")
+        expect(page.locator("#sample-response")).to_have_value(sample)
+        expect(draft).to_have_value("{}")
+        editor.click()
+        preview.update(name="edited", base_path="/mock")
+        draft.fill(json.dumps(preview))
+        page.locator("#run-draft").click()
+        expect(page.locator("#mock")).to_have_text("edited")
+        expect(page.locator("#base-url")).to_have_text(origin + "/mock")
+        expect(page.locator("#path")).to_have_text("/mock/v1/widgets")
+        page.locator("#send").click()
+        expect(page.locator("#result-status")).to_contain_text("200")
+        assert json.loads(page.locator("#endpoint-out").inner_text()) == response
+    finally:
+        restore.click()
+        expect(page.locator("#mock")).to_have_text("demo")
+
+    expect(restore).to_be_hidden()
+    expect(page.locator("#base-url")).to_have_text(origin + "/api/v1")
+    expect(page.locator("#endpoints [data-hit]")).to_have_count(3)
+    require_starter(page, url)
+    page.locator("#send").click()
+    expect(page.locator("#endpoint-out")).to_contain_text("task-0001")
+    check_width(page)
+
+
 def check_paging_styles(page: Page, url: str) -> None:
     page.goto(url)
     routes = page.request.get(f"{url}/api/summary").json()["endpoints"]
@@ -278,7 +358,7 @@ def check_paging_styles(page: Page, url: str) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Check the dashboard in Chrome. This adds and consumes a one-shot /tasks rate limit at each viewport.")
+    parser = argparse.ArgumentParser(description="Check the dashboard in Chrome. This adds a one-shot rate limit, runs temporary specs and restores the demo.")
     parser.add_argument("url", nargs="?", type=dashboard_url, help="Reuse a dedicated local datathor serve --seed 42 instance. By default the check starts and stops its own demo.")
     args = parser.parse_args()
     with server(args.url) as url, sync_playwright() as playwright:
@@ -299,6 +379,7 @@ def main() -> None:
             check_fault(page)
             check_spec(page)
             check_builder(page, url, calls)
+            check_live_spec(page, url, calls)
             if errors:
                 raise ValueError(f"Browser errors at {width}px: {errors}")
             page.close()
