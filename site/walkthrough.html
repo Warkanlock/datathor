@@ -247,7 +247,7 @@ curl -siS 'http://127.0.0.1:9999/api/v1/tasks?page-size=3' \
       <section id="limits" aria-labelledby="limits-title">
         <h3 class="heading-6" id="limits-title">Limits</h3>
         <p>Benchmark timings exclude the network and server startup.</p>
-        <p>The dashboard has no login. Anyone who can reach it can read records and schedule failures. Use synthetic data and keep the default address <code>127.0.0.1</code>.</p>
+        <p>The dashboard has no login. Anyone who can reach it can read records and schedule failures. On loopback, they can also read, change or delete saved specs. Use synthetic data and keep the default address <code>127.0.0.1</code>.</p>
       </section>
       <div class="actions button-sm"><a class="text-link" href="./measurements.csv" download><svg class="icon" aria-hidden="true"><use href="./icons.svg#download-simple"></use></svg> Download CSV</a><a class="text-link" href="./guides/Measure-Performance.html">Run the benchmark <svg class="icon" aria-hidden="true"><use href="./icons.svg#arrow-up-right"></use></svg></a></div>
     </section>

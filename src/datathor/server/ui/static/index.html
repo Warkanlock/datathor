@@ -135,6 +135,7 @@
         <div class="spec-modes" role="group" aria-label="Spec tools">
           <button id="spec-editor-mode" aria-pressed="true" aria-controls="spec-editor">Editor</button>
           <button id="spec-builder-mode" aria-pressed="false" aria-controls="spec-builder"><svg aria-hidden="true"><use href="#routes"/></svg>From JSON</button>
+          <button id="spec-saved-mode" aria-pressed="false" aria-controls="spec-saved" hidden>Saved</button>
         </div>
       </div>
 
@@ -144,6 +145,7 @@
           <button class="outline" id="spec-load-current">Load current spec</button>
           <button class="outline" id="save-draft" hidden>Download spec.json</button>
           <button class="primary" id="spec-check">Validate spec</button>
+          <button class="outline" id="save-editor" hidden disabled>Save</button>
           <button class="primary" id="run-draft" aria-describedby="draft-hint" hidden disabled><svg aria-hidden="true"><use href="#play"/></svg>Run spec</button>
         </div>
         <textarea aria-label="Spec JSON" id="spec-in" spellcheck="false" placeholder='{"name": "demo", …}'></textarea>
@@ -204,9 +206,32 @@
           <p id="run-hint" hidden></p>
           <div class="spec-buttons">
             <button class="primary" id="download-spec" disabled><svg aria-hidden="true"><use href="#download"/></svg>Download spec.json</button>
+            <button class="outline" id="save-preview" hidden disabled>Save</button>
             <button class="primary" id="run-spec" aria-describedby="run-hint" hidden disabled><svg aria-hidden="true"><use href="#play"/></svg>Run spec</button>
           </div>
         </div>
+      </div>
+
+      <div id="spec-saved" hidden>
+        <div class="section-head">
+          <p id="saved-hint" hidden></p>
+          <p id="saved-empty" hidden>No saved specs yet. Save the running mock or a draft to use it again after a restart.</p>
+          <button id="save-current" class="outline"><svg aria-hidden="true"><use href="#db"/></svg>Save current</button>
+        </div>
+        <ul id="saved-list" aria-label="Saved specs"></ul>
+        <template id="saved-row">
+          <li>
+            <div>
+              <strong></strong><span class="valid" hidden>Running</span>
+              <p></p>
+            </div>
+            <div class="spec-buttons" role="group">
+              <button data-action="run" aria-describedby="saved-hint" class="primary"><svg aria-hidden="true"><use href="#play"/></svg>Run</button>
+              <button data-action="edit" class="outline">Edit</button>
+              <button data-action="delete">Delete</button>
+            </div>
+          </li>
+        </template>
       </div>
     </section>
 
@@ -217,6 +242,18 @@
       <h2>Authentication</h2><dl id="auth"></dl>
     </section>
   </main>
+  <dialog id="save-spec-dialog" aria-labelledby="save-title">
+    <form id="save-spec-form">
+      <h2 id="save-title">Save spec</h2>
+      <label>Name<input id="saved-name" required autocomplete="off" spellcheck="false" aria-describedby="save-hint" autofocus></label>
+      <p id="save-hint"></p>
+      <p id="save-error" class="warning" role="alert" hidden></p>
+      <div class="spec-buttons">
+        <button type="button" id="cancel-save">Cancel</button>
+        <button class="primary" id="confirm-save">Save</button>
+      </div>
+    </form>
+  </dialog>
   <div id="notice" role="status"></div>
 </body>
 </html>

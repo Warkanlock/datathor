@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.11
+
+- Save a draft, a spec from a sample response or the running mock. Each entry includes the active seed.
+- Open **Spec → Saved** to run, edit or delete a spec. You can switch mocks on the same port, even after a restart.
+- The first save creates `~/.datathor/specs.sqlite3`. Set `DATATHOR_HOME` to use a different directory.
+
 ## 0.4.10
 
 - Choose **Run spec** in **Spec → From JSON** or **Editor** to switch APIs on the same port with the same seed.

@@ -47,6 +47,9 @@ Anyone who can reach the dashboard can read the records and schedule faults.
 3. In **Endpoints**, choose **Send**. The response contains five generated tasks under `items`.
 
 The mock uses the same port and seed. Use the base URL in the dashboard header for your client.
+To keep this mock, open [**Spec → Saved**](https://blog.ignaciobrasca.com/datathor/guides/Control-the-Mock.html#save-and-switch-specs), choose **Save current** and enter a name.
+After a restart, choose **Run** beside that name to regenerate the records with the saved seed.
+
 Choose **Restore demo** before trying the terminal examples below.
 
 ### Read a task from the terminal

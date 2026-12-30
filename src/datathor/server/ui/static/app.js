@@ -22,8 +22,8 @@ async function start() {
     $("seed").textContent = summary.seed;
     $("base-url").textContent = location.origin + summary.base_path;
     $("signal").classList.add("ready");
-    updateEditor(summary, session.signal);
     views = dashboardViews(summary, session.signal);
+    views.spec = updateEditor(summary, session.signal);
     explorer(summary, views.faults, session.signal);
   }
 

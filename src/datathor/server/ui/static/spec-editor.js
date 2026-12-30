@@ -1,29 +1,29 @@
 import { control } from "./api.js";
 import { $, copy, displayCode, element, problem } from "./views.js";
+import { specLibrary } from "./spec-library.js";
 import "./response-builder.js";
 
 export function specEditor(activate) {
   const draft = $("spec-in");
   const output = $("spec-out");
   const save = $("save-draft");
-  const editor = $("spec-editor");
-  const builder = $("spec-builder");
+  const modes = [...document.querySelectorAll(".spec-modes button")];
   const fromJSON = $("spec-builder-mode");
-  const edit = $("spec-editor-mode");
+  const saved = $("spec-saved-mode");
+  const saveEditor = $("save-editor");
   const run = $("run-spec");
   const runDraft = $("run-draft");
   const restore = $("restore-spec");
   let initialized = false;
-  let signal;
+  let editing, signal;
 
-  async function switchMock(button, revision, body) {
-    const restoring = button === restore;
+  async function switchMock(button, revision, path, body) {
     $("problem").hidden = true;
     $("tab-spec").inert = true;
     restore.disabled = button.disabled = true;
     button.setAttribute("aria-busy", "true");
     try {
-      const summary = await control(restoring ? "/restore" : "/run", {
+      const summary = await control(path, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Datathor-Revision": String(revision) },
         body,
@@ -39,25 +39,27 @@ export function specEditor(activate) {
     }
   }
 
-  function selectBuilder(active) {
+  function selectMode(name) {
     $("problem").hidden = true;
-    editor.hidden = active;
-    builder.hidden = !active;
-    fromJSON.setAttribute("aria-pressed", String(active));
-    edit.setAttribute("aria-pressed", String(!active));
+    for (const button of modes) {
+      const panel = $(button.getAttribute("aria-controls"));
+      panel.hidden = panel.id !== "spec-" + name;
+      button.setAttribute("aria-pressed", String(!panel.hidden));
+    }
   }
 
-  function openDraft(text, source) {
+  function openDraft(text, source, entry) {
     if (draft.value.trim() && draft.value !== text && !confirm(`Replace your draft with the ${source} spec?`)) return;
+    editing = entry;
     draft.value = text;
     draft.dispatchEvent(new Event("input"));
-    selectBuilder(false);
+    selectMode("editor");
     draft.setSelectionRange(0, 0);
     draft.focus();
     draft.scrollTop = 0;
   }
 
-  edit.onclick = () => selectBuilder(false);
+  $("spec-editor-mode").onclick = () => selectMode("editor");
   fromJSON.onclick = async () => {
     if (!initialized) {
       fromJSON.disabled = true;
@@ -76,13 +78,14 @@ export function specEditor(activate) {
         fromJSON.disabled = false;
       }
     }
-    selectBuilder(true);
+    selectMode("builder");
   };
 
   save.onclick = () => window.datathorBuilder.download(draft.value.trimEnd());
   $("tab-spec").oninput = () => { $("problem").hidden = true; };
   draft.oninput = () => {
-    runDraft.disabled = !draft.value.trim();
+    saveEditor.disabled = runDraft.disabled = !draft.value.trim();
+    if (saveEditor.disabled) editing = undefined;
     save.hidden = true;
     output.replaceChildren();
   };
@@ -112,23 +115,39 @@ export function specEditor(activate) {
     } catch (error) { if (error.name !== "AbortError") problem(error); }
   };
 
-  return ({ name, runtime }, activeSignal) => {
+  return (summary, activeSignal) => {
     signal = activeSignal;
+    const { name, runtime } = summary;
     if (!runtime) return;
     $("run-command").hidden = true;
     $("run-hint").hidden = run.hidden = runDraft.hidden = false;
     const hint = runtime.modified
-      ? `Replaces ${name}. You can still restore ${runtime.original}.`
-      : `Temporarily replaces ${name} on this port.`;
-    $("draft-hint").textContent = $("run-hint").textContent = hint;
+      ? `Run replaces ${name}. You can restore ${runtime.original}.`
+      : `Run temporarily replaces ${name} on this port.`;
+    $("draft-hint").textContent = $("run-hint").textContent = $("saved-hint").textContent = hint;
     for (const button of [$("spec-check"), $("download-spec")]) {
       button.classList.replace("primary", "outline");
     }
     restore.hidden = !runtime.modified;
     restore.querySelector("span").textContent = "Restore " + runtime.original;
     restore.title = "Restore " + runtime.original;
-    restore.onclick = () => switchMock(restore, runtime.revision, "{}");
-    run.onclick = () => switchMock(run, runtime.revision, $("spec-preview").textContent);
-    runDraft.onclick = () => switchMock(runDraft, runtime.revision, draft.value);
+    restore.onclick = () => switchMock(restore, runtime.revision, "/restore", "{}");
+    run.onclick = () => switchMock(run, runtime.revision, "/run", $("spec-preview").textContent);
+    runDraft.onclick = () => switchMock(runDraft, runtime.revision, "/run", draft.value);
+
+    const library = specLibrary(summary, signal, {
+      edit: entry => openDraft(entry.spec, "saved", entry),
+      run: (button, entry) => switchMock(button, runtime.revision, "/specs/" + entry.id + "/run", JSON.stringify({ version: entry.version })),
+      show: () => saved.click(),
+    });
+    saved.hidden = saveEditor.hidden = $("save-preview").hidden = false;
+    saveEditor.onclick = () => library.save(draft.value, editing, entry => { editing = entry; });
+    $("save-preview").onclick = () => library.save($("spec-preview").textContent);
+    $("save-current").onclick = () => library.save(undefined, runtime.saved);
+    saved.onclick = () => {
+      selectMode("saved");
+      library.refresh();
+    };
+    return () => { if (!$("spec-saved").hidden) library.refresh(); };
   };
 }

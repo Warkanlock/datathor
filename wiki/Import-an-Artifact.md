@@ -55,7 +55,9 @@ printf '%s\n' '{"id":7,"title":"Review draft"}' | datathor infer - --path /tasks
 
 With the server running, you can try another sample in the [dashboard](Control-the-Mock.md).
 Open **Spec → From JSON**, paste the response, set the route and choose **Run spec**.
-Choose **Send** in **Endpoints** to inspect the new response. Stop the server with `Ctrl+C` before reusing port 9999.
+Choose **Send** in **Endpoints** to inspect the new response.
+To keep a spec without running it, choose **Save** in **From JSON**. Run it later from **Spec → Saved**.
+Stop the server with `Ctrl+C` before reusing port 9999.
 
 ## Start with a field list
 

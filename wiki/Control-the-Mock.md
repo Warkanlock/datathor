@@ -76,19 +76,36 @@ Send requests to `/api/v1/tasks` to test authentication, filters and pagination.
 The sample stays in your browser tab. **Run spec** sends the generated spec to the local server.
 Every client on this port now uses the new routes. The seed stays the same. Check the base URL in the header before you update your client.
 
+## Save and switch specs
+
+1. Open **Spec → Saved** and choose **Save current** to keep the running mock.
+2. Enter a name such as `Devices` and choose **Save**. Use 1 to 80 printable characters. Names must be unique regardless of case.
+3. In **From JSON** or **Editor**, choose **Save** to store another spec without changing the running mock.
+4. Open **Saved** to compare names, seeds and endpoint counts. Choose **Run** to switch mocks on the same port.
+
+Datathor generates fresh records with the saved seed. Restarting the server loads the demo or the file you pass to `serve`.
+Your saved mocks remain available in **Spec → Saved**.
+
+Choose **Edit** to open a copy in the editor. Save under a new name or confirm replacement of the existing entry.
+To remove an entry, choose **Delete** and confirm. Changing or deleting a saved spec leaves the active mock running.
+
+Each save stores the spec and the current seed. To keep a saved seed when editing, run that entry first.
+The library excludes the sample, generated records, issued tokens and pending faults.
+The first save creates `~/.datathor/specs.sqlite3`. The same user can access saved specs from other working directories and ports.
+Set `DATATHOR_HOME` to a different directory before starting datathor to use a separate library.
+
 ## Restore the original mock
 
 Choose **Restore demo** in the header. If you started with a file, the button shows the original mock’s name.
 Each temporary mock starts with its own records and no tokens or pending faults.
 Restoring the original mock brings back its records, tokens and pending faults.
 
-Changes stay in memory. Restarting the server loads the demo or the file you pass to `serve`.
-Choose **Download spec.json** to keep a copy of your spec.
-
 ## Limits
 
-**Run spec** requires `datathor serve` on a loopback address such as `127.0.0.1`.
-The dashboard can run a UTF-8 spec up to 1 MiB with at least one endpoint.
+To save or switch specs, start `datathor serve` on a loopback address such as `127.0.0.1`.
+Anyone with dashboard access on that port can read or change the library. Keep secrets out of specs.
+
+The dashboard can save and run a UTF-8 spec up to 1 MiB with at least one endpoint.
 The estimated maximum must fit within 250,000 values, including list items and fields in embedded records.
 Limit entity names and slug prefixes to 1,024 characters each. Set numeric ID widths to 1,024 digits or fewer.
 
@@ -100,10 +117,10 @@ datathor serve spec.json --port 0
 
 Use the new API base URL from the terminal. You can also [build a spec in the CLI](Import-an-Artifact.md).
 
-## Save and check a spec
+## Check and export a spec
 
 In **Spec → Editor**, choose **Load current spec** or paste a draft.
-Choose **Validate spec** to check the draft without changing the running API. After validation, choose **Download spec.json** to save it.
+Choose **Validate spec** to check the draft without changing the running API. After validation, choose **Download spec.json** to export a file.
 **Run spec** checks the draft and starts the mock. If validation or generation fails, the current mock stays active.
 
 To save the active spec to a new file, use the control API. The export preserves bare and wrapped responses for single records.
@@ -140,9 +157,9 @@ For example, `entities.0.count` points to the row count of the first entity. Set
 
 If the control API returns `403`, check that the dashboard uses the same scheme, host and port as the mock.
 
-For `run` and `restore`, send `Content-Type: application/json` and an `Origin` header that matches the local server.
-The browser supplies `Origin` automatically. Set `X-Datathor-Revision` to `runtime.revision` from the latest summary.
-After a `409`, check the active mock and revision again before retrying.
+For `run`, `restore` and all `specs` routes, set `X-Datathor-Revision` to `runtime.revision` from the latest summary.
+For writes to these routes, send `Content-Type: application/json` and an `Origin` header that matches the local server.
+The browser supplies `Origin` automatically. After a `409`, check the active mock and refresh the saved list before retrying.
 
 | Route | Result |
 |---|---|
@@ -156,3 +173,19 @@ After a `409`, check the active mock and revision again before retrying.
 | `GET /_datathor/api/faults` | List pending faults and their remaining uses. |
 | `POST /_datathor/api/faults` | [Add a fault](Make-the-API-Fail.md). |
 | `DELETE /_datathor/api/faults` | Clear all pending faults on this server. |
+
+### Saved specs API
+
+Use the `id` and `version` from the latest list of saved specs. For a draft, send `spec` as a string containing JSON.
+Omit `spec` to save the running mock. Both options use the active seed.
+For example, post `{"name":"Devices"}` to `/_datathor/api/specs` to save the active mock.
+To run version 1 of this entry, post `{"version":1}` to its `run` route.
+
+| Route | Result |
+|---|---|
+| `GET /_datathor/api/specs` | Read the `specs` array. Each entry has `id`, `name`, `version`, `seed`, `endpoints` and `updated`. |
+| `POST /_datathor/api/specs` | Send `name` and an optional `spec` to create an entry. |
+| `GET /_datathor/api/specs/{id}` | Read the entry with its `spec` text. |
+| `PUT /_datathor/api/specs/{id}` | Send `version`, `name` and an optional `spec` to replace the entry. |
+| `DELETE /_datathor/api/specs/{id}` | Send `version` to delete the entry. |
+| `POST /_datathor/api/specs/{id}/run` | Send `version` to run the spec with its saved seed. |

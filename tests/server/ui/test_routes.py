@@ -42,6 +42,7 @@ def test_index_loads_the_local_dashboard(client: TestClient, url: str) -> None:
         ("views.js", "text/javascript"),
         ("explorer.js", "text/javascript"),
         ("spec-editor.js", "text/javascript"),
+        ("spec-library.js", "text/javascript"),
         ("spec-lint.js", "text/javascript"),
         ("response-spec.js", "text/javascript"),
         ("response-builder.js", "text/javascript"),

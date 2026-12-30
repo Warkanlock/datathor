@@ -2,21 +2,27 @@ from __future__ import annotations
 
 import json
 import re
+from contextlib import contextmanager
 from dataclasses import dataclass
 from ipaddress import ip_address
 from threading import Lock
 from typing import TYPE_CHECKING
 
+from datathor.server import library
+from datathor.server.library import ConflictError, SavedSpec
 from datathor.spec import SpecError, loads
 from datathor.spec.models import NUMERIC_FORMAT, SLUG_FORMAT, EmbedField, ListField, ObjectField
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from fastapi import FastAPI
     from starlette.datastructures import State
     from starlette.types import Receive, Scope, Send
 
     from datathor.spec.models import FieldSpec, Spec
 
+MAX_SPEC_BYTES = 1024 * 1024
 MAX_VALUES = 250_000
 MAX_ID_WIDTH = 1024
 
@@ -79,11 +85,17 @@ def _check_spec(spec: Spec) -> None:
     json.dumps(spec.model_dump(mode="json"), allow_nan=False)
 
 
+class SpecTooLargeError(Exception):
+    """The submitted or stored spec exceeds the dashboard limit."""
+
+
 def _prepare(body: bytes, seed: int) -> FastAPI:
     from datathor.generate import generate
     from datathor.generate.engine import GenerationError
     from datathor.server.app import build_app
 
+    if len(body) > MAX_SPEC_BYTES:
+        raise SpecTooLargeError
     try:
         spec = loads(body.decode("utf-8"))
         _check_spec(spec)
@@ -96,14 +108,19 @@ def _prepare(body: bytes, seed: int) -> FastAPI:
         raise SpecError([("<root>", "Cannot start this spec. Check the field ranges, ID formats and route paths.")]) from exc
 
 
-class SwitchConflictError(Exception):
-    """The request refers to an old mock or another switch is in progress."""
-
-
 @dataclass(frozen=True)
 class ActiveMock:
     app: FastAPI
     revision: int
+    body: bytes | None = None
+    saved: SavedSpec | None = None
+
+    def spec_bytes(self) -> bytes:
+        if self.body is not None:
+            return self.body
+        spec = self.app.state.spec
+        pretty = spec.model_dump_json(indent=2).encode("utf-8")
+        return pretty if len(pretty) <= MAX_SPEC_BYTES else spec.model_dump_json().encode("utf-8")
 
 
 class LiveMock:
@@ -124,19 +141,44 @@ class LiveMock:
             scope["datathor.live"] = (self, current)
         await current.app(scope, receive, send)
 
-    def describe(self, current: ActiveMock) -> dict[str, str | int]:
-        return {"original": self.original.state.spec.name, "modified": current.app is not self.original, "revision": current.revision}
+    def describe(self, current: ActiveMock) -> dict[str, object]:
+        info: dict[str, object] = {"original": self.original.state.spec.name, "modified": current.app is not self.original, "revision": current.revision}
+        if saved := current.saved:
+            info["saved"] = {"id": saved.id, "name": saved.name, "version": saved.version}
+        return info
 
-    def switch(self, revision: str | None, body: bytes | None) -> ActiveMock:
-        """Prepare a new app off the event loop. Only a complete app can replace the current one."""
+    @contextmanager
+    def _change(self, revision: int) -> Iterator[ActiveMock]:
         if not self._switching.acquire(blocking=False):
-            raise SwitchConflictError("Another spec is starting. Wait for it to finish and reload the dashboard.")
+            raise ConflictError("Another spec operation is in progress. Wait for it to finish and reload the dashboard.")
         try:
             current = self.active
-            if revision != str(current.revision):
-                raise SwitchConflictError("The running mock changed. Reload the dashboard before switching specs.")
-            app = self.original if body is None else _prepare(body, self.original.state.dataset.seed)
-            self.active = ActiveMock(app, current.revision + 1)
-            return self.active
+            if revision != current.revision:
+                raise ConflictError("The running mock changed. Reload the dashboard before continuing.")
+            yield current
         finally:
             self._switching.release()
+
+    def switch(self, revision: int, body: bytes | None, *, target: tuple[int, int] | None = None) -> ActiveMock:
+        """Only a complete app can replace the current one."""
+        with self._change(revision) as current:
+            saved = None
+            seed = current.app.state.dataset.seed
+            if target is not None:
+                saved, text = library.read_spec(*target)
+                body, seed = text.encode("utf-8"), saved.seed
+            app = self.original if body is None else _prepare(body, seed)
+            self.active = ActiveMock(app, current.revision + 1, body, saved)
+            return self.active
+
+    def save(self, revision: int, name: str, text: str | None, target: tuple[int, int] | None) -> SavedSpec:
+        with self._change(revision) as current:
+            seed = current.app.state.dataset.seed
+            body = current.spec_bytes() if text is None else text.encode("utf-8")
+            # Check that the saved copy can run before we replace a working spec.
+            candidate = _prepare(body, seed)
+            return library.save_spec(name, body.decode("utf-8"), seed, len(candidate.state.spec.endpoints), target)
+
+    def delete(self, revision: int, entry_id: int, version: int) -> None:
+        with self._change(revision):
+            library.delete_spec(entry_id, version)

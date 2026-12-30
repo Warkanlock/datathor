@@ -11,7 +11,7 @@ Use the latest release or the current main branch when you check a fix.
 
 - Keep the default address `127.0.0.1`. Use a separate process for each test job.
 - Anyone who can reach the control panel can read the spec and generated rows and change faults.
-- On a loopback address, the CLI also lets local users switch the active mock for all clients on that port.
+- On loopback, anyone with dashboard access can read, replace or delete saved specs and switch the active mock for all clients.
 - Use synthetic input and disposable credentials. Authentication, token lifetimes, and cursors simulate a client protocol.
 - Review specs before loading them. Large counts and nested embeds can consume memory.
 - Write fixtures to a dedicated directory. The generator can overwrite files with matching names.
@@ -20,6 +20,15 @@ Use the latest release or the current main branch when you check a fix.
 - Keep real client requests inside your test environment. Check the base URL and token URL before starting the client.
 
 The website serves static documentation. Your mock and its data stay on your machine.
+
+## Saved specs
+
+The dashboard saves the spec and seed on disk when you choose **Save** or **Save current**.
+A spec can contain fixed values and credentials. Keep secrets out of specs.
+The library excludes the input sample, generated records, issued tokens and pending faults.
+
+By default, servers under the same user account share `~/.datathor/specs.sqlite3`.
+Set `DATATHOR_HOME` to a private directory before starting each server to keep libraries separate.
 
 ## Dependency checks
 

@@ -224,6 +224,30 @@ dd, #spec-out { font: 14px/1.6 var(--mono); }
 #copy-run { padding: 6px; margin-left: -6px; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; }
 #copy-run:hover { color: var(--ink); }
 
+/* Saved specs */
+#spec-saved .section-head { justify-content: space-between; }
+#saved-hint, #saved-empty { font-size: 14px; flex: 1 1 150px; }
+#save-current { margin-left: auto; }
+#saved-list { list-style: none; margin: 0; padding: 0; }
+#saved-list li {
+  display: flex; align-items: center; gap: 12px; justify-content: space-between;
+  border-top: 1px solid var(--line); padding-block: 18px;
+}
+#saved-list strong { font-size: 17px; letter-spacing: -.025em; font-weight: 620; }
+#saved-list .valid { margin-left: 10px; font-size: 13px; font-weight: 580; }
+#saved-list p { margin-top: 3px; font: 13px/1.6 var(--mono); }
+#saved-list .spec-buttons { flex: none; }
+#saved-list [data-action=delete] { color: var(--rust); }
+#saved-list [data-action=delete]:hover { background: #ffebe1; }
+#save-spec-dialog {
+  width: min(410px, 92%); padding: 24px; border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 10px 40px #21190c24; color: var(--ink);
+}
+#save-spec-dialog::backdrop { background: #1c1a164d; }
+#save-spec-dialog label { margin-top: 20px; }
+#save-spec-dialog p { margin-top: 8px; font-size: 14px; }
+#save-spec-dialog .spec-buttons { justify-content: flex-end; margin-top: 22px; }
+
 @media (min-width: 801px) and (max-height: 680px) {
   .top { padding: 10px 0 0; }
   nav button { padding-block: 9px; }
@@ -285,8 +309,15 @@ dd, #spec-out { font: 14px/1.6 var(--mono); }
   #record-path { width: 100%; flex: none; max-width: none; }
   .spec-modes button { font-size: 13px; padding: 8px; }
   #copy-run { font-size: 12px; }
-  .spec-buttons { width: 100%; }
-  .spec-buttons button { padding-inline: 8px; font-size: 13px; flex: auto; }
+  .spec-buttons { gap: 8px; }
+  .spec-actions .spec-buttons { width: 100%; }
+  .spec-buttons button { padding-inline: 10px; font-size: 13px; }
+  .spec-actions .spec-buttons button { flex: auto; padding-inline: 6px; }
+  #saved-list li { flex-direction: column; align-items: flex-start; }
+  #saved-list .spec-buttons { width: 100%; }
+  #saved-list [data-action=delete] { margin-left: auto; }
+  #saved-list p { font-size: 12px; }
+  #save-spec-dialog { padding: 20px; }
   #spec-editor .section-head button { flex: auto; }
   #restore-spec { margin-left: auto; padding: 7px; font-size: 12px; }
   #query-field { flex-basis: 100%; order: 1; }
@@ -307,5 +338,6 @@ dd, #spec-out { font: 14px/1.6 var(--mono); }
 @media (max-width: 380px) {
   .tools, .page-links { column-gap: 10px; }
   #variables label { flex-basis: 100%; }
+  .spec-actions .spec-buttons svg, .spec-modes svg { display: none; }
   .bar button { font-size: 12px; }
 }

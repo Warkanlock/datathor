@@ -308,8 +308,12 @@
           <dd>Start one mock per job and wait for a response. <a href="./guides/Make-the-API-Fail.html#fail-the-second-request">Set a fault</a> on a specific request. Datathor counts matching requests after authentication, including requests from the dashboard.</dd>
         </div>
         <div>
+          <dt class="heading-6">Can I reuse a mock after a restart?</dt>
+          <dd>In the local dashboard, open <a href="./guides/Control-the-Mock.html#save-and-switch-specs">Spec → Saved</a> and choose <strong>Save current</strong>. After a restart, choose <strong>Run</strong> to regenerate the records with the saved seed.</dd>
+        </div>
+        <div>
           <dt class="heading-6">Where does the mock store records?</dt>
-          <dd>Records stay in memory on your machine. The mock listens locally by default. Use synthetic data and check the <a href="./walkthrough.html#limits">dashboard access limits</a>.</dd>
+          <dd>Records stay in memory on your machine. The dashboard writes saved specs and seeds to disk. Use synthetic data and check the <a href="./walkthrough.html#limits">dashboard access limits</a>.</dd>
         </div>
         <div>
           <dt class="heading-6">Can I demo my app when the sandbox is down?</dt>

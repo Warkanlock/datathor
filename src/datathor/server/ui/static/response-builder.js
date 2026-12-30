@@ -14,7 +14,7 @@ function bindResponseBuilder({showJSON, bindClipboard, editSpec}) {
   const copy = byId("copy-spec");
   const download = byId("download-spec");
   const edit = byId("edit-spec");
-  const actions = [copy, download, edit, byId("run-spec")].filter(Boolean);
+  const actions = [copy, download, edit, byId("run-spec"), byId("save-preview")].filter(Boolean);
   const summary = byId("spec-summary");
   const error = byId("builder-error");
   const notes = byId("spec-notes");

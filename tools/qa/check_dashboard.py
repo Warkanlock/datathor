@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from contextlib import contextmanager
 from http.client import HTTPConnection
@@ -17,7 +19,7 @@ from playwright.sync_api import expect, sync_playwright
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from playwright.sync_api import Page
+    from playwright.sync_api import Browser, Locator, Page
 
 
 def dashboard_url(value: str) -> str:
@@ -46,7 +48,7 @@ def wait_for_demo(process: subprocess.Popen, port: int) -> None:
 
 
 @contextmanager
-def server(url: str | None = None, *spec: str) -> Iterator[str]:
+def server(url: str | None = None, *spec: str, home: str, seed: int = 42) -> Iterator[str]:
     if url:
         yield url
         return
@@ -54,8 +56,8 @@ def server(url: str | None = None, *spec: str) -> Iterator[str]:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
-    command = [sys.executable, "-m", "datathor.main", "serve", *spec, "--host", "127.0.0.1", "--port", str(port), "--seed", "42"]
-    with subprocess.Popen(command) as process:
+    command = [sys.executable, "-m", "datathor.main", "serve", *spec, "--host", "127.0.0.1", "--port", str(port), "--seed", str(seed)]
+    with subprocess.Popen(command, env=os.environ | {"DATATHOR_HOME": home}) as process:
         try:
             wait_for_demo(process, port)
             yield f"http://127.0.0.1:{port}/_datathor"
@@ -324,6 +326,105 @@ def check_live_spec(page: Page, url: str, calls: list[str]) -> None:
     check_width(page)
 
 
+def save_as(page: Page, button: str, name: str) -> None:
+    page.locator(button).click()
+    page.locator("#saved-name").fill(name)
+    check_width(page)
+    page.locator("#confirm-save").click()
+    expect(page.locator("#save-spec-dialog")).to_be_hidden()
+    expect(page.locator("#saved-list [data-saved-id]").filter(has_text=name)).to_be_visible()
+
+
+@contextmanager
+def saved_dashboard(browser: Browser, width: int, home: str, seed: int) -> Iterator[tuple[Page, str]]:
+    with server(home=home, seed=seed) as url, browser.new_page(reduced_motion="reduce", viewport={"width": width, "height": 844}) as page:
+        page.goto(url)
+        expect(page.locator("#seed")).to_have_text(str(seed))
+        open_tab(page, "spec")
+        page.locator("#spec-saved-mode").click()
+        yield page, url
+        assert not page.page_errors()
+
+
+def cancel_then_confirm(page: Page, button: Locator, name: str) -> None:
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    with page.expect_event("dialog") as prompt:
+        button.click()
+    assert prompt.value.type == "confirm"
+    assert name in prompt.value.message
+    expect(button).to_be_visible()
+    page.once("dialog", lambda dialog: dialog.accept())
+    button.click()
+
+
+def check_saved_specs(browser: Browser, width: int, home: str) -> None:
+    with saved_dashboard(browser, width, home, seed=42) as (page, first):
+        expect(page.locator("#saved-empty")).to_be_visible()
+        save_as(page, "#save-current", "Task tracker")
+        page.locator("#spec-builder-mode").click()
+        page.locator("#sample-response").fill('[{"id":7,"label":"private-sample"}]')
+        page.locator("#mock-path").fill("/widgets")
+        page.locator("#mock-count").fill("4")
+        preview = json.loads(page.locator("#spec-preview").inner_text())
+        with page.expect_request(lambda request: request.url == f"{first}/api/specs" and request.method == "POST") as saved:
+            save_as(page, "#save-preview", "Catalog")
+        assert "private-sample" not in saved.value.post_data
+        assert json.loads(saved.value.post_data_json["spec"]) == preview
+        require_starter(page, first)
+        page.locator("#saved-list [data-saved-id]").filter(has_text="Catalog").locator("[data-action=run]").click()
+        expect(page.locator("#path")).to_have_text("/widgets")
+        page.locator("#send").click()
+        expect(page.locator("#result-status")).to_contain_text("200")
+        rows = json.loads(page.locator("#endpoint-out").inner_text())
+        assert len(rows) == 4
+
+    with saved_dashboard(browser, width, home, seed=17) as (page, second):
+        assert first != second
+        entries = page.locator("#saved-list [data-saved-id]")
+        expect(entries).to_have_count(2)
+        catalog = entries.filter(has_text="Catalog")
+        tracker = entries.filter(has_text="Task tracker")
+        check_width(page)
+        catalog.locator("[data-action=run]").click()
+        expect(page.locator("#tab-endpoints")).to_be_visible()
+        expect(page.locator("#seed")).to_have_text("42")
+        origin = second.removesuffix("/_datathor")
+        expect(page.locator("#base-url")).to_have_text(origin)
+        assert page.request.get(f"{origin}/widgets", fail_on_status_code=True).json() == rows
+
+        open_tab(page, "spec")
+        tracker.locator("[data-action=run]").click()
+        expect(page.locator("#mock")).to_have_text("demo")
+        expect(page.locator("#seed")).to_have_text("42")
+        expect(page.locator("#base-url")).to_have_text(origin + "/api/v1")
+        assert page.request.get(f"{origin}/widgets").status == 404
+
+        open_tab(page, "spec")
+        catalog.locator("[data-action=edit]").click()
+        draft = page.locator("#spec-in")
+        expect(draft).to_be_visible()
+        assert json.loads(draft.input_value()) == preview
+        preview["entities"][0]["count"] = 2
+        draft.fill(json.dumps(preview))
+        page.locator("#save-editor").click()
+        expect(page.locator("#saved-name")).to_have_value("Catalog")
+        cancel_then_confirm(page, page.locator("#confirm-save"), "Catalog")
+        expect(page.locator("#save-spec-dialog")).to_be_hidden()
+        expect(entries).to_have_count(2)
+        catalog.locator("[data-action=run]").click()
+        expect(page.locator("#path")).to_have_text("/widgets")
+        assert page.request.get(f"{origin}/widgets", fail_on_status_code=True).json() == rows[:2]
+
+        open_tab(page, "spec")
+        expect(catalog.get_by_text("Running", exact=True)).to_be_visible()
+        cancel_then_confirm(page, catalog.locator("[data-action=delete]"), "Catalog")
+        expect(entries).to_have_count(1)
+        expect(tracker).to_be_visible()
+        assert page.request.get(f"{origin}/widgets", fail_on_status_code=True).json() == rows[:2]
+        page.locator("#restore-spec").click()
+        expect(page.locator("#seed")).to_have_text("17")
+
+
 def check_paging_styles(page: Page, url: str) -> None:
     page.goto(url)
     routes = page.request.get(f"{url}/api/summary").json()["endpoints"]
@@ -361,7 +462,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Check the dashboard in Chrome. This adds a one-shot rate limit, runs temporary specs and restores the demo.")
     parser.add_argument("url", nargs="?", type=dashboard_url, help="Reuse a dedicated local datathor serve --seed 42 instance. By default the check starts and stops its own demo.")
     args = parser.parse_args()
-    with server(args.url) as url, sync_playwright() as playwright:
+    with tempfile.TemporaryDirectory() as home, server(args.url, home=home) as url, sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome")
         for width in (390, 1440):
             page = browser.new_page(reduced_motion="reduce", viewport={"width": width, "height": 844})
@@ -384,8 +485,11 @@ def main() -> None:
                 raise ValueError(f"Browser errors at {width}px: {errors}")
             page.close()
         if not args.url:
+            for width in (390, 1440):
+                with tempfile.TemporaryDirectory() as library:
+                    check_saved_specs(browser, width, library)
             example = Path(__file__).resolve().parents[2] / "examples" / "pagination-styles.json"
-            with server(None, str(example)) as paging_url:
+            with server(None, str(example), home=home) as paging_url:
                 check_paging_styles(browser.new_page(), paging_url)
         browser.close()
 
