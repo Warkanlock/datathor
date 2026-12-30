@@ -294,28 +294,42 @@ function bindDashboardPreview() {
 
 function bindComparison(events) {
   const demo = document.querySelector(".comparison");
-  const options = demo.querySelector(".selector");
-  const cells = demo.querySelectorAll(".records b");
+  const button = demo.querySelector("button");
+  const [reference, saved] = demo.querySelector("tbody").rows;
   const total = events.reduce((count, event) => count + event.rows, 0);
   const boundary = events[0].rows;
   const expected = Array.from({length: total}, (_, index) => index + 1);
-  function compare(choice) {
+  const first = boundary - reference.querySelector(".boundary").cellIndex + 1;
+  const label = button.querySelector("span");
+  const retryLabel = label.textContent;
+  let fixed = false;
+
+  function compare() {
     const received = expected.slice();
-    if (choice.dataset.retry === "duplicate") received[boundary] = received[boundary - 1];
+    if (!fixed) received[boundary] = received[boundary - 1];
     const mismatch = received.findIndex((row, index) => row !== expected[index]);
-    for (const button of options.children) button.setAttribute("aria-pressed", String(button === choice));
-    cells.forEach((cell, index) => {
-      cell.textContent = received[boundary - cells.length / 2 + index];
-    });
-    demo.classList.toggle("matched", mismatch < 0);
-    demo.querySelector(".verdict p").textContent = received.length + " of " + total + " tasks received";
-    demo.querySelector(".verdict strong").textContent = mismatch < 0
-      ? "Every task matches in order."
-      : `Task ${received[mismatch]} appears twice. Task ${expected[mismatch]} is missing.`;
+    const matched = mismatch < 0;
+    for (let col = 1; col < reference.cells.length; col++) {
+      const index = first + col - 1;
+      reference.cells[col].textContent = expected[index];
+      saved.cells[col].textContent = received[index];
+    }
+    demo.classList.toggle("matched", matched);
+    demo.querySelector(".sync-total span").textContent = received.length + " rows saved";
+    demo.querySelector(".sync-total b").textContent = new Set(received).size + " unique tasks";
+    demo.querySelector(".verdict use").setAttribute("href", "./icons.svg#" + (matched ? "check" : "warning"));
+    demo.querySelector(".verdict span").textContent = matched
+      ? `All ${total} tasks match the mock.`
+      : `Task ${received[mismatch]} repeats. Task ${expected[mismatch]} is missing.`;
+    label.textContent = matched ? "Replay the bug" : retryLabel;
   }
-  for (const button of options.children) button.addEventListener("click", () => compare(button));
-  compare(options.firstElementChild);
-  options.hidden = false;
+  button.addEventListener("click", () => {
+    fixed = !fixed;
+    compare();
+    if (!reduced.matches) refresh(saved.querySelector(".boundary"));
+  });
+  compare();
+  button.hidden = false;
 }
 
 bindNavigation();

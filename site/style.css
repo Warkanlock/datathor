@@ -307,6 +307,8 @@ footer nav a:hover { text-decoration: underline; }
   #playground { gap: 18px; padding-block: 36px; }
   #playground :is(.kicker,h2) { margin-bottom: 12px; }
   #playground :is(p + p, .text-link) { margin-top: 8px; }
+  .retry-example .actions { margin-top: 4px; gap: 0 14px; }
+  .retry-example .text-link { gap: 4px; }
   .heading-1 { font-size: 2.25rem; line-height: 2.5rem; }
   .heading-2 { font-size: 2.25rem; line-height: 2.5rem; }
   .heading-3 { font-size: 1.875rem; line-height: 2.25rem; }
@@ -457,30 +459,6 @@ footer nav a:hover { text-decoration: underline; }
 .use-cases a:hover .icon { transform: translateX(4px); }
 .use-cases p { margin-top: 4px; }
 .landing .retry-example { grid-template-columns: .94fr 1.06fr; }
-.comparison {
-  background: var(--soft); border-radius: 16px; padding: 24px;
-  font-variant-numeric: tabular-nums; container-type: inline-size;
-}
-.comparison figcaption { font-size: 1.25rem; font-weight: 600; letter-spacing: -.03em; }
-.comparison .selector { width: fit-content; margin-top: 16px; }
-.records {
-  display: grid; grid-template-columns: repeat(3, 1fr) 12px repeat(3, 1fr); gap: 8px;
-  text-align: center; color: var(--body); margin-block: 28px 22px; font-size: .8125rem;
-}
-.records span { grid-column: span 3; }
-.records span:nth-child(2) { grid-column: 5 / -1; }
-.records b { font-size: 1.25rem; font-weight: 550; border-radius: 6px; padding: 14px 0; color: var(--ink); background: #fff; }
-.records b:nth-of-type(4) { grid-column-start: 5; }
-.records b:is(:nth-of-type(3),:nth-of-type(4)) { background: #ffd9c7; color: #8e2b04; outline: 1px solid #e8875f; }
-.matched .records b:is(:nth-of-type(3),:nth-of-type(4)) { color: #155338; background: #d5eddd; outline-color: #79ae90; }
-.verdict { margin-bottom: 16px; }
-.verdict strong { display: block; margin-top: 4px; font-weight: 600; }
-@container (max-width: 340px) {
-  .comparison .selector { width: 100%; }
-  .comparison .selector button { padding: 9px 3px; flex: 1; font-size: .75rem; }
-  .records { gap: 5px; grid-template-columns: repeat(3, 1fr) 4px repeat(3, 1fr); }
-  .records b { font-size: 1rem; padding: 10px 0; }
-}
 .failures { margin-top: 64px; }
 .faults { grid-template-columns: repeat(4, 1fr); gap: 32px; margin-top: 32px; }
 .faults p { margin-top: 8px; }
