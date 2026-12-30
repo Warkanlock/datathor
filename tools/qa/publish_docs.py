@@ -38,6 +38,7 @@ PUBLIC_FILES = (
     "404.html",
     "privacy.html",
 )
+WIKI_MARKER = "<!-- Generated from the datathor wiki directory. Edit the source on main. -->\n"
 PAGE_LINK = re.compile(r"\]\(([\w-]+)\.md\)")
 
 
@@ -55,10 +56,24 @@ def guide_sources() -> dict[str, str]:
     return {"_Sidebar": sidebar, **pages}
 
 
-def stage_wiki(output: Path) -> None:
+def stage_wiki(output: Path, *, prune: bool = False) -> None:
     """Rewrite source links for the separate GitHub wiki."""
-    for name, content in guide_sources().items():
-        (output / f"{name}.md").write_text(PAGE_LINK.sub(r"](\1)", content), encoding="utf-8")
+    pages = guide_sources()
+    for name, content in pages.items():
+        target = output / f"{name}.md"
+        if target.is_symlink():
+            raise ValueError(f"Cannot publish a guide through a symbolic link: {target.name}")
+        rendered = PAGE_LINK.sub(r"](\1)", content)
+        target.write_text(WIKI_MARKER + "\n" + rendered, encoding="utf-8")
+
+    if prune:
+        for page in output.glob("*.md"):
+            if page.stem in pages or page.is_symlink() or not page.is_file():
+                continue
+            with page.open("rb") as stream:
+                managed = stream.readline() == WIKI_MARKER.encode()
+            if managed:
+                page.unlink()
 
 
 def asset_path(name: str) -> Path:
@@ -378,11 +393,16 @@ def stage_site(output: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build a Pages or wiki directory, or write the playground data file.")
-    parser.add_argument("target", choices=("site", "wiki", "playground"))
+    parser.add_argument("target", choices=("site", "wiki", "sync-wiki", "playground"))
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     if args.target == "playground":
         args.output.write_bytes(playground_data())
+        return
+    if args.target == "sync-wiki":
+        if not (args.output / ".git").is_dir():
+            parser.error("sync-wiki needs a Git checkout of the wiki.")
+        stage_wiki(args.output, prune=True)
         return
     args.output.mkdir()
     if args.target == "site":

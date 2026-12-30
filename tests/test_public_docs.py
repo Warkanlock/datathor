@@ -9,6 +9,7 @@ from html import unescape
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import pytest
 from click.testing import CliRunner
 from fastapi.testclient import TestClient
 from markdown_it import MarkdownIt
@@ -205,6 +206,28 @@ def test_wiki_stages_navigation_and_resolves_every_page(tmp_path: Path) -> None:
         content = page.read_text(encoding="utf-8")
         for target in re.findall(r"\]\((?!https?:)([^)]+)\)", content):
             assert (tmp_path / f"{target}.md").exists(), (page, target)
+
+
+def test_wiki_sync_replaces_managed_pages_and_preserves_other_files(tmp_path: Path) -> None:
+    stage_wiki(tmp_path)
+    expected = {page.name: page.read_bytes() for page in tmp_path.iterdir()}
+    (tmp_path / "Pagination.md").rename(tmp_path / "Old-name.md")
+    (tmp_path / "_Sidebar.md").write_text("old navigation")
+    (tmp_path / "Notes.md").write_text("unrelated page")
+    expected["Notes.md"] = b"unrelated page"
+
+    for _ in range(2):
+        stage_wiki(tmp_path, prune=True)
+        assert {page.name: page.read_bytes() for page in tmp_path.iterdir()} == expected
+
+
+def test_wiki_sync_refuses_to_write_through_a_link(tmp_path: Path) -> None:
+    notes = tmp_path / "Notes.md"
+    notes.write_text("unrelated page")
+    (tmp_path / "Home.md").symlink_to(notes)
+    with pytest.raises(ValueError, match="symbolic link"):
+        stage_wiki(tmp_path, prune=True)
+    assert notes.read_text() == "unrelated page"
 
 
 def test_public_guides_have_working_navigation_and_no_unlisted_files(tmp_path: Path) -> None:

@@ -1,6 +1,9 @@
 name: Wiki
 
 on:
+  push:
+    branches: [main]
+    paths: [wiki/**, tools/qa/publish_docs.py, .github/workflows/wiki.yml]
   workflow_dispatch:
 
 permissions: {}
@@ -14,7 +17,7 @@ jobs:
     if: >-
       github.repository == 'Warkanlock/datathor' &&
       github.ref == 'refs/heads/main' &&
-      github.actor == github.repository_owner
+      (github.event_name == 'push' || github.actor == github.repository_owner)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -22,24 +25,26 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          # Queued runs and manual retries must use the current guides.
+          ref: refs/heads/main
           persist-credentials: false
-      - name: Check guide links and prepare wiki files
-        run: python3 tools/qa/publish_docs.py wiki "$RUNNER_TEMP/guides"
-      - name: Publish to the initialized wiki
+      - name: Clone the wiki
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git -c 'credential.helper=!gh auth git-credential' clone \
             "https://github.com/$GITHUB_REPOSITORY.wiki.git" "$RUNNER_TEMP/wiki"
+      - name: Check guide links and sync the wiki
+        run: python3 tools/qa/publish_docs.py sync-wiki "$RUNNER_TEMP/wiki"
+      - name: Publish changed guides
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          revision=$(git rev-parse --short HEAD)
           cd "$RUNNER_TEMP/wiki"
-          for page in "$RUNNER_TEMP/guides/"*.md; do
-            file=$(basename "$page")
-            test ! -L "$file"
-            cp "$page" "$file"
-            git add -- "$file"
-          done
+          git add --all --force -- '*.md'
           git diff --cached --quiet && exit 0
           git -c user.name='github-actions[bot]' \
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m "docs: update the Datathor guides from ${GITHUB_SHA:0:7}"
+            commit -m "docs: update the Datathor guides from $revision"
           git -c 'credential.helper=!gh auth git-credential' push origin HEAD

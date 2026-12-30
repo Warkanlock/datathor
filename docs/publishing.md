@@ -65,7 +65,15 @@ Only the deploy job can publish the guide.
 
 Read the [guides](https://blog.ignaciobrasca.com/datathor/guides/) on Pages or [in a checkout](../wiki/Home.md).
 
-## Optional GitHub wiki
+## GitHub Wiki
 
-Create the Home page on GitHub before you use the manual Wiki workflow.
-Staging converts relative Markdown links to wiki paths. Review any edits on the live wiki before a manual update.
+Edit the Markdown files in [`wiki/`](../wiki/README.md). The [GitHub Wiki](https://github.com/Warkanlock/datathor/wiki) and Pages use the same guides and sidebar.
+Direct edits to a published guide on GitHub disappear on the next sync.
+
+The [Wiki workflow](https://github.com/Warkanlock/datathor/actions/workflows/wiki.yml) runs after a push to `main` changes `wiki/`, `tools/qa/publish_docs.py` or the workflow itself.
+It checks links, converts them to Wiki paths and commits only when published files change.
+When you rename or remove a guide, update the sidebar and links in the same commit.
+The workflow removes obsolete pages only if they carry the generator comment. It leaves unrelated Wiki pages in place.
+
+To retry a failed sync, the repository owner can select **Run workflow** on `main`.
+A retry reads the latest guides on `main`.

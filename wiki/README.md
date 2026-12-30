@@ -1,11 +1,12 @@
 # Wiki source
 
-Start with [the guides](Home.md). The [sidebar](_Sidebar.md) sets the navigation order.
+Edit the [guides](Home.md) here. A push to `main` updates [Pages](https://blog.ignaciobrasca.com/datathor/guides/) and the [GitHub Wiki](https://github.com/Warkanlock/datathor/wiki).
+The [sidebar](_Sidebar.md) sets the navigation order on both sites.
 
 ## Edit a guide
 
 1. Give the page a task name such as `Write-a-Spec.md` or a technical name such as `Pagination.md`.
-2. Add the page under a group in [the sidebar](_Sidebar.md). Only listed pages appear on the site.
+2. Add the page under a group in [the sidebar](_Sidebar.md). Only listed pages appear on both sites.
 3. Link to another guide with its relative Markdown filename, such as `[Pagination](Pagination.md)`.
 4. Use a full project URL for files outside this directory. Pages renders the guides under `guides/`.
 5. Use `json`, `bash`, `python` or `text` for code blocks. The build checks each JSON example.

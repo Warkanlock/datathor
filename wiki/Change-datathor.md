@@ -17,6 +17,12 @@ Read [the contribution guide](https://github.com/Warkanlock/datathor/blob/main/C
 for the source layout and [the architecture](https://github.com/Warkanlock/datathor/blob/main/ARCHITECTURE.md)
 for the rules each module follows.
 
+## Update the guides
+
+Edit the [Markdown sources](https://github.com/Warkanlock/datathor/tree/main/wiki) and list new guides in `wiki/_Sidebar.md`.
+A push to `main` updates the [documentation site](https://blog.ignaciobrasca.com/datathor/guides/) and the [GitHub Wiki](https://github.com/Warkanlock/datathor/wiki).
+The next sync replaces direct edits to published guides in the Wiki.
+
 ## Run a focused test
 
 Run the tests for the affected module. Add a test that reproduces the bug before you fix it.
