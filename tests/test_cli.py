@@ -129,7 +129,9 @@ def test_serve_help_describes_the_demo_and_defaults():
     assert "datathor serve [OPTIONS] [SPEC_PATH]" in result.stdout
     assert "datathor serve --seed 42" in result.stdout
     assert "demo" in result.stdout
-    for default in ("127.0.0.1", "9999", "0"):
+    assert "--saved" in result.stdout
+    assert "saved seed or 0" in " ".join(result.stdout.split())
+    for default in ("127.0.0.1", "9999"):
         assert f"[default: {default}]" in result.stdout
 
 
@@ -293,15 +295,25 @@ def test_serve_prints_the_bound_port_in_plain_logs(monkeypatch: pytest.MonkeyPat
     ]
 
 
-def test_busy_port_suggests_a_free_port_and_preserves_options(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("saved,seed", [(False, 42), (True, 0), (True, None)])
+def test_busy_port_suggests_a_free_port_and_preserves_options(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, saved: bool, seed: int | None) -> None:
+    from datathor.server.library import save_spec
+
     monkeypatch.chdir(tmp_path)
-    filename = "team's mock.json"
-    runner.invoke(app, ["init", "--out", filename])
+    monkeypatch.setenv("DATATHOR_HOME", str(tmp_path / "library"))
+    name = "team's mock.json"
+    if saved:
+        save_spec(name, runner.invoke(app, ["init"]).stdout, seed=19, endpoints=3, target=None)
+        source = ["--saved", name]
+    else:
+        runner.invoke(app, ["init", "--out", name])
+        source = [name]
+    seed_option = [] if seed is None else ["--seed", str(seed)]
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen()
         port = str(listener.getsockname()[1])
-        args = ["serve", filename, "--seed", "42", "--host", "127.0.0.1", "--port", port]
+        args = ["serve", *source, *seed_option, "--host", "127.0.0.1", "--port", port]
         result = runner.invoke(app, args, env={"UV": "uv", "UV_RUN_RECURSION_DEPTH": None})
     assert result.exit_code in {1, 3}  # Uvicorn 0.30 exits with 1 on a busy port.
     assert result.stdout == ""
@@ -310,7 +322,7 @@ def test_busy_port_suggests_a_free_port_and_preserves_options(tmp_path: Path, mo
     retry = shlex.split(result.stderr.splitlines()[-1])
     assert retry[:3] == ["uvx", "datathor", "serve"]
     with app.commands["serve"].make_context("serve", retry[3:]) as ctx:
-        assert ctx.params == {"seed": 42, "spec_path": Path(filename), "port": 0, "host": "127.0.0.1"}
+        assert ctx.params == {"seed": seed, "spec_path": None if saved else Path(name), "saved": name if saved else None, "port": 0, "host": "127.0.0.1"}
 
 
 @pytest.mark.parametrize("width", [40, 80])

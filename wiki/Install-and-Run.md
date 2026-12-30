@@ -37,7 +37,7 @@ Run `datathor --help` to list the commands. Use `datathor serve --help` to see t
 Set `NO_COLOR=1` for plain help, startup messages and errors. Redirected output uses plain text automatically.
 
 If your shell cannot find `datathor`, run `uv tool update-shell` and open a new terminal.
-To repeat the demo with version `0.4.11`, run `uvx datathor==0.4.11 serve --seed 42`.
+To repeat the demo with version `0.4.12`, run `uvx datathor==0.4.12 serve --seed 42`.
 
 ## 2. Create and check the spec
 
@@ -141,6 +141,26 @@ The mock counts authenticated requests when it [applies a fault](Make-the-API-Fa
 
 Press `Ctrl+C` in the first terminal to stop the server. When you restart this spec, request a new token.
 
+## Start a saved mock by name
+
+In the [dashboard](Control-the-Mock.md), open **Spec → Saved** and save a mock as `Device inventory`.
+Stop the server with `Ctrl+C`. Run these commands from any directory.
+
+```bash
+datathor list
+datathor serve --saved "Device inventory"
+```
+
+Use the saved name from `datathor list`. It can differ from the spec name in the dashboard header.
+Datathor ignores case and surrounding spaces.
+Quote names that contain spaces. Use either `--saved` or a spec file in each command.
+
+The mock starts with its saved seed. Add `--seed 0` to override the seed for this run only.
+The usual `--host` and `--port` options apply.
+
+For scripts, `datathor list --json` returns an array of entries with `id`, `name`, `version`, `seed`, `endpoints` and `updated`.
+The list excludes the spec text. If a mock is missing, check that the CLI and dashboard use the same `DATATHOR_HOME`.
+
 ## Start with your own collection
 
 With the CLI installed, use `--collection` for list and lookup routes without authentication. This example serves 100 devices, ten per page.
@@ -180,6 +200,8 @@ Edit the fields in `devices.json` and restart the server to try a different resp
 | `datathor validate spec.json --strict` | Check the spec and return a nonzero status on warnings or errors. |
 | `datathor serve --seed 42` | Run the demo and dashboard without a spec file. |
 | `datathor serve spec.json --port 9999 --seed 42` | Run your API and dashboard. The default host is `127.0.0.1`. |
+| `datathor list` | List saved specs without starting a server. Use `--json` for scripts. |
+| `datathor serve --saved "Device inventory"` | Run the mock with its saved seed. |
 | `datathor generate spec.json --out fixtures --seed 42` | Write one JSON file per entity. |
 | `datathor infer response.json --path /tasks --out spec.json` | Create a spec with a GET route from a sample response. |
 | `datathor import entities.json --out draft.json` | Write a draft spec and report gaps on standard error. |

@@ -1,13 +1,11 @@
 from __future__ import annotations
 
 import json
-import os
-import shlex
 from typing import TYPE_CHECKING
 
 import click
 
-from datathor.cli.terminal import TerminalFormatter
+from datathor.cli.terminal import TerminalFormatter, command_line
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -20,16 +18,6 @@ if TYPE_CHECKING:
 def file_argument(path: Path) -> list[str]:
     value = str(path)
     return ["--", value] if value.startswith("-") else [value]
-
-
-def _command(args: Sequence[str]) -> str:
-    if os.getenv("UV_RUN_RECURSION_DEPTH"):
-        prefix = ["uv", "run"]
-    elif os.getenv("UV"):
-        prefix = ["uvx"]
-    else:
-        prefix = []
-    return shlex.join([*prefix, "datathor", *args])
 
 
 def display_text(text: str) -> str:
@@ -70,7 +58,7 @@ def show_error(
     if command and all(arg.isprintable() for arg in command):
         out.write_paragraph()
         out.write_text(out.heading(action))
-        out.write("  " + _command(command) + "\n")
+        out.write("  " + command_line(command) + "\n")
     click.echo(out.getvalue().rstrip(), err=True)
 
 

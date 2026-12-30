@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 import click
 import uvicorn
 
-from datathor.cli.errors import file_argument, show_error
+from datathor.cli.errors import display_text, file_argument, show_error
 from datathor.cli.output import count_label
 from datathor.cli.terminal import TerminalFormatter
 from datathor.server.live import LiveMock, is_loopback
@@ -24,7 +24,8 @@ if TYPE_CHECKING:
     from datathor.spec.models import Spec
 
 
-def startup_message(ctx: click.Context, spec: Spec, dataset: Dataset, host: str, port: int) -> str:
+def startup_message(ctx: click.Context, spec: Spec, dataset: Dataset, host: str, port: int, *, saved_name: str | None = None) -> str:
+    name = display_text(saved_name or spec.name)
     address = f"[{host}]" if ":" in host else host
     base = f"http://{address}:{port}"
     api = base + spec.base_path
@@ -33,11 +34,11 @@ def startup_message(ctx: click.Context, spec: Spec, dataset: Dataset, host: str,
     entities = count_label(len(spec.entities), "entity", "entities")
     formatter = TerminalFormatter(ctx)
     if not formatter.branded:
-        return f"Serving {spec.name} with seed {dataset.seed}, {rows} across {entities}\nAPI        {api}\nDashboard  {dashboard}"
+        return f"Serving {name} with seed {dataset.seed}, {rows} across {entities}\nAPI        {api}\nDashboard  {dashboard}"
 
     formatter.header("serve")
     signal = click.style("●", fg=(32, 133, 88) if formatter.truecolor else "green")
-    status = f"{signal} Serving {click.style(spec.name, bold=True)}"
+    status = f"{signal} Serving {click.style(name, bold=True)}"
     separator = click.style(" · ", dim=True)
     details = separator.join((f"Seed {dataset.seed}", rows, entities))
     summary = status + separator + details
@@ -83,7 +84,9 @@ def _report_bind_error(record: logging.LogRecord) -> bool:
     args = ["serve"]
     if host != "127.0.0.1":
         args.extend(["--host", host])
-    if params["seed"] != 0:
+    if params["saved"] is not None:
+        args.extend(["--saved", params["saved"]])
+    if params["seed"] is not None:
         args.extend(["--seed", str(params["seed"])])
     args.extend(["--port", "0"])
     if params["spec_path"] is not None:
@@ -103,7 +106,8 @@ class DashboardServer(uvicorn.Server):
         if self.started:
             port = self.servers[0].sockets[0].getsockname()[1]
             state = self.config.app.state
-            click.echo(startup_message(click.get_current_context(), state.spec, state.dataset, self.config.host, port))
+            saved = getattr(state, "saved", None)
+            click.echo(startup_message(click.get_current_context(), state.spec, state.dataset, self.config.host, port, saved_name=saved.name if saved else None))
 
 
 def run_server(app: FastAPI, host: str, port: int) -> None:

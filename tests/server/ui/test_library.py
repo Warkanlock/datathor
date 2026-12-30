@@ -11,7 +11,8 @@ from fastapi.testclient import TestClient
 
 from datathor.generate import generate
 from datathor.server import build_app
-from datathor.server.live import MAX_SPEC_BYTES, LiveMock
+from datathor.server.library import read_by_name
+from datathor.server.live import MAX_SPEC_BYTES, LiveMock, build_saved_app
 from datathor.spec import loads
 from datathor.spec.infer import infer_spec
 from datathor.spec.starter import starter_spec
@@ -199,3 +200,24 @@ def test_symbolic_link_does_not_redirect_database_writes(client: TestClient, hom
     (home / "specs.sqlite3").symlink_to(other)
     assert client.post(SPECS, json={"name": "Demo"}).status_code == 503
     assert not other.read_bytes()
+
+
+def test_restore_keeps_the_named_startup_snapshot_after_a_replacement(client: TestClient, draft: str) -> None:
+    saved = client.post(SPECS, json={"name": "Inventory", "spec": draft}).json()
+    startup = build_saved_app(*read_by_name("inventory"), seed=0)
+    with TestClient(LiveMock(startup), base_url=ORIGIN, client=LOCAL, headers=HEADERS) as api:
+        initial = api.get(f"{API}/summary").json()
+        assert initial["name"] == "devices"
+        assert initial["runtime"] == {"original": "Inventory", "revision": 0, "modified": False, "saved": {"id": saved["id"], "version": 1, "name": "Inventory"}}
+        rows = api.get("/devices").json()
+        client.put(f"{SPECS}/{saved['id']}", json={"name": "Changed", "version": 1}).raise_for_status()
+        switched = api.post(f"{SPECS}/{saved['id']}/run", json={"version": 2}).json()
+        assert switched["seed"] == 42
+        assert switched["runtime"]["saved"]["name"] == "Changed"
+        restored = api.post(f"{API}/restore", headers={REVISION: "1"}, json={}).json()
+        assert restored["runtime"] == {**initial["runtime"], "revision": 2}
+        assert restored["seed"] == 0
+        assert api.get("/devices").json() == rows
+        snapshot = api.post(SPECS, headers={REVISION: "2"}, json={"name": "Copy"}).json()
+        assert snapshot["seed"] == 0
+        assert client.get(f"{SPECS}/{snapshot['id']}").json()["spec"] == draft

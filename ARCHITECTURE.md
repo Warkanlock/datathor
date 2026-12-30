@@ -36,7 +36,8 @@ flowchart LR
 The CLI loads the server and generator when `serve` needs them.
 `datathor serve --seed 42` validates the built-in [starter spec](src/datathor/spec/starter.py) in memory.
 `datathor init` writes the same spec as JSON.
-Pass a file to `serve` to load your own spec. Both paths generate the dataset once and build the app.
+Pass a file to `serve` to load your own spec. Use `--saved NAME` to load a spec and seed from the dashboard library.
+An explicit `--seed` overrides the saved seed for one run. Each path generates the dataset once and builds the app.
 The [startup handler](src/datathor/cli/startup.py) prints the URLs after Uvicorn binds the socket.
 It reads the port from the socket so that `--port 0` shows the assigned port.
 
@@ -144,6 +145,7 @@ Before each save, the server builds a separate app to check the spec with the ac
 The library stores named specs with their seeds. Generated records, issued tokens and pending faults stay with the app.
 The [session routes](src/datathor/server/ui/session.py) check the active mock’s revision on each request to the library.
 Each saved entry has a separate version to detect changes across servers.
-Replacing or deleting an entry leaves the running app unchanged. Startup still loads the demo or the file passed to `serve`.
+Replacing or deleting an entry leaves the running app unchanged.
+`datathor list` reads only the entry metadata. Both `list` and `serve --saved` read the library directly without a running server.
 
 See the [design decisions](docs/review.md), [security scope](SECURITY.md), and [contribution guide](CONTRIBUTING.md).

@@ -79,12 +79,13 @@ Every client on this port now uses the new routes. The seed stays the same. Chec
 ## Save and switch specs
 
 1. Open **Spec → Saved** and choose **Save current** to keep the running mock.
-2. Enter a name such as `Devices` and choose **Save**. Use 1 to 80 printable characters. Names must be unique regardless of case.
+2. Enter a name such as `Device inventory` and choose **Save**. Use 1 to 80 printable characters. Names must be unique regardless of case.
 3. In **From JSON** or **Editor**, choose **Save** to store another spec without changing the running mock.
 4. Open **Saved** to compare names, seeds and endpoint counts. Choose **Run** to switch mocks on the same port.
 
-Datathor generates fresh records with the saved seed. Restarting the server loads the demo or the file you pass to `serve`.
-Your saved mocks remain available in **Spec → Saved**.
+Datathor generates fresh records with the saved seed.
+After you stop the server, use `datathor list` to find saved names.
+Run `datathor serve --saved "Device inventory"` to start that mock directly.
 
 Choose **Edit** to open a copy in the editor. Save under a new name or confirm replacement of the existing entry.
 To remove an entry, choose **Delete** and confirm. Changing or deleting a saved spec leaves the active mock running.
@@ -92,11 +93,11 @@ To remove an entry, choose **Delete** and confirm. Changing or deleting a saved 
 Each save stores the spec and the current seed. To keep a saved seed when editing, run that entry first.
 The library excludes the sample, generated records, issued tokens and pending faults.
 The first save creates `~/.datathor/specs.sqlite3`. The same user can access saved specs from other working directories and ports.
-Set `DATATHOR_HOME` to a different directory before starting datathor to use a separate library.
+To use a separate library, set `DATATHOR_HOME` to the same directory for the dashboard and CLI.
 
 ## Restore the original mock
 
-Choose **Restore demo** in the header. If you started with a file, the button shows the original mock’s name.
+Choose **Restore** in the header. The button shows `demo`, the original spec name for a file, or the saved name for `--saved`.
 Each temporary mock starts with its own records and no tokens or pending faults.
 Restoring the original mock brings back its records, tokens and pending faults.
 
@@ -109,7 +110,7 @@ The dashboard can save and run a UTF-8 spec up to 1 MiB with at least one endpoi
 The estimated maximum must fit within 250,000 values, including list items and fields in embedded records.
 Limit entity names and slug prefixes to 1,024 characters each. Set numeric ID widths to 1,024 digits or fewer.
 
-For a larger spec or a separate server, download the spec and run this command in the download directory.
+For a larger spec, download the file and run this command in the download directory.
 
 ```bash
 datathor serve spec.json --port 0

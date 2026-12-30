@@ -309,7 +309,7 @@
         </div>
         <div>
           <dt class="heading-6">Can I reuse a mock after a restart?</dt>
-          <dd>In the local dashboard, open <a href="./guides/Control-the-Mock.html#save-and-switch-specs">Spec → Saved</a> and choose <strong>Save current</strong>. After a restart, choose <strong>Run</strong> to regenerate the records with the saved seed.</dd>
+          <dd>Open <a href="./guides/Control-the-Mock.html#save-and-switch-specs">Spec → Saved</a> and choose <strong>Save current</strong>. Name it <code>Catalog</code>. Next time, run <code>uvx datathor serve --saved Catalog</code> to reuse its seed. Find saved names with <a href="./guides/Install-and-Run.html#start-a-saved-mock-by-name"><code>uvx datathor list</code></a>.</dd>
         </div>
         <div>
           <dt class="heading-6">Where does the mock store records?</dt>

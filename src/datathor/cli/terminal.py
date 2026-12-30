@@ -1,15 +1,30 @@
 from __future__ import annotations
 
 import os
+import shlex
 import shutil
 import sys
+from typing import TYPE_CHECKING
 
 import click
 
 from datathor import __version__
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 ORANGE = (246, 107, 56)
 INK = (24, 24, 24)
+
+
+def command_line(args: Sequence[str]) -> str:
+    if os.getenv("UV_RUN_RECURSION_DEPTH"):
+        prefix = ["uv", "run"]
+    elif os.getenv("UV"):
+        prefix = ["uvx"]
+    else:
+        prefix = []
+    return shlex.join([*prefix, "datathor", *args])
 
 
 class TerminalFormatter(click.HelpFormatter):

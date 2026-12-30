@@ -14,8 +14,8 @@ Choose **Next page** to move from `task-0001` to `task-0004`, then **Previous** 
 In **Spec → From JSON**, paste a response from your API docs and choose **Run spec**.
 The [dashboard](Control-the-Mock.md) opens **Endpoints**. Choose **Send** to see the generated records.
 
-To keep the mock for another session, open **Spec → Saved** and choose **Save current**.
-Choose **Restore demo** to return to the tasks API. After a restart, choose **Run** beside the saved name to switch back.
+To keep the mock, open **Spec → Saved** and choose **Save current**. Choose **Restore demo** to return to the tasks API.
+Later, [start a saved mock by name](Install-and-Run.md) from the terminal.
 
 ## Define a route
 

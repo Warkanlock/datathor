@@ -112,8 +112,19 @@ def read_spec(entry_id: int, version: int | None = None) -> tuple[SavedSpec, str
         return SavedSpec.from_row(row), row["spec"]
 
 
+def read_by_name(name: str) -> tuple[SavedSpec, str]:
+    """Read the spec and seed together, even if another process replaces the entry."""
+    key = label(name).lower()
+    with _database() as db:
+        row = db.execute("SELECT * FROM specs WHERE name_key = ?", (key,)).fetchone()
+        if row is None:
+            raise MissingSpecError("Spec not found. Refresh the saved list.")
+        return SavedSpec.from_row(row), row["spec"]
+
+
 def save_spec(name: str, text: str, seed: int, endpoints: int, target: tuple[int, int] | None) -> SavedSpec:
     # Match the dashboard's NFC normalization and String.toLowerCase().
+    name = label(name)
     values = (name, name.lower(), text, str(seed), endpoints, datetime.now(UTC).isoformat())
     with _database(create=target is None) as db:
         if target is None:

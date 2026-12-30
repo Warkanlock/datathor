@@ -47,9 +47,7 @@ Anyone who can reach the dashboard can read the records and schedule faults.
 3. In **Endpoints**, choose **Send**. The response contains five generated tasks under `items`.
 
 The mock uses the same port and seed. Use the base URL in the dashboard header for your client.
-To keep this mock, open [**Spec → Saved**](https://blog.ignaciobrasca.com/datathor/guides/Control-the-Mock.html#save-and-switch-specs), choose **Save current** and enter a name.
-After a restart, choose **Run** beside that name to regenerate the records with the saved seed.
-
+To keep this mock, open [**Spec → Saved**](https://blog.ignaciobrasca.com/datathor/guides/Control-the-Mock.html#save-and-switch-specs), choose **Save current** and name it `Task board`.
 Choose **Restore demo** before trying the terminal examples below.
 
 ### Read a task from the terminal
@@ -110,6 +108,17 @@ Stop the demo with `Ctrl+C`. Install the CLI from [PyPI](https://pypi.org/projec
 ```bash
 uv tool install datathor
 ```
+
+### Start a saved mock
+
+If you saved `Task board` in the dashboard, start it with its original seed from any directory.
+
+```bash
+datathor list
+datathor serve --saved "Task board"
+```
+
+Stop the mock with `Ctrl+C` before starting another on the same port.
 
 ### Start from a sample response
 
@@ -265,6 +274,8 @@ Run `datathor --help` to list the commands. Use `datathor serve --help` for the 
 | `datathor validate spec.json --strict` | Exit with code 1 on errors or warnings. Omit `--strict` to allow warnings. |
 | `datathor serve --seed 42` | Start the built-in demo and dashboard on `127.0.0.1:9999`. |
 | `datathor serve spec.json --seed 42` | Serve the API defined in your JSON spec. |
+| `datathor list` | List saved specs. Add `--json` for scripts. |
+| `datathor serve --saved "Task board"` | Run a saved mock. Add `--seed 17` to change the seed for this run only. |
 | `datathor generate spec.json --seed 42 --out fixtures` | Write a JSON file for each entity. Use a dedicated directory. |
 | `datathor infer response.json --path /tasks --out spec.json` | Create a runnable spec from a JSON response. |
 | `datathor import entities.json --out draft.json` | Convert an entity list to a spec. Review the gaps before you add routes. |

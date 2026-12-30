@@ -99,25 +99,32 @@ def _prepare(body: bytes, seed: int) -> FastAPI:
     try:
         spec = loads(body.decode("utf-8"))
         _check_spec(spec)
-        return build_app(spec, generate(spec, seed=seed))
+        app = build_app(spec, generate(spec, seed=seed))
     except UnicodeDecodeError as exc:
         raise SpecError([("<root>", "Use UTF-8 for the spec.")]) from exc
     except GenerationError as exc:
         raise SpecError([("entities", str(exc))]) from exc
     except (ValueError, ArithmeticError, RecursionError, AssertionError, KeyError, re.error) as exc:
         raise SpecError([("<root>", "Cannot start this spec. Check the field ranges, ID formats and route paths.")]) from exc
+    app.state.spec_body = body
+    return app
+
+
+def build_saved_app(entry: SavedSpec, text: str, *, seed: int | None = None) -> FastAPI:
+    """Use the same validation and generation limits for both ways to run a saved spec."""
+    app = _prepare(text.encode("utf-8"), entry.seed if seed is None else seed)
+    app.state.saved = entry
+    return app
 
 
 @dataclass(frozen=True)
 class ActiveMock:
     app: FastAPI
     revision: int
-    body: bytes | None = None
-    saved: SavedSpec | None = None
 
     def spec_bytes(self) -> bytes:
-        if self.body is not None:
-            return self.body
+        if body := getattr(self.app.state, "spec_body", None):
+            return body
         spec = self.app.state.spec
         pretty = spec.model_dump_json(indent=2).encode("utf-8")
         return pretty if len(pretty) <= MAX_SPEC_BYTES else spec.model_dump_json().encode("utf-8")
@@ -142,8 +149,9 @@ class LiveMock:
         await current.app(scope, receive, send)
 
     def describe(self, current: ActiveMock) -> dict[str, object]:
-        info: dict[str, object] = {"original": self.original.state.spec.name, "modified": current.app is not self.original, "revision": current.revision}
-        if saved := current.saved:
+        original = getattr(self.original.state, "saved", None) or self.original.state.spec
+        info: dict[str, object] = {"original": original.name, "modified": current.app is not self.original, "revision": current.revision}
+        if saved := getattr(current.app.state, "saved", None):
             info["saved"] = {"id": saved.id, "name": saved.name, "version": saved.version}
         return info
 
@@ -162,13 +170,13 @@ class LiveMock:
     def switch(self, revision: int, body: bytes | None, *, target: tuple[int, int] | None = None) -> ActiveMock:
         """Only a complete app can replace the current one."""
         with self._change(revision) as current:
-            saved = None
-            seed = current.app.state.dataset.seed
             if target is not None:
-                saved, text = library.read_spec(*target)
-                body, seed = text.encode("utf-8"), saved.seed
-            app = self.original if body is None else _prepare(body, seed)
-            self.active = ActiveMock(app, current.revision + 1, body, saved)
+                app = build_saved_app(*library.read_spec(*target))
+            elif body is not None:
+                app = _prepare(body, current.app.state.dataset.seed)
+            else:
+                app = self.original
+            self.active = ActiveMock(app, current.revision + 1)
             return self.active
 
     def save(self, revision: int, name: str, text: str | None, target: tuple[int, int] | None) -> SavedSpec:

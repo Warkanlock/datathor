@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.12
+
+- Run `datathor list` to see the specs you saved in the dashboard. Use `--json` for scripts.
+- Start a mock by name with `datathor serve --saved "Device inventory"`. It uses the saved seed unless you pass `--seed`.
+
 ## 0.4.11
 
 - Save a draft, a spec from a sample response or the running mock. Each entry includes the active seed.
