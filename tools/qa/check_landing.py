@@ -32,21 +32,72 @@ def check_replay(page: Page) -> None:
         expect(count).to_have_text(f"{20 if code == 200 else 10} of 28 tasks")
 
 
+def check_width(page: Page) -> None:
+    if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+        raise ValueError(f"Horizontal overflow at {page.viewport_size['width']}px")
+
+
+def check_navigation(page: Page) -> None:
+    page.evaluate("document.fonts.ready")
+    check_width(page)
+    if page.locator("a:not(footer a), button:not(footer button)").count() > 30:
+        raise ValueError("The landing page has more than 30 links and buttons outside the footer")
+    if page.locator(".comparison").evaluate("el => el.getBoundingClientRect().bottom > 2 * innerHeight"):
+        raise ValueError("The retry comparison must fit within one scroll")
+    menu = page.locator(".menu")
+    launch = page.locator(".mast .launch")
+    expect(launch).to_have_text("Start a mock API")
+    page.locator(".hero .primary").click()
+    expect(page.locator("#start-code")).to_be_in_viewport()
+    for target in ("playground", "how", "uses", "faq", "start"):
+        if target == "start":
+            launch.click()
+        else:
+            if menu.is_visible():
+                menu.click()
+            page.locator(f'#nav a[href="#{target}"]').click()
+        heading = page.locator(f"#{target} h2")
+        expect(heading).to_be_in_viewport(ratio=1)
+        if heading.bounding_box()["y"] < page.locator(".mast").evaluate("el => el.getBoundingClientRect().bottom"):
+            raise ValueError(f"Sticky navigation covers {target}")
+        expect(launch).to_be_in_viewport(ratio=1)
+        launch.click()
+        expect(page.locator("#start-code")).to_be_in_viewport(ratio=1)
+        check_width(page)
+
+
 def check_builder(page: Page) -> None:
     builder = page.locator("#spec-builder")
     sample = builder.get_by_label("Sample response")
     preview = builder.locator("#spec-preview")
     download = builder.get_by_role("button", name="Download spec.json")
     copy = builder.get_by_role("button", name="Copy spec")
+    summary = builder.locator("#spec-summary")
+    toggle = builder.locator("#toggle-spec")
+    expect(summary).to_have_text("5 fields found. Spec ready.")
+    expect(preview).to_be_hidden()
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    with page.expect_download() as event:
+        download.click()
+    initial = json.loads(event.value.path().read_text(encoding="utf-8"))
+    if initial["endpoints"][0]["path"] != "/tasks" or "title" not in initial["entities"][0]["fields"]:
+        raise ValueError("The example must infer tasks, including the title")
+    toggle.press("Enter")
+    expect(toggle).to_have_attribute("aria-expanded", "true")
+    expect(toggle).to_have_text("Hide spec")
+    expect(preview).to_be_visible()
     expect(preview).to_contain_text("iso_datetime")
+    check_width(page)
     sample.fill('{"data":[{"id":5,"email":"one@example.org"}],"other":[{"id":2}]}')
     builder.get_by_label("Endpoint path").fill("/v1/people")
     builder.get_by_label("Records", exact=True).fill("12")
     builder.get_by_role("button", name="Format").click()
     source = builder.get_by_label("Read from")
     source.select_option("other")
+    expect(summary).to_have_text("1 field found. Spec ready.")
     expect(preview).not_to_contain_text("email")
     source.select_option("data")
+    expect(summary).to_have_text("2 fields found. Spec ready.")
     expect(preview).to_contain_text("email")
     expect(preview).not_to_contain_text("one@example.org")
     copy.click()
@@ -73,7 +124,11 @@ def check_builder(page: Page) -> None:
     builder.get_by_role("button", name="Clear").click()
     expect(download).to_be_disabled()
     builder.get_by_role("button", name="Use example").click()
-    expect(preview).to_contain_text("/datasets")
+    expect(preview).to_contain_text("/tasks")
+    toggle.press("Space")
+    expect(preview).to_be_hidden()
+    expect(toggle).to_have_text("Show spec")
+    expect(summary).to_have_text("5 fields found. Spec ready.")
     expect(download).to_be_enabled()
 
 
@@ -88,7 +143,7 @@ def check_landing(page: Page) -> None:
     expect(expected).to_have_text(["8", "9", "10", "11", "12", "13"])
     expect(saved).to_have_text(["8", "9", "10", "10", "12", "13"])
     expect(comparison).to_contain_text("27 unique tasks")
-    expect(status).to_contain_text("Task 11 is missing")
+    expect(status).to_contain_text("The next task is missing")
     retry.press("Space")
     expect(saved).to_have_text(expected.all_text_contents())
     expect(comparison).to_contain_text("28 rows saved")
@@ -99,25 +154,18 @@ def check_landing(page: Page) -> None:
     expect(saved).to_have_text(["8", "9", "10", "10", "12", "13"])
     expect(comparison).to_contain_text("28 rows saved")
     expect(comparison).to_contain_text("27 unique tasks")
-    expect(status).to_contain_text("Task 11 is missing")
+    expect(status).to_contain_text("The next task is missing")
     expect(page.locator("#faq")).to_contain_text("cannot import OpenAPI directly")
     page.locator('#faq a[href="#how"]').click()
     expect(page.locator("#how")).to_be_in_viewport()
-    if page.locator(".menu").is_visible():
-        page.locator(".menu").click()
-    page.locator(".mast").get_by_role("link", name="Start a mock API").click()
-    expect(page.locator("#start")).to_be_in_viewport()
-    page.locator("#copy-run").click()
-    expect(page.locator("#copy-run")).to_have_text("Copied")
-    if page.evaluate("window.copied") != "uvx datathor serve spec.json":
-        raise ValueError("The serve button must copy the command for the downloaded spec")
+    page.locator(".mast .launch").click()
+    expect(page.locator("#start-code")).to_be_in_viewport()
     page.locator("#copy").click()
     expect(page.locator("#copy")).to_have_text("Copied")
     if page.evaluate("window.copied") != "uvx datathor serve":
         raise ValueError("The launch button must copy only the command")
-    if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
-        raise ValueError("The landing page overflows the viewport")
-    page.get_by_role("link", name="sample API", exact=True).click()
+    check_width(page)
+    page.get_by_role("link", name="Walkthrough", exact=True).click()
     expect(page.locator(".api-lab")).to_be_visible()
 
 
@@ -289,9 +337,10 @@ def main() -> None:
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome")
         page = browser.new_page(reduced_motion="reduce")
-        for width in (390, 1440):
+        for width in (390, 1280, 1440):
             page.set_viewport_size({"width": width, "height": 844})
             page.goto(args.url)
+            check_navigation(page)
             check_replay(page)
             check_landing(page)
             check_collections(page)
@@ -301,8 +350,7 @@ def main() -> None:
             check_dashboard_preview(page)
             check_walkthrough(page)
             check_copy(page)
-            if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
-                raise ValueError(f"Horizontal overflow at {width}px")
+            check_width(page)
         missing = browser.new_page(reduced_motion="reduce")
         missing.route("**/playground-data.js*", lambda route: route.abort())
         walkthrough = urljoin(args.url, "walkthrough.html")
@@ -322,7 +370,7 @@ def main() -> None:
         expect(fallback.locator("#start-code")).to_have_text("uvx datathor serve")
         expect(fallback.locator(".comparison button")).to_be_hidden()
         expect(fallback.locator(".comparison")).to_contain_text("27 unique tasks")
-        expect(fallback.locator(".verdict")).to_contain_text("Task 11 is missing")
+        expect(fallback.locator(".verdict")).to_contain_text("The next task is missing")
         fallback.goto(walkthrough)
         check_collections(fallback)
         check_dashboard_preview(fallback, scripts=False)

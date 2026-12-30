@@ -81,11 +81,11 @@
 
     const warnings = [];
     const name = path.split("/").filter(Boolean).at(-1).replace(/[^a-zA-Z0-9_]/g, "_").slice(0, 64);
-    const entities = inferEntities(rows, name, count, warnings);
+    const {entities, fieldsFound} = inferEntities(rows, name, count, warnings);
     const envelope = collection ? envelopeFor(sample, collection, warnings) : {items: ""};
     const endpoints = [{path, entity: name, envelope}];
     if (single) endpoints.push({path: path.replace(/\/$/, "") + "/{" + entities[0].id_field + "}", entity: name, single: true});
-    return {spec: {datathor: "1", name, entities, endpoints}, warnings};
+    return {spec: {datathor: "1", name, entities, endpoints}, warnings, fieldsFound};
   }
 
   function inferEntities(rows, name, count, warnings) {
@@ -146,7 +146,8 @@
     }
 
     const fields = fieldsFor(rows, "", 0);
-    if (!Object.keys(fields).length) throw new Error("Add a field to the sample record.");
+    const fieldsFound = Object.keys(fields).length;
+    if (!fieldsFound) throw new Error("Add a field to the sample record.");
     const keys = Object.keys(fields).filter(key => identifier.test(key) && ["string", "integer", "uuid"].includes(fields[key]));
     let id = keys.find(key => /^id$/i.test(key)) ?? keys.find(key => /^(key|uuid)$/i.test(key)) ?? keys.find(key => /(_id|Id)$/.test(key));
     if (!id) {
@@ -157,7 +158,7 @@
     }
     root.id_field = id;
     root.fields = fields;
-    return entities;
+    return {entities, fieldsFound};
   }
 
   const api = {inferSpec, collectionPaths, defaultCollection, checkPath};

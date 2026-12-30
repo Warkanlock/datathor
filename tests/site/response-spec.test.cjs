@@ -19,6 +19,13 @@ test("infers formats and missing fields across the whole list without retaining 
   assert.equal(spec.endpoints[0].envelope.items, "");
 });
 
+test("counts response fields across rows before adding a generated ID", () => {
+  const {spec, fieldsFound} = infer({items: [{name: "Sample"}, {name: "Other", active: true}]});
+  assert.equal(fieldsFound, 2);
+  assert.equal(spec.entities[0].fields.id, "integer");
+  assert.equal(infer({id: 1}).fieldsFound, 1);
+});
+
 test("preserves total and has_more paths and warns about omitted metadata", () => {
   const data = {results: [{key: "sample"}], meta: {total: 42, hasMore: true, cursor: "not-for-export"}};
   const result = infer({data});

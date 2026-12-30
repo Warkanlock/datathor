@@ -1,6 +1,6 @@
 "use strict";
 
-function bindResponseBuilder({showJSON, bindClipboard, editSpec}) {
+function bindResponseBuilder({showJSON, bindClipboard, editSpec, summarize}) {
   const byId = id => document.getElementById(id);
   const api = window.datathorResponse;
   const builder = byId("spec-builder");
@@ -71,7 +71,7 @@ function bindResponseBuilder({showJSON, bindClipboard, editSpec}) {
       control = count;
       if (!count.checkValidity() || !count.value) throw new Error("Choose a whole number from 1 to 1,000 records.");
       control = sample;
-      const {spec, warnings} = api.inferSpec(parsed, {path: path.value, count: count.valueAsNumber, collection: source.value});
+      const {spec, warnings, fieldsFound} = api.inferSpec(parsed, {path: path.value, count: count.valueAsNumber, collection: source.value});
       const text = JSON.stringify(spec, null, 2);
       const issue = window.lintSpec(text).issues[0];
       if (issue) throw new Error(issue.message);
@@ -83,7 +83,8 @@ function bindResponseBuilder({showJSON, bindClipboard, editSpec}) {
       preview.hidden = false;
       placeholder.hidden = true;
       const fields = Object.keys(spec.entities[0].fields).length;
-      summary.textContent = `${fields} field${fields === 1 ? "" : "s"} · ` + spec.endpoints.map(route => "GET " + route.path).join(" · ");
+      summary.textContent = summarize ? summarize(fieldsFound)
+        : `${fields} field${fields === 1 ? "" : "s"} · ` + spec.endpoints.map(route => "GET " + route.path).join(" · ");
       for (const message of warnings) {
         const note = document.createElement("li");
         note.textContent = message;
@@ -122,7 +123,8 @@ function bindResponseBuilder({showJSON, bindClipboard, editSpec}) {
   download.addEventListener("click", () => downloadSpec(preview.textContent));
   if (edit) edit.addEventListener("click", () => editSpec(preview.textContent));
   bindClipboard(copy, () => preview.querySelector("code"));
-  bindClipboard(byId("copy-run"), () => byId("run-code").querySelector("code"));
+  const copyRun = byId("copy-run");
+  if (copyRun) bindClipboard(copyRun, () => byId("run-code").querySelector("code"));
   render();
   builder.hidden = false;
 }

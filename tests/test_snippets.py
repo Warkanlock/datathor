@@ -51,7 +51,7 @@ def test_quickstart_adds_a_single_rate_limit() -> None:
 @pytest.mark.parametrize("page", PAGES)
 def test_snippets(page: str) -> None:
     if page == "site/index.html":
-        assert PAGES[page] == [("bash", "uvx datathor serve spec.json"), ("bash", "uvx datathor serve catalog.json"), ("bash", "uvx datathor serve")]
+        assert PAGES[page] == [("bash", "uvx datathor serve")]
     if page == "site/walkthrough.html":
         assert len(PAGES[page]) == 3, "Check all three quickstart commands."
     for number, (language, source) in enumerate(PAGES[page], 1):

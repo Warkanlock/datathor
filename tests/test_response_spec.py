@@ -20,7 +20,8 @@ if TYPE_CHECKING:
 INFER = """
 const {inferSpec} = require("./src/datathor/server/ui/static/response-spec.js");
 const {sample, options} = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
-process.stdout.write(JSON.stringify(inferSpec(sample, options)));
+const {spec, warnings} = inferSpec(sample, options);
+process.stdout.write(JSON.stringify({spec, warnings}));
 """
 
 

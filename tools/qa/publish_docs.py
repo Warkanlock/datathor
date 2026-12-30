@@ -317,22 +317,15 @@ def json_attribute(value: object) -> str:
     return html.escape(json.dumps(value, separators=(",", ":")), quote=False).replace("'", "&#39;")
 
 
-def stage_catalog(output: Path) -> str:
-    """Use the import guide's completed spec for the download and its preview."""
+def stage_catalog(output: Path) -> None:
+    """Use the completed spec from the import guide for the fallback download."""
     from markdown_it import MarkdownIt
-
-    from datathor.generate import generate
-    from datathor.spec import loads
 
     source = (ROOT / "wiki/Import-an-Artifact.md").read_text(encoding="utf-8")
     examples = (json.loads(token.content) for token in MarkdownIt().parse(source) if token.type == "fence" and token.info == "json")
     (document,) = [example for example in examples if isinstance(example, dict) and example.get("name") == "catalog"]
     catalog = json.dumps(document, indent=2) + "\n"
-    spec = loads(catalog)
     (output / "catalog.json").write_text(catalog, encoding="utf-8")
-    item = generate(spec, seed=0).of("dataset")[0]
-
-    return html.escape(json.dumps({"items": [item]}, indent=2), quote=False)
 
 
 def stage_site(output: Path) -> None:
@@ -366,8 +359,8 @@ def stage_site(output: Path) -> None:
             f'<div><b>{label}</b><span><meter aria-label="{label} in milliseconds" min="0" max="{scale}" value="{median}"></meter>{median:.2f} ms</span>'
             f"<small>{low:.2f} to {high:.2f} ms</small></div>"
         )
+    stage_catalog(output)
     replacements = {
-        "{{CATALOG_SAMPLE}}": stage_catalog(output),
         "{{LINT_VERSION}}": asset_version("spec-lint.js"),
         "{{INFER_VERSION}}": asset_version("response-spec.js"),
         "{{BUILDER_VERSION}}": asset_version("response-builder.js"),

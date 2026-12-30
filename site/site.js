@@ -39,18 +39,21 @@ function bindNavigation() {
       brand.focus();
     }
   });
-  const sections = Array.from(nav.querySelectorAll('a[href^="#"]'), link => ({link, section: document.querySelector(link.hash)}));
+  const sections = Array.from(document.querySelectorAll('#nav a[href^="#"], .mast .launch'), link => ({link, section: document.querySelector(link.hash)}));
+  const launch = document.querySelector(".mast .launch");
   let current;
   function markSection() {
     const marker = Math.max(96, window.innerHeight / 3);
+    const atEnd = Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight;
     const active = sections.find(({section}) => {
       const {top, bottom} = section.getBoundingClientRect();
       return top <= marker && marker < bottom;
     })?.link;
-    if (current === active) return;
+    const selected = atEnd && launch ? launch : active;
+    if (current === selected) return;
     current?.removeAttribute("aria-current");
-    active?.setAttribute("aria-current", "location");
-    current = active;
+    selected?.setAttribute("aria-current", "location");
+    current = selected;
   }
   let pending = false;
   function scheduleUpdate() {
@@ -68,34 +71,16 @@ function bindNavigation() {
 
 function revealSections() {
   if (reduced.matches || !("IntersectionObserver" in window)) return;
-  const tagline = document.querySelector(".tagline");
-  for (const node of Array.from(tagline.childNodes)) {
-    if (node.nodeType !== Node.TEXT_NODE) continue;
-    const words = node.textContent.split(/(\s+)/).map(text => {
-      if (!text.trim()) return text;
-      const word = document.createElement("span");
-      word.textContent = text;
-      return word;
-    });
-    node.replaceWith(...words);
-  }
   const observer = new IntersectionObserver(entries => {
-    let delay = 0;
     for (const {target, isIntersecting} of entries) {
       if (!isIntersecting) continue;
       observer.unobserve(target);
-      if (reduced.matches) continue;
-      if (target.parentElement === tagline) {
-        target.animate([{opacity: .3}, {opacity: 1}], {...motion, duration: 300, delay, fill: "backwards"});
-        delay += 60;
-      } else {
+      if (!reduced.matches) {
         target.animate([{opacity: 0, transform: "translateY(32px)"}, {opacity: 1, transform: "none"}], {...motion, duration: 700});
       }
     }
   });
-  for (const section of document.querySelectorAll(".landing .block:not(#uses), .use-cases, .tagline span")) {
-    observer.observe(section);
-  }
+  for (const section of document.querySelectorAll(".landing .block")) observer.observe(section);
 }
 
 function displayStatus(status) {
@@ -302,13 +287,14 @@ function bindComparison(events) {
   const first = boundary - reference.querySelector(".boundary").cellIndex + 1;
   const label = button.querySelector("span");
   const retryLabel = label.textContent;
+  const verdict = demo.querySelector(".verdict span");
+  const mismatchText = verdict.textContent;
   let fixed = false;
 
   function compare() {
     const received = expected.slice();
     if (!fixed) received[boundary] = received[boundary - 1];
-    const mismatch = received.findIndex((row, index) => row !== expected[index]);
-    const matched = mismatch < 0;
+    const matched = received.every((row, index) => row === expected[index]);
     for (let col = 1; col < reference.cells.length; col++) {
       const index = first + col - 1;
       reference.cells[col].textContent = expected[index];
@@ -318,9 +304,7 @@ function bindComparison(events) {
     demo.querySelector(".sync-total span").textContent = received.length + " rows saved";
     demo.querySelector(".sync-total b").textContent = new Set(received).size + " unique tasks";
     demo.querySelector(".verdict use").setAttribute("href", "./icons.svg#" + (matched ? "check" : "warning"));
-    demo.querySelector(".verdict span").textContent = matched
-      ? `All ${total} tasks match the mock.`
-      : `Task ${received[mismatch]} repeats. Task ${expected[mismatch]} is missing.`;
+    verdict.textContent = matched ? `All ${total} tasks match the mock.` : mismatchText;
     label.textContent = matched ? "Replay the bug" : retryLabel;
   }
   button.addEventListener("click", () => {
@@ -343,8 +327,18 @@ if (terminal) {
 } else {
   bindClipboard(byId("copy"), () => byId("start-code").querySelector("code"));
   if (window.datathorBuilder && window.datathorResponse && window.parseSampleJSON) {
-    window.datathorBuilder.bind({showJSON, bindClipboard});
-    byId("catalog-fallback").hidden = true;
+    window.datathorBuilder.bind({
+      showJSON, bindClipboard,
+      summarize: fields => `${fields} field${fields === 1 ? "" : "s"} found. Spec ready.`,
+    });
+    const toggle = byId("toggle-spec");
+    const details = byId("spec-details");
+    toggle.addEventListener("click", () => {
+      details.hidden = !details.hidden;
+      toggle.setAttribute("aria-expanded", String(!details.hidden));
+      toggle.querySelector("span").textContent = details.hidden ? "Show spec" : "Hide spec";
+    });
+    byId("catalog-fallback").remove();
   }
   revealSections();
   const tester = document.querySelector(".tester");

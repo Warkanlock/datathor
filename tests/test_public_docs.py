@@ -103,24 +103,34 @@ def test_landing_lists_every_pagination_and_fault_mode(tmp_path: Path) -> None:
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert set(re.findall(r'<li data-mode="([^"]+)">', html)) == set(FaultMode)
     modes = html.split('aria-label="Pagination modes">')[1].split("</ul>")[0]
-    assert set(re.findall(r"<li>([a-z_]+)", modes)) == set(PaginationStyle)
-    assert "no pagination" in modes
+    labels = {style: style.replace("_", " ").capitalize() for style in PaginationStyle}
+    labels.update({PaginationStyle.PAGE: "Page number", PaginationStyle.LAST_ITEM_ID: "Last item ID", PaginationStyle.NEXT_URL: "Next URL"})
+    assert re.findall(r"<li>([^<]+)</li>", modes) == list(labels.values())
     assert 'href="https://github.com/Warkanlock"' in html
     assert all(term not in html for term in ("--seed", "127.0.0.1", "task-0001", "client-code", "measurements.csv"))
 
 
-def test_landing_example_matches_the_download_and_http_response(tmp_path: Path) -> None:
+def test_landing_example_matches_task_fields(tmp_path: Path) -> None:
+    stage_site(tmp_path)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    sample = json.loads(unescape(re.search(r'<textarea id="sample-response"[^>]*>(.*?)</textarea>', html, re.DOTALL)[1]))
+    entities = loads((ROOT / "examples/minimal.json").read_text(encoding="utf-8")).entities
+    fields = next(entity.fields for entity in entities if entity.name == "task")
+    assert set(sample[0]) == set(fields) - {"taskId", "projectId"}
+    assert "commentId" not in sample[0]["comments"][0]
+
+
+def test_landing_fallback_serves_records(tmp_path: Path) -> None:
     stage_site(tmp_path)
     html = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert 'href="./catalog.json" download' in html
-    sample = json.loads(unescape(re.search(r'<textarea id="sample-response"[^>]*>(.*?)</textarea>', html, re.DOTALL)[1]))
     catalog = (tmp_path / "catalog.json").read_text(encoding="utf-8")
     spec = loads(catalog)
     assert not spec.warnings
     with TestClient(build_app(spec, generate(spec, seed=0))) as client:
         items = client.get("/datasets").raise_for_status().json()["items"]
     assert len(items) == 10
-    assert sample == {"items": items[:1]}
+    assert items == generate(spec, seed=0).of("dataset")
 
 
 def test_replay_contains_the_runnable_example_and_its_actual_trace(tmp_path: Path) -> None:
@@ -327,7 +337,7 @@ def test_public_install_commands_use_pypi(tmp_path: Path) -> None:
         assert '<span class="nb">uvx</span>' in snippets[0]
         commands = [unescape(re.sub(r"<[^>]+>", "", snippet)) for snippet in snippets]
         if page == "index.html":
-            assert commands == ["uvx datathor serve spec.json", "uvx datathor serve catalog.json", "uvx datathor serve"]
+            assert commands == ["uvx datathor serve"]
             assert 'href="https://github.com/Warkanlock/datathor/releases"' in html
             continue
         assert f'href="https://github.com/Warkanlock/datathor/releases/tag/v{version}"' in html
