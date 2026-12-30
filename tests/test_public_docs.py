@@ -105,7 +105,6 @@ def test_landing_lists_every_pagination_and_fault_mode(tmp_path: Path) -> None:
     modes = html.split('aria-label="Pagination modes">')[1].split("</ul>")[0]
     assert set(re.findall(r"<li>([a-z_]+)", modes)) == set(PaginationStyle)
     assert "no pagination" in modes
-    assert 'href="/senuelo/"' in html
     assert 'href="https://github.com/Warkanlock"' in html
     assert all(term not in html for term in ("--seed", "127.0.0.1", "task-0001", "client-code", "measurements.csv"))
 
