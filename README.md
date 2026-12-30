@@ -4,15 +4,15 @@
 
 # datathor
 
-**Mock the API. Choose when it fails.**
+**Build your client before you get API access.**
 
 [Try the replay](https://blog.ignaciobrasca.com/datathor/) · [Quickstart](https://blog.ignaciobrasca.com/datathor/walkthrough.html#start) · [Examples](https://github.com/Warkanlock/datathor/tree/main/examples) · [Documentation](https://blog.ignaciobrasca.com/datathor/guides/) · [Benchmarks](https://github.com/Warkanlock/datathor/blob/main/docs/benchmarks.md)
 
 </div>
 
-Run a local mock API and choose which request fails and how. Return a `429` on page two of a sync, delay a response, shorten a page or drop the connection. [See how a retry can hide a missing task](https://blog.ignaciobrasca.com/datathor/#playground).
+[Paste a JSON response from the API docs](https://blog.ignaciobrasca.com/datathor/#how) or write the JSON your client expects. datathor builds a local mock API that serves generated records with those fields.
 
-Only have the API docs? [Paste a sample JSON response](https://blog.ignaciobrasca.com/datathor/#how) to build a mock with generated records. Point your client at the local server while you wait for API access.
+**Trigger failures on demand.** Make the second request return `429` once. Does your client retry the same page or skip records? You can also [delay a response, shorten a page or drop the connection](https://blog.ignaciobrasca.com/datathor/guides/Make-the-API-Fail.html).
 
 ## Quickstart
 
@@ -37,7 +37,27 @@ If port 9999 is busy, retry with `--port 0` and use the printed port in the exam
 The demo holds 200 tasks and 25 projects in memory. Keep the default loopback address.
 Anyone who can reach the dashboard can read the records and schedule faults.
 
+### Build a mock from API documentation
+
+Use a JSON example without credentials or personal data. datathor cannot fetch a documentation page or import an OpenAPI file.
+
+1. Open **Spec → From JSON**. Paste `{"items":[{"id":7,"delivered":false}]}` into **Sample response**.
+2. Set **Endpoint path** to `/shipments` and **Records** to `5`. Choose **Run spec**.
+3. In **Endpoints**, choose **Send**. Check that `items` contains five shipments with an integer `id` and a boolean `delivered` field.
+
+Use the base URL in the dashboard header to request `GET /shipments` from your client.
+To keep the mock, open [**Spec → Saved**](https://blog.ignaciobrasca.com/datathor/guides/Control-the-Mock.html#save-and-switch-specs) and choose **Save current**. Name it `Shipments`.
+
+### Trigger a failure on the next request
+
+1. In **Faults**, select `/shipments` and **HTTP status**. Set **Status code** to `429` and **Retry-After (s)** to `1`.
+2. Set **Skip first** to `0` and **Apply to next** to `1`. Choose **Add fault**.
+3. In **Endpoints**, choose **Send**. The mock returns `429`.
+4. Wait one second and choose **Send** again. The same request returns `200` with all five shipments.
+
 ### Make page two fail once
+
+Choose **Restore demo** to switch back to the paginated task list.
 
 1. In **Faults**, select `/tasks` and **HTTP status**. Set **Status code** to `429`.
 2. Set **Skip first** and **Apply to next** to `1`. Choose **Add fault**.
@@ -45,17 +65,7 @@ Anyone who can reach the dashboard can read the records and schedule faults.
 4. The first page starts with `task-0001`. Choose **Next page** to get `429`.
 5. Wait one second and choose **Send** again. The same request now returns `200` and starts with `task-0004`.
 
-[Configure other failures](https://blog.ignaciobrasca.com/datathor/guides/Make-the-API-Fail.html) · [Follow a request from a Python client](https://blog.ignaciobrasca.com/datathor/walkthrough.html#examples)
-
-### Build a mock from your API docs
-
-1. In **Spec → From JSON**, paste a sample response. Try `{"items":[{"id":7,"title":"Review draft","done":false}]}`.
-2. Set the path to `/tasks` and **Records** to `5`. Choose **Run spec**.
-3. In **Endpoints**, choose **Send**. The response contains five generated tasks under `items`.
-
-The mock uses the same port and seed. Use the base URL in the dashboard header for your client.
-To keep this mock, open [**Spec → Saved**](https://blog.ignaciobrasca.com/datathor/guides/Control-the-Mock.html#save-and-switch-specs), choose **Save current** and name it `Task board`.
-Choose **Restore demo** before trying the terminal examples below.
+[Follow a request from a Python client](https://blog.ignaciobrasca.com/datathor/walkthrough.html#examples)
 
 ### Read a task from the terminal
 
